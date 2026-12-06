@@ -91,7 +91,7 @@ export class FontTextStyle extends BaseTextStyle {
     newConfiguration.variation = fontName + ':' + fontStyle + fontWeight;
 
     if (selectedFontDetails.fontSize != null) {
-      newConfiguration.size = Number(selectedFontDetails.fontSize);
+      newConfiguration.size = selectedFontDetails.fontSize;
     }
 
     return newConfiguration;

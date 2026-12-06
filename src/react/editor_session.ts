@@ -266,7 +266,7 @@ export class EditorSession {
       return;
     }
     const clamped = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(size * 1000) / 1000));
-    this.applyFont(new FontDetails(undefined, String(clamped)));
+    this.applyFont(new FontDetails(undefined, clamped));
   }
 
   toggleUnderline(): void {

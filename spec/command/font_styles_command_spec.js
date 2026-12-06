@@ -9,6 +9,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.js';
+import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {Range} from '../../src/range/range.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
@@ -215,6 +216,56 @@ describe('FontStylesCommand', () => {
       ];
       expect(textStyles.hasOwnProperty('font')).toBe(true);
       expect(textStyles['font']).toEqual(expectedFontStyles);
+    });
+
+    it('should save a size set at the caret as a number in the text typed there', async () => {
+      const commandManager = doc.getCommandManager();
+      const paragraph = doc.getNodeAt(0);
+      const caret = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(100));
+      doc.getSelection().setSelectionRange(new Range(caret, caret));
+
+      commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, '23')));
+      await waitFor(() => !commandManager.executionInProgress());
+      commandManager.executeCommand(new InsertTextCommand('abc'));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      const typedFont = paragraph.toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] <= 100 && offset['end'] >= 103));
+      expect(typedFont['size']).toBe(23);
+    });
+
+    it('should read sizes 8 and \'8\' as one size, and leave text that has it alone', async () => {
+      dispose(doc);
+      removeChildren(fakeEditorContainer);
+      documentModel.content = [Object.assign(new NodeModel, {
+        'nodeType': 'paragraph',
+        'content': {
+          'text': 'Lorem ipsum dolor sit amet',
+          'styles': {
+            'font': [
+              {'variation': 'Liberation Sans:n4', 'size': 8, 'offsets': [{'start': 0, 'end': 12}]},
+              {'variation': 'Liberation Sans:n4', 'size': '8', 'offsets': [{'start': 12, 'end': 26}]},
+            ],
+          },
+        },
+      })];
+      keyHandler = new KeyHandler(document);
+      doc = new Document(keyHandler, documentModel);
+      doc.render(fakeEditorContainer);
+
+      const commandManager = doc.getCommandManager();
+      const paragraph = doc.getNodeAt(0);
+      expect(paragraph.toModel().content.styles['font'].map((font) => font['size'])).toEqual([8, '8']);
+
+      const startRangeOffset = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(6));
+      const endRangeOffset = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(18));
+      doc.getSelection().setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      expect(doc.getSelection().getTextStyles().fontDetails.fontSize).toBe(8);
+
+      commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, 8)));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      expect(commandManager.undoStack().length).toEqual(0);
     });
   });
 });

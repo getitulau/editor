@@ -155,7 +155,7 @@ describe('RuntimeTextStylesConfiguration', () => {
       },
       font: {
         variation: 'roboto:n4',
-        size: '23'
+        size: 23
       },
     };
     let expectedUpdatedStyleConfigurationMapExcludeEmpty = {
@@ -164,7 +164,7 @@ describe('RuntimeTextStylesConfiguration', () => {
       },
       font: {
         variation: 'roboto:n4',
-        size: '23'
+        size: 23
       }
     };
     let expectedInitialFontStyle = {
@@ -173,7 +173,7 @@ describe('RuntimeTextStylesConfiguration', () => {
     };
     let expectedUpdatedFontStyle = {
       variation: 'roboto:n4',
-      size: '23'
+      size: 23
     };
 
     // Set caret position
@@ -228,19 +228,19 @@ describe('RuntimeTextStylesConfiguration', () => {
     runtimeTextStylesConfiguration.setFontStyleConfiguration(
         new FontDetails(null, '23'));
     expect(runtimeTextStylesConfiguration.getTextStyleConfiguration(TextStyle.FONT))
-        .toEqual({'variation': 'roboto:n4', 'size': '23'});
+        .toEqual({'variation': 'roboto:n4', 'size': 23});
 
     // Update font style only
     runtimeTextStylesConfiguration.setFontStyleConfiguration(
         new FontDetails(null, null, 'italic'));
     expect(runtimeTextStylesConfiguration.getTextStyleConfiguration(TextStyle.FONT))
-        .toEqual({'variation': 'roboto:i4', 'size': '23'});
+        .toEqual({'variation': 'roboto:i4', 'size': 23});
 
     // Update font weight only
     runtimeTextStylesConfiguration.setFontStyleConfiguration(
         new FontDetails(null, null, null, '700'));
     expect(runtimeTextStylesConfiguration.getTextStyleConfiguration(TextStyle.FONT))
-        .toEqual({'variation': 'roboto:i7', 'size': '23'});
+        .toEqual({'variation': 'roboto:i7', 'size': 23});
 
     // The font details keep what the partial updates did not set
     expect(runtimeTextStylesConfiguration.getFontStyleConfiguration())

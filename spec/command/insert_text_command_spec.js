@@ -302,5 +302,21 @@ describe('InsertTextCommand', () => {
       const content = firstNode.getContentAt(28, 29);
       expect(content.getTextStyles()).toEqual(expectedContentStyles);
     });
+
+    it('should save a font size loaded as a string as loaded, with the text typed in it', async () => {
+      const commandManager = doc.getCommandManager();
+      const firstNode = doc.getNodeAt(0);
+      const caret = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(100));
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+
+      commandManager.executeCommand(new InsertTextCommand('abc'));
+
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(firstNode.toModel().content.styles['font'][0]).toEqual({
+        'variation': 'Liberation Sans:i7',
+        'size': '8',
+        'offsets': [{'start': 0, 'end': 153}],
+      });
+    });
   });
 });

@@ -34,14 +34,20 @@ export class FontDetails {
    */
   fontWeight: string | null;
 
-  /** Font size in points (pt), such as 14 or '14'. null if not set. */
-  fontSize: number | string | null;
+  /** Font size in points (pt). null if not set. */
+  fontSize: number | null;
 
+  /**
+   * @param fontSize Font size in points, as a number or a string such as '14'. It's kept as a number, so 14 and
+   *     '14' compare equal and a size applied to text saves as a number. A size that isn't a positive number is
+   *     null: not set.
+   */
   constructor(fontName?: string | null, fontSize?: number | string | null, fontStyle?: string | null,
       fontWeight?: string | null) {
     this.fontName = fontName || null;
     this.fontStyle = fontStyle || null;
     this.fontWeight = fontWeight || null;
-    this.fontSize = fontSize || null;
+    const size = Number(fontSize);
+    this.fontSize = Number.isFinite(size) && size > 0 ? size : null;
   }
 }

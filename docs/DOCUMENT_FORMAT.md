@@ -82,6 +82,9 @@ UTF-16 units, so a character outside the Basic Multilingual Plane, such as 𐐀 
 | `subscript` | none | Subscript text. |
 | `superscript` | none | Superscript text. |
 
+A font `size` the editor sets saves as a number. A size loaded as a string, such as `"14"`, reads as the same number
+and saves as loaded, also for text typed with it.
+
 Every range of a style is an object with the style's configuration and its `offsets`:
 
 ```json
