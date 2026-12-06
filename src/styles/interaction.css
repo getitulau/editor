@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/* What the engine draws for editing: the caret, the selection and the hidden input. */
+
+.itulau-caret {
+  pointer-events: none;
+  position: absolute;
+  white-space: nowrap;
+  border-left: 1px solid var(--itulau-caret);
+  font-size: 0;
+  top: -100px;
+  z-index: 10;
+}
+
+/* A selected range of a line. It's gray while the editor doesn't have the focus. */
+.itulau-selection {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: var(--itulau-selection-unfocused);
+  opacity: 0.25;
+  z-index: 2;
+}
+
+.itulau-editor--focused .itulau-selection {
+  background-color: var(--itulau-selection);
+}
+
+/*
+ * The hidden element that receives the keyboard and input methods. It stays invisible and out of
+ * the way, but selectable, so the browser keeps sending it input.
+ */
+.itulau-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  margin: 0;
+  outline: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-user-select: text;
+  user-select: text;
+  white-space: pre;
+  z-index: -10000;
+}

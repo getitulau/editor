@@ -1,0 +1,529 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Removes content: the selected range, or with a collapsed selection one character or one paragraph
+ * break before the caret (Backspace) or after it (Delete). Backspace at the start of a list item turns the item into
+ * a paragraph. Run new RemoveCommand(isBackspace) through the command manager.
+ */
+import {Command} from './command.js';
+import {Document} from '../document/document.js';
+import {List} from '../content/list.js';
+import {Node} from '../content/node.js';
+import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.js';
+import {Range} from '../range/range.js';
+
+// TODO: Keep less than whole node models for undo. Every removal saves a full copy of each node it touches.
+
+/**
+ * Where undo puts the selection back: collapsed in the first restored node, collapsed in the last one, or across
+ * them.
+ * @enum {number}
+ */
+const SelectionType = {
+  COLLAPSED_START: 0,
+  COLLAPSED_END: 1,
+  FULL: 2,
+};
+
+export class RemoveCommand extends Command {
+  /**
+   * @param {boolean=} isBackspace Whether to remove before the caret (Backspace) rather than after it (Delete).
+   */
+  constructor(isBackspace = false) {
+    super();
+
+    /**
+     * @const {boolean}
+     * @private
+     */
+    this.isBackspace_ = isBackspace;
+
+    /**
+     * Index where undo puts the saved nodes back.
+     * @type {?number}
+     * @private
+     */
+    this.undoIndex_;
+
+    /**
+     * Models of the changed nodes as they were before the change.
+     * @const {!Array<!NodeModel>}
+     * @private
+     */
+    this.modelsToUndo_ = [];
+
+    /**
+     * How many nodes undo removes at undoIndex_ before it puts the saved ones back.
+     * @type {number}
+     * @private
+     */
+    this.nodesToRemove_ = 0;
+
+    /**
+     * Offset of the selection start that undo restores, within its node.
+     * @type {number}
+     * @private
+     */
+    this.undoStartNodeOffset_ = 0;
+
+    /**
+     * Offset of the selection end that undo restores, within its node.
+     * @type {number}
+     * @private
+     */
+    this.undoEndNodeOffset_ = 0;
+
+    /**
+     * Index of the first node undo restored. Redo selects from there again and repeats the removal.
+     * @type {?number}
+     * @private
+     */
+    this.redoStartNodeIndex_;
+
+    /**
+     * Index of the last node undo restored.
+     * @type {?number}
+     * @private
+     */
+    this.redoEndNodeIndex_;
+
+    /**
+     * Where undo puts the selection back.
+     * @type {?SelectionType}
+     * @private
+     */
+    this.undoSelectionType_;
+  }
+
+  /**
+   * Applies the first removal that fits the selection: a list item into a paragraph, a merge with the node above or
+   * below, one character back or forward, or the selected range.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to remove instead of the selection
+   * @return {boolean}
+   * @override
+   */
+  execute(document, opt_range) {
+    return this.splitListNodeAndExtractFirstItem_(document, opt_range) ||
+        this.mergeActiveNodeToNodeAbove_(document, opt_range) ||
+        this.removeOneContentItemBack_(document, opt_range) ||
+        this.mergeActiveNodeToNodeBelow_(document, opt_range) ||
+        this.removeOneContentItemForward_(document, opt_range) ||
+        this.removeSelectedRange_(document, opt_range);
+  }
+
+  /**
+   * Replaces the nodes the change left with the saved ones and restores the selection.
+   * @param {!Document} document Editor document instance
+   * @override
+   */
+  undo(document) {
+    const undoIndex = this.undoIndex_;
+    const modelsToUndo = this.modelsToUndo_;
+    const nodesToRemove = this.nodesToRemove_;
+    let startNode, endNode;
+
+    if (undoIndex != null && modelsToUndo.length > 0) {
+      for (let i = nodesToRemove; i !== 0; i--) {
+        document.removeNodeAt(undoIndex);
+      }
+
+      for (let i = 0; i < modelsToUndo.length; i++) {
+        const model = modelsToUndo[i];
+        const node = document.nodeFromModel(/** @type {!BranchNodeModel|!LeafNodeModel} */(model));
+        const index =  undoIndex + i;
+
+        document.insertNodeAt(node, index);
+
+        if (i === 0) {
+          startNode = node;
+          this.redoStartNodeIndex_ = index;
+        }
+
+        if (i + 1 === modelsToUndo.length) {
+          endNode = node;
+          this.redoEndNodeIndex_ = index;
+        }
+      }
+
+      const range = this.getUndoSelectionRange_(/** @type {!Node} */(startNode), /** @type {!Node} */(endNode));
+      if (range) {
+        document.getSelection().setAndUpdateSelection(range, true);
+      }
+    }
+  }
+
+  /**
+   * Selects the restored nodes again and repeats the removal on that range.
+   * @param {!Document} document Editor document instance
+   * @override
+   */
+  redo(document) {
+    if (this.redoStartNodeIndex_ != null && this.redoEndNodeIndex_ != null) {
+      const startNode = document.getNodeAt(this.redoStartNodeIndex_);
+      const endNode = document.getNodeAt(this.redoEndNodeIndex_);
+
+      if (startNode && endNode) {
+        const range = this.getUndoSelectionRange_(startNode, endNode);
+
+        if (range) {
+          this.disposeUndo_();
+          this.execute(document, range);
+        }
+      }
+    }
+  }
+
+  /**
+   * Clears the saved undo state.
+   * @private
+   */
+  disposeUndo_() {
+    this.undoIndex_ = null;
+    this.redoStartNodeIndex_ = null;
+    this.redoEndNodeIndex_ = null;
+    this.undoSelectionType_ = null;
+    this.nodesToRemove_ = 0;
+    this.undoStartNodeOffset_ = 0;
+    this.undoEndNodeOffset_ = 0;
+    this.modelsToUndo_.length = 0;
+  }
+
+  /**
+   * @param {!Node} startRecoveredNode First node undo restored
+   * @param {!Node} endRecoveredNode Last node undo restored
+   * @return {?Range} The selection to restore, or null if a saved offset is out of its node.
+   * @private
+   */
+  getUndoSelectionRange_(startRecoveredNode, endRecoveredNode) {
+    let startNode;
+    let endNode;
+
+    switch (this.undoSelectionType_) {
+      case SelectionType.COLLAPSED_START:
+        startNode = startRecoveredNode;
+        endNode = startRecoveredNode;
+        break;
+
+      case SelectionType.COLLAPSED_END:
+        startNode = endRecoveredNode;
+        endNode = endRecoveredNode;
+        break;
+
+      default:
+        startNode = startRecoveredNode;
+        endNode = endRecoveredNode;
+    }
+
+    const startRangeOffset = startNode.getRangeOffsetForOffset(this.undoStartNodeOffset_);
+    const endRangeOffset = endNode.getRangeOffsetForOffset(this.undoEndNodeOffset_);
+    return startRangeOffset && endRangeOffset ? new Range(startRangeOffset, endRangeOffset) : null;
+  }
+
+  /**
+   * Backspace at the start of a list item: splits the list there and turns the item into a paragraph between the two
+   * parts.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to use instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  splitListNodeAndExtractFirstItem_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+    const rangeOffset = range.getStartRangeOffset();
+    const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
+    const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
+    const activeNode = rangeOffsetInfo.getRootNode();
+    let newRangeOffset;
+
+    if (!range.isCollapsed() ||
+        !this.isBackspace_ ||
+        rangeOffsetInfo.getLineOffset() !== 0 ||
+        !(activeNode instanceof List)) {
+      return false;
+    }
+
+    this.undoIndex_ = document.indexOfNode(activeNode);
+    this.modelsToUndo_.push(activeNode.toModel());
+    this.undoStartNodeOffset_ = rangeNodeOffset;
+    this.undoEndNodeOffset_ = rangeNodeOffset;
+    this.undoSelectionType_ = SelectionType.COLLAPSED_START;
+
+    let index = document.indexOfNode(activeNode);
+    const nodesToInsert = activeNode.extractListItemsInRange(rangeNodeOffset, rangeNodeOffset);
+
+    if (activeNode.isInDocument()) {
+      index++;
+      this.nodesToRemove_++;
+    }
+
+    if (nodesToInsert.length > 0) {
+      for (const node of nodesToInsert) {
+        document.insertNodeAt(node, index++);
+        this.nodesToRemove_++;
+      }
+      newRangeOffset = nodesToInsert[0].getRangeOffsetForOffset(0);
+
+      if (newRangeOffset) {
+        selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Backspace at the start of a node that isn't the first: merges the node into the one above.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to use instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  mergeActiveNodeToNodeAbove_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+    const rangeOffset = range.getStartRangeOffset();
+    const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
+    const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
+    const currentNode = rangeOffsetInfo.getRootNode();
+    const rangeNodeIndex = document.indexOfNode(currentNode);
+
+    if (!range.isCollapsed() || !this.isBackspace_ || rangeNodeOffset !== 0 || rangeNodeIndex === 0) {
+      return false;
+    }
+
+    const nodeAbove = /** @type {!Node} */(document.getNodeAt(rangeNodeIndex - 1));
+    const originNodeAboveLength = nodeAbove.getLength();
+    const nodeAboveModel = nodeAbove.toModel();
+    const nodeBelowModel = currentNode.toModel();
+
+    if (document.mergeNodes(nodeAbove, currentNode)) {
+      this.undoIndex_ = document.indexOfNode(nodeAbove);
+      this.nodesToRemove_++;
+      this.modelsToUndo_.push(nodeAboveModel, nodeBelowModel);
+      this.undoStartNodeOffset_ = rangeNodeOffset;
+      this.undoEndNodeOffset_ = rangeNodeOffset;
+      this.undoSelectionType_ = SelectionType.COLLAPSED_END;
+
+      const newRangeOffset = nodeAbove.getRangeOffsetForOffset(originNodeAboveLength);
+
+      if (newRangeOffset) {
+        selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Delete at the end of a node that isn't the last: merges the node below into it.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to use instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  mergeActiveNodeToNodeBelow_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+    const rangeOffset = range.getStartRangeOffset();
+    const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
+    const currentNode = rangeOffsetInfo.getRootNode();
+    const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
+
+    if (!range.isCollapsed() || this.isBackspace_ || rangeNodeOffset !== currentNode.getLength()) {
+      return false;
+    }
+
+    const rangeNodeIndex = document.indexOfNode(currentNode);
+    const lastNodeIndex = document.getNodeCount() - 1;
+    const lastNode = document.getNodeAt(lastNodeIndex);
+
+    if (lastNode !== currentNode) {
+      const nodeBelow = /** @type {!Node} */(document.getNodeAt(rangeNodeIndex + 1));
+      const originCurrentNodeLength = currentNode.getLength();
+      const currentNodeModel = currentNode.toModel();
+      const nodeBelowModel = nodeBelow.toModel();
+
+      if (document.mergeNodes(currentNode, nodeBelow)) {
+        this.undoIndex_ = document.indexOfNode(currentNode);
+        this.nodesToRemove_++;
+        this.modelsToUndo_.push(currentNodeModel, nodeBelowModel);
+        this.undoStartNodeOffset_ = rangeNodeOffset;
+        this.undoEndNodeOffset_ = rangeNodeOffset;
+        this.undoSelectionType_ = SelectionType.COLLAPSED_START;
+
+        const newRangeOffset = currentNode.getRangeOffsetForOffset(originCurrentNodeLength);
+
+        if (newRangeOffset) {
+          selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Backspace inside a node: removes the character before the caret.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to use instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  removeOneContentItemBack_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+
+    if (!range.isCollapsed() || !this.isBackspace_) {
+      return false;
+    }
+
+    const rangeOffset = range.getStartRangeOffset();
+    const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
+    const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
+    const activeNode = rangeOffsetInfo.getRootNode();
+    const newRangeNodeOffset = rangeNodeOffset - 1;
+
+    // At the start of the document, or of a node that can't join the one above, nothing goes.
+    if (rangeNodeOffset === 0) {
+      return false;
+    }
+
+    this.undoIndex_ = document.indexOfNode(activeNode);
+    this.modelsToUndo_.push(activeNode.toModel());
+    this.undoStartNodeOffset_ = rangeNodeOffset;
+    this.undoEndNodeOffset_ = rangeNodeOffset;
+    this.undoSelectionType_ = SelectionType.COLLAPSED_START;
+    this.nodesToRemove_ = 1;
+
+    activeNode.removeAt(newRangeNodeOffset, rangeNodeOffset, range);
+
+    const newRangeOffset = activeNode.getRangeOffsetForOffset(newRangeNodeOffset);
+    if (newRangeOffset) {
+      selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+    }
+
+    return true;
+  }
+
+  /**
+   * Delete inside a node: removes the character after the caret.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to use instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  removeOneContentItemForward_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+
+    if (!range.isCollapsed() || this.isBackspace_) {
+      return false;
+    }
+
+    const rangeOffset = range.getStartRangeOffset();
+    const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
+    const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
+    const activeNode = rangeOffsetInfo.getRootNode();
+
+    // At the end of the document, or of a node that can't take the one below, nothing goes.
+    if (rangeNodeOffset >= activeNode.getLength()) {
+      return false;
+    }
+
+    this.undoIndex_ = document.indexOfNode(activeNode);
+    this.modelsToUndo_.push(activeNode.toModel());
+    this.undoStartNodeOffset_ = rangeNodeOffset;
+    this.undoEndNodeOffset_ = rangeNodeOffset;
+    this.undoSelectionType_ = SelectionType.COLLAPSED_START;
+    this.nodesToRemove_ = 1;
+
+    activeNode.removeAt(rangeNodeOffset, rangeNodeOffset + 1, range);
+
+    const newRangeOffset = activeNode.getRangeOffsetForOffset(rangeNodeOffset);
+    if (newRangeOffset) {
+      selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+    }
+
+    return true;
+  }
+
+  /**
+   * Removes the selected range: nodes selected entirely between its ends go, the end nodes lose their selected parts
+   * and merge into one.
+   * @param {!Document} document Editor document instance
+   * @param {!Range=} opt_range Range to remove instead of the selection
+   * @return {boolean}
+   * @private
+   */
+  removeSelectedRange_(document, opt_range) {
+    const selection = document.getSelection();
+    const range = opt_range || selection.getSelectionRange();
+
+    if (range.isCollapsed()) {
+      return false;
+    }
+
+    let {topOffset, bottomNodeIndex, bottomOffset, topNodeIndex} = selection.getRangeOffsetsInfo(opt_range);
+    const topOffsetNodeOffset = topOffset.getNodeOffsetInfo().getRootNodeOffset();
+    const bottomOffsetNodeOffset = bottomOffset.getNodeOffsetInfo().getRootNodeOffset();
+
+    this.undoIndex_ = topNodeIndex;
+    this.undoStartNodeOffset_ = topOffsetNodeOffset;
+    this.undoEndNodeOffset_ = bottomOffsetNodeOffset;
+    this.undoSelectionType_ = SelectionType.FULL;
+
+    for (let i = topNodeIndex, loopNode; i <= bottomNodeIndex; i++) {
+      loopNode = document.getNodeAt(i);
+      this.modelsToUndo_.push(loopNode.toModel());
+
+      if (loopNode.isSelectedEntirely() && i !== topNodeIndex && i !== bottomNodeIndex) {
+        document.removeNodeAt(i);
+        i--;
+        bottomNodeIndex--;
+      } else {
+        const rangeStartOffset = i === topNodeIndex ? topOffsetNodeOffset : 0;
+        const rangeEndOffset = i === bottomNodeIndex ? bottomOffsetNodeOffset : undefined;
+
+        loopNode.unselect();
+        loopNode.removeAt(rangeStartOffset, rangeEndOffset, range);
+      }
+    }
+
+    const topNode = topOffset.getNodeOffsetInfo().getRootNode();
+    const bottomNode = bottomOffset.getNodeOffsetInfo().getRootNode();
+
+    if (topNode.isInDocument() && bottomNode.isInDocument() && topNodeIndex !== bottomNodeIndex) {
+      document.mergeNodes(topNode, bottomNode);
+
+      if (bottomNode.isInDocument()) {
+        this.nodesToRemove_ = 2;
+      } else {
+        this.nodesToRemove_ = 1;
+      }
+    } else {
+      this.nodesToRemove_ = 1;
+    }
+
+    // The caret goes to the start of the removed range, or to the end of the top node if that is shorter now, as when
+    // the range ended a branch node.
+    const topNodeLength = topNode.getLength();
+    let newRangeNodeOffset;
+
+    if (topNodeLength < topOffsetNodeOffset) {
+      newRangeNodeOffset = topNodeLength;
+    } else {
+      newRangeNodeOffset = topOffsetNodeOffset;
+    }
+
+    const newRangeOffset = topNode.getRangeOffsetForOffset(newRangeNodeOffset);
+    if (newRangeOffset) {
+      selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+    }
+
+    return true;
+  }
+}

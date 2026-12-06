@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Vite builds the editor as a library, dist/editor.js from src/index.ts and dist/react.js from
+ * src/react/index.ts, and runs the specs in Vitest browser mode through Playwright: the installed Google Chrome
+ * locally, Playwright's Chromium on CI. The example site has its own config, example/vite.config.ts.
+ */
+import {defineConfig} from 'vitest/config';
+import {playwright} from '@vitest/browser-playwright';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    lib: {entry: {editor: 'src/index.ts', react: 'src/react/index.ts'}, formats: ['es']},
+    rolldownOptions: {
+      // The React entry point uses the host's React and React Aria.
+      external: [/^react($|\/)/, /^react-dom($|\/)/, /^react-aria-components($|\/)/],
+    },
+  },
+  test: {
+    globals: true,
+    restoreMocks: true,
+    testTimeout: 20000,
+    hookTimeout: 60000,
+    // `npm run test:coverage`: which lines of the engine the specs run, as text and as HTML in coverage/.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,ts}'],
+      exclude: ['src/react/**'],
+      reporter: ['text-summary', 'html'],
+    },
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright({launchOptions: process.env.CI ? {} : {channel: 'chrome'}}),
+      instances: [{browser: 'chromium'}],
+      viewport: {width: 1920, height: 1080},
+      screenshotFailures: false,
+    },
+    projects: [
+      {
+        extends: true,
+        test: {name: 'unit', include: ['spec/**/*_spec.js'], exclude: ['spec/release/**'], setupFiles: ['spec/setup.js']},
+      },
+      // Specs that run with DEBUG off, as in production builds. No setup file, so
+      // nothing has loaded debug.js before the spec mocks it.
+      {extends: true, test: {name: 'release', include: ['spec/release/*_spec.js']}},
+    ],
+  },
+});

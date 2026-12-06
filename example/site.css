@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/* The example site's own layout: the editor fills the window. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+.site-brand {
+  display: inline-flex;
+  border-radius: 6px;
+  color: #0b6e6e;
+}
+
+.itulau-ui--dark .site-brand {
+  color: #ffffff;
+}

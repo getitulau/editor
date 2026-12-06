@@ -5,6 +5,7 @@ node_modules/
 
 # testing
 **/coverage/
+/e2e/output/
 **/test-results/
 **/playwright-report/
 **/playwright/.cache/

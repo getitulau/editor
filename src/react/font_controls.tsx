@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview The font controls of the toolbar: pickers for the selection's font family and weight, and a field for
+ * its size in points, with presets. Each shows the selection's value, or a placeholder when the selection mixes
+ * several, and gives the keyboard back to the document once a value is picked.
+ */
+import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectValue} from 'react-aria-components';
+import type {Key} from 'react-aria-components';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type {RefObject} from 'react';
+import {FONT_SIZES, describeWeight, getFontFamilies, previewStyle} from './fonts.ts';
+import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
+import {useEditorSession, useFormat} from './hooks.ts';
+import {CheckIcon, ChevronDownIcon} from './icons.tsx';
+import {useLayerClass} from './theme.ts';
+import {CHECK, CURRENT_CHECK, LISTBOX, OPTION, OPTION_LABEL, POPOVER, SELECT_BUTTON, SELECT_VALUE}
+  from './classes.ts';
+
+const NO_WEIGHTS: readonly number[] = [];
+const SIZE_ITEMS = FONT_SIZES.map((id) => ({id}));
+
+export function FontFamilyPicker() {
+  const session = useEditorSession();
+  const {ready, fontFamily} = useFormat('ready', 'fontFamily');
+  const families = getFontFamilies();
+  const [listRef, onOpenChange] = useRevealSelected();
+  const popoverClass = useLayerClass(POPOVER);
+  const onSelectionChange = (key: Key | null) => {
+    if (key != null && key !== fontFamily) {
+      session.setFontFamily(String(key));
+    } else {
+      session.focus();
+    }
+  };
+  return (
+    <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font" placeholder="Mixed fonts"
+        isDisabled={!ready} selectedKey={fontFamily} onSelectionChange={onSelectionChange}
+        onOpenChange={onOpenChange}>
+      <Button className={SELECT_BUTTON} preventFocusOnPress>
+        <SelectValue className={SELECT_VALUE}/>
+        <ChevronDownIcon size={16}/>
+      </Button>
+      <Popover className={popoverClass} placement="bottom start" offset={4}>
+        <ListBox className={LISTBOX} items={families} ref={listRef}>
+          {(family) => (
+            <ListBoxItem id={family.name} textValue={family.name} className={OPTION}>
+              <span className={OPTION_LABEL} style={previewStyle(family.name, 400)}>{family.name}</span>
+              <span className={CHECK}><CheckIcon size={16}/></span>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+}
+
+/** The weights of the selection's font family. Italic stays with the Italic button. */
+export function FontWeightPicker() {
+  const session = useEditorSession();
+  const {ready, fontFamily, fontWeight} = useFormat('ready', 'fontFamily', 'fontWeight');
+  const family = getFontFamilies().find((item) => item.name === fontFamily);
+  const weights = family?.weights ?? NO_WEIGHTS;
+  const items = useMemo(() => weights.map((weight) => ({id: String(weight), weight})), [weights]);
+  const selected = fontWeight != null && weights.includes(fontWeight) ? String(fontWeight) : null;
+  const [listRef, onOpenChange] = useRevealSelected();
+  const popoverClass = useLayerClass(POPOVER);
+  const onSelectionChange = (key: Key | null) => {
+    if (key != null && key !== selected) {
+      session.setFontWeight(Number(key));
+    } else {
+      session.focus();
+    }
+  };
+  // A weight the family lacks, such as one kept from another family, is named but not listed.
+  return (
+    <Select className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
+        placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
+        selectedKey={selected} onSelectionChange={onSelectionChange} onOpenChange={onOpenChange}>
+      <Button className={SELECT_BUTTON} preventFocusOnPress>
+        <SelectValue className={SELECT_VALUE}/>
+        <ChevronDownIcon size={16}/>
+      </Button>
+      <Popover className={popoverClass} placement="bottom start" offset={4}>
+        <ListBox className={LISTBOX} items={items} ref={listRef}>
+          {({id, weight}) => (
+            <ListBoxItem id={id} textValue={describeWeight(weight)} className={OPTION}>
+              <span className={OPTION_LABEL} style={family ? previewStyle(family.name, weight) : undefined}>
+                {describeWeight(weight)}
+              </span>
+              <span className={CHECK}><CheckIcon size={16}/></span>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+}
+
+/** The font size in points: a preset from the list, or any size typed in and confirmed with Enter. */
+export function FontSizeField() {
+  const session = useEditorSession();
+  const {ready, fontSize} = useFormat('ready', 'fontSize');
+  const [text, setText] = useState(fontSize ?? '');
+  const editing = useRef(false);
+  const [listRef, onOpenChange] = useRevealSelected();
+  const popoverClass = useLayerClass(POPOVER);
+
+  useEffect(() => {
+    if (!editing.current) {
+      setText(fontSize ?? '');
+    }
+  }, [fontSize]);
+
+  // The field leaves its list without a selection: a selected preset would put its text back over what is typed
+  // in place of it. The list marks the current size itself.
+  // Leaving the field without Enter or a preset drops what was typed, so a click elsewhere never resizes text.
+  const commit = (value: string) => {
+    const size = Number(value.trim().replace(',', '.'));
+    if (value.trim() && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE && String(size) !== fontSize) {
+      session.setFontSize(size);
+    } else {
+      setText(fontSize ?? '');
+      session.focus();
+    }
+  };
+
+  return (
+    <ComboBox className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue isDisabled={!ready}
+        items={SIZE_ITEMS} inputValue={text} onInputChange={setText} selectedKey={null}
+        onSelectionChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>
+      <div className={'iu:inline-flex iu:h-[34px] iu:items-center iu:rounded-lg iu:border iu:border-solid ' +
+          'iu:border-control iu:bg-surface iu:focus-within:border-muted'}>
+        <Input className={'iu:h-full iu:w-[3em] iu:rounded-l-lg iu:border-0 iu:bg-transparent iu:py-0 iu:pr-0 ' +
+            'iu:pl-3 iu:tabular-nums iu:outline-none'} placeholder="–" inputMode="decimal"
+            onFocus={() => {
+              editing.current = true;
+            }}
+            onBlur={() => {
+              editing.current = false;
+              setText(fontSize ?? '');
+            }}
+            onKeyDownCapture={(e) => {
+              // React Aria commits a highlighted preset itself; a typed size is committed here.
+              if (e.key === 'Enter' && !e.currentTarget.hasAttribute('aria-activedescendant')) {
+                commit(text);
+              }
+            }}/>
+        <Button className={'iu:focus-ring iu:inline-flex iu:h-full iu:w-7 iu:cursor-pointer iu:items-center ' +
+            'iu:justify-center iu:rounded-r-lg iu:border-0 iu:bg-transparent iu:p-0 iu:text-muted'}
+            aria-label="Font sizes"><ChevronDownIcon size={16}/></Button>
+      </div>
+      <Popover className={popoverClass} placement="bottom start" offset={4}>
+        <ListBox className={LISTBOX} ref={listRef}>
+          {(item: {id: string}) => (
+            <ListBoxItem id={item.id} textValue={item.id} className={OPTION}>
+              <span className={OPTION_LABEL} data-current={item.id === fontSize || undefined}>{item.id}</span>
+              <span className={item.id === fontSize ? CURRENT_CHECK : CHECK}><CheckIcon size={16}/></span>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </Popover>
+    </ComboBox>
+  );
+}
+
+/**
+ * Scrolls the selected option of a list into the middle as the list opens. React Aria focuses that option but
+ * leaves the list scrolled to the top.
+ * @return The list's ref, and the handler for its picker's open state.
+ */
+function useRevealSelected(): [RefObject<HTMLDivElement | null>, (isOpen: boolean) => void] {
+  const listRef = useRef<HTMLDivElement>(null);
+  const onOpenChange = useCallback((isOpen: boolean) => {
+    if (isOpen) {
+      requestAnimationFrame(() => {
+        const list = listRef.current;
+        const option = list?.querySelector<HTMLElement>('[data-selected]') ??
+            list?.querySelector<HTMLElement>('[data-current]')?.closest<HTMLElement>('[role="option"]');
+        if (list && option) {
+          list.scrollTop = option.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+        }
+      });
+    }
+  }, []);
+  return [listRef, onOpenChange];
+}

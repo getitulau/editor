@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Interface tests of how the view follows the caret: it stays while the caret moves inside it, and
+ * scrolls only as far as it takes to keep the caret a line inside its top and bottom edges. On a document of ten
+ * copies of the syllabus, on pages and in the flow layout.
+ */
+import {expect, test} from '@playwright/test';
+import {open} from './helpers.js';
+
+/** Where the document is scrolled to before each test: the middle of the second page. */
+const START = 1500;
+
+/** @return {!Promise<{scrollTop: number, caretTop: number, caretBottom: number, viewHeight: number}>} */
+function viewState(page) {
+  return page.evaluate(() => {
+    const viewport = document.getElementById('itulau-viewport');
+    const view = viewport.getBoundingClientRect();
+    const caret = document.querySelector('.itulau-caret').getBoundingClientRect();
+    return {
+      scrollTop: viewport.scrollTop,
+      caretTop: caret.top - view.top,
+      caretBottom: caret.bottom - view.top,
+      viewHeight: view.height,
+    };
+  });
+}
+
+/** Clicks the first line in view below a distance from the top of the view, or the last line in view. */
+async function clickLine(page, where) {
+  const point = await page.evaluate((from) => {
+    const view = document.getElementById('itulau-viewport').getBoundingClientRect();
+    const visible = [...document.querySelectorAll('.itulau-line')].filter((line) => {
+      const box = line.getBoundingClientRect();
+      return box.top > view.top + 2 && box.bottom < view.bottom - 2 && line.textContent.length > 3;
+    });
+    const line = from === 'last' ? visible.at(-1) : visible.find((element) =>
+      element.getBoundingClientRect().top > view.top + from);
+    const box = line.getBoundingClientRect();
+    return {x: box.left + 20, y: box.top + box.height / 2};
+  }, where);
+  await page.mouse.click(point.x, point.y);
+}
+
+async function pressTimes(page, key, times) {
+  for (let i = 0; i < times; i++) {
+    await page.keyboard.press(key);
+  }
+}
+
+for (const layout of ['pages', 'flow']) {
+  test.describe(`the view, ${layout === 'pages' ? 'on pages' : 'in the flow layout'}`, () => {
+    let errors;
+
+    test.beforeEach(async ({page}) => {
+      errors = await open(page, `?copies=10${layout === 'flow' ? '&layout=flow' : ''}`);
+      await page.evaluate((top) => {
+        document.getElementById('itulau-viewport').scrollTop = top;
+      }, START);
+      // The column puts the lines in view into the DOM after the scroll.
+      await page.waitForFunction(() => {
+        const view = document.getElementById('itulau-viewport').getBoundingClientRect();
+        return [...document.querySelectorAll('.itulau-line')].some((line) => {
+          const box = line.getBoundingClientRect();
+          return box.top > view.top + 300 && box.bottom < view.bottom;
+        });
+      });
+    });
+
+    test.afterEach(() => {
+      expect(errors).toEqual([]);
+    });
+
+    test('stays when a click places the caret', async ({page}) => {
+      await clickLine(page, 300);
+
+      expect((await viewState(page)).scrollTop).toBe(START);
+    });
+
+    test('stays while the down arrow moves the caret inside it', async ({page}) => {
+      await clickLine(page, 20);
+      await pressTimes(page, 'ArrowDown', 8);
+
+      const state = await viewState(page);
+      expect(state.scrollTop).toBe(START);
+      expect(state.caretTop).toBeGreaterThan(100);
+    });
+
+    test('stays while the up arrow moves the caret inside it', async ({page}) => {
+      await clickLine(page, 'last');
+      await pressTimes(page, 'ArrowUp', 8);
+
+      expect((await viewState(page)).scrollTop).toBe(START);
+    });
+
+    test('scrolls a little at a time when the down arrow goes past its bottom', async ({page}) => {
+      await clickLine(page, 'last');
+      for (let i = 0; i < 12; i++) {
+        const before = await viewState(page);
+        await page.keyboard.press('ArrowDown');
+        const after = await viewState(page);
+
+        // The caret stays inside the view; when the view moves, it stops with the caret a line above its bottom.
+        const line = after.caretBottom - after.caretTop;
+        expect(after.caretBottom).toBeLessThanOrEqual(after.viewHeight);
+        expect(after.caretTop).toBeGreaterThan(after.viewHeight / 2);
+        if (after.scrollTop > before.scrollTop) {
+          expect(Math.abs(after.viewHeight - line - after.caretBottom)).toBeLessThan(4);
+        }
+      }
+      expect((await viewState(page)).scrollTop).toBeGreaterThan(START);
+    });
+
+    test('scrolls a little at a time when the up arrow goes past its top', async ({page}) => {
+      await clickLine(page, 20);
+      for (let i = 0; i < 12; i++) {
+        const before = await viewState(page);
+        await page.keyboard.press('ArrowUp');
+        const after = await viewState(page);
+
+        const line = after.caretBottom - after.caretTop;
+        expect(after.caretTop).toBeGreaterThanOrEqual(0);
+        expect(after.caretTop).toBeLessThan(after.viewHeight / 2);
+        if (after.scrollTop < before.scrollTop) {
+          expect(Math.abs(after.caretTop - line)).toBeLessThan(4);
+        }
+      }
+      expect((await viewState(page)).scrollTop).toBeLessThan(START);
+    });
+
+    test('stays while a selection grows with Shift inside it', async ({page}) => {
+      await clickLine(page, 20);
+      await pressTimes(page, 'Shift+ArrowDown', 8);
+
+      expect((await viewState(page)).scrollTop).toBe(START);
+      const highlighted = await page.evaluate(() => [...document.querySelectorAll('.itulau-selection')]
+          .filter((element) => element.getBoundingClientRect().width > 0).length);
+      expect(highlighted).toBeGreaterThan(3);
+    });
+
+    test('stays while typing in the middle of it', async ({page}) => {
+      await clickLine(page, 300);
+      await page.keyboard.type('Typing here keeps the view where it is. ');
+
+      expect((await viewState(page)).scrollTop).toBe(START);
+    });
+
+    test('follows Enter at its bottom a line at a time', async ({page}) => {
+      await clickLine(page, 'last');
+      await page.keyboard.press('End');
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Enter');
+        const state = await viewState(page);
+        expect(state.caretBottom).toBeLessThanOrEqual(state.viewHeight);
+        expect(state.caretTop).toBeGreaterThan(state.viewHeight / 2);
+      }
+    });
+  });
+}

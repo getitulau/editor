@@ -1,0 +1,78 @@
+{
+  "name": "@itulau/editor",
+  "version": "0.0.0",
+  "description": "An open document editor that knows structure and pages.",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "author": "Dmytro Antonenko",
+  "homepage": "https://itulau.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getitulau/editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/getitulau/editor/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/editor.js",
+    "./react": "./dist/react.js",
+    "./styles/ui.css": "./dist/ui.css",
+    "./styles/*": "./src/styles/*"
+  },
+  "files": [
+    "dist",
+    "src/styles",
+    "assets",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE"
+  ],
+  "scripts": {
+    "dev": "vite example",
+    "build": "tsc && vite build && tailwindcss -i src/styles/ui.css -o dist/ui.css --minify",
+    "build:site": "vite build example",
+    "preview:site": "vite preview example",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bench": "node bench/bench.mjs",
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "react-aria-components": "^1.23.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/browser-playwright": "^5.0.3",
+    "@vitest/coverage-v8": "^5.0.3",
+    "playwright": "^1.63.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

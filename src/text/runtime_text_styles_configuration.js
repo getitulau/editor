@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview The text and node styles at the selection, kept in step with it. Text typed or pasted
+ * takes these styles, and setting a style here applies it to the selection. One shared instance serves the
+ * document: the document calls initialize() as it enters the page, then read and set styles through
+ * getInstance().
+ */
+import {BaseTextStyle} from '../style/text/base_text_style.js';
+import {Content} from '../content/content.js';
+import {Document} from '../document/document.js';
+import {DocumentSettings} from '../document/document_settings.js';
+import {FontDetails} from '../fonts/font_details.js';
+import {NodeStyle} from '../style/node/node_style.js';
+import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.js';
+import {Selection} from '../selection/selection.js';
+import {SelectionChangedEvent} from '../selection/selection_changed_event.js';
+import {SelectionEventType} from '../selection/selection_event_type.js';
+import {TextStyle} from '../style/text/text_style.js';
+import {env} from '../env.js';
+import {getCharsCount} from '../i18n/uchar.js';
+import {forEach, unsafeClone} from '../utils/object.js';
+import {EventTarget} from '../events/event_target.js';
+import {listen} from '../events/events.js';
+
+// Instance returned by RuntimeTextStylesConfiguration.getInstance().
+let instance;
+
+/**
+ * @extends {EventTarget}
+ */
+export class RuntimeTextStylesConfiguration extends EventTarget {
+  constructor() {
+    super();
+
+    /**
+     * @type {?Selection}
+     * @private
+     */
+    this.selection_ = null;
+
+    /**
+     * @type {?Document}
+     * @private
+     */
+    this.doc_ = null;
+
+    /**
+     * Configuration of each text style at the selection, null for a style it doesn't have.
+     * @type {!Object<!TextStyle, ?Object>}
+     * @private
+     */
+    this.textStylesConfigurationsMap_ = {};
+
+    /**
+     * The font at the selection.
+     * @type {?FontDetails}
+     * @private
+     */
+    this.fontStylesConfigurationDetails_ = null;
+
+    /**
+     * Configuration of each node style at the selection.
+     * @type {!Object<!NodeStyle, ?Object|string>}
+     * @private
+     */
+    this.nodeStylesConfigurationsMap_ = {};
+  }
+
+  /**
+   * Gets the shared instance, creating it on first use.
+   * @return {!RuntimeTextStylesConfiguration}
+   */
+  static getInstance() {
+    return instance || (instance = new RuntimeTextStylesConfiguration());
+  }
+
+  /**
+   * Connects the configuration to a document and its selection. Call it before any other method.
+   * @param {!Document} doc
+   */
+  initialize(doc) {
+    this.doc_ = doc;
+    this.selection_ = doc.getSelection();
+    this.init_();
+  }
+
+  /**
+   * Applies a text style to the selection.
+   * @param {!TextStyle} textStyle
+   * @param {!Object} configuration The style's configuration.
+   * @param {!Object=} opt_data Data for the style's preProcessStyle.
+   */
+  setTextStyleConfiguration(textStyle, configuration, opt_data) {
+    this.setTextStyleConfigurationInternal_(textStyle, configuration, opt_data);
+    this.textStylesConfigurationsMap_[textStyle] = configuration;
+    this.dispatchEvent(RuntimeTextStylesConfigurationEventType.TEXT_STYLE_CONFIGURATION_CHANGE);
+  }
+
+  /**
+   * Removes a text style from the selection.
+   * @param {!TextStyle} textStyle
+   */
+  clearTextStyleConfiguration(textStyle) {
+    this.textStylesConfigurationsMap_[textStyle] = null;
+    this.selection_.clearContentStyle(textStyle);
+    this.dispatchEvent(RuntimeTextStylesConfigurationEventType.TEXT_STYLE_CONFIGURATION_CHANGE);
+  }
+
+  /**
+   * Applies a node style to the nodes of the selection.
+   * @param {!NodeStyle} nodeStyle
+   * @param {?Object|string} configuration The style's configuration.
+   */
+  setNodeStyleConfiguration(nodeStyle, configuration) {
+    this.nodeStylesConfigurationsMap_[nodeStyle] = configuration;
+    this.selection_.updateNodeStyle(nodeStyle, configuration);
+    this.dispatchEvent(RuntimeTextStylesConfigurationEventType.NODE_STYLE_CONFIGURATION_CHANGE);
+  }
+
+  /**
+   * Applies font details to the selection. Details left unset keep their current values.
+   * @param {!FontDetails} fontDetails
+   */
+  setFontStyleConfiguration(fontDetails) {
+    this.setTextStyleConfigurationInternal_(TextStyle.FONT, {}, fontDetails);
+
+    let fontStyleConfiguration = this.textStylesConfigurationsMap_[TextStyle.FONT];
+    if (fontStyleConfiguration) {
+      let fvdGroups = fontStyleConfiguration['variation'].split(':');
+      let name = fontDetails.fontName || fvdGroups[0];
+      let style = fontDetails.fontStyle != null ? fontDetails.fontStyle[0] : fvdGroups[1][0];
+      let weight = fontDetails.fontWeight != null ? fontDetails.fontWeight[0] : fvdGroups[1][1];
+
+      fontStyleConfiguration['variation'] = name + ':' + style + weight;
+      fontStyleConfiguration['size'] = fontDetails.fontSize || fontStyleConfiguration['size'];
+    }
+
+    // Setting only the size leaves the font.
+    const current = this.fontStylesConfigurationDetails_;
+    this.fontStylesConfigurationDetails_ = new FontDetails(
+        fontDetails.fontName ?? current?.fontName,
+        fontDetails.fontSize ?? current?.fontSize,
+        fontDetails.fontStyle ?? current?.fontStyle,
+        fontDetails.fontWeight ?? current?.fontWeight);
+    this.dispatchEvent(RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE);
+  }
+
+  /**
+   * @return {?FontDetails} The font at the selection.
+   */
+  getFontStyleConfiguration() {
+    return this.fontStylesConfigurationDetails_;
+  }
+
+  /**
+   * @param {!TextStyle} textStyle
+   * @return {?Object} The style's configuration at the selection, or null if it doesn't have the style.
+   */
+  getTextStyleConfiguration(textStyle) {
+    return this.textStylesConfigurationsMap_[textStyle];
+  }
+
+  /**
+   * @param {!NodeStyle} nodeStyle
+   * @return {*} The style's configuration at the selection.
+   */
+  getNodeStyleConfiguration(nodeStyle) {
+    return this.nodeStylesConfigurationsMap_[nodeStyle];
+  }
+
+  /**
+   * @param {boolean=} opt_skipEmptyConfiguration Leave out the styles the selection doesn't have.
+   * @return {!Object<string, ?Object>} Configuration of each text style at the selection.
+   */
+  getTextStyleConfigurationMap(opt_skipEmptyConfiguration) {
+    let textStylesConfigurationMap = this.textStylesConfigurationsMap_;
+
+    if (opt_skipEmptyConfiguration) {
+      let configurationMap = {};
+      for (let key in textStylesConfigurationMap) {
+        if (textStylesConfigurationMap[key] != null) {
+          configurationMap[key] = textStylesConfigurationMap[key];
+        }
+      }
+
+      return configurationMap;
+    }
+
+    return textStylesConfigurationMap;
+  }
+
+  /**
+   * @return {!Object<string, ?Object>} The default configuration of each text style in env.
+   */
+  getDefaultTextStylesConfiguration() {
+    /** @type {!Object<string, ?Object>} */
+    let textStylesConfigurationsMap = {};
+    /** @type {!Object<string, !BaseTextStyle>} */
+    let textStyles = env['textStyles'];
+
+    forEach(textStyles, (textStyle, key) => {
+      textStylesConfigurationsMap[key] = textStyle.getDefaultConfiguration();
+    });
+
+    return textStylesConfigurationsMap;
+  }
+
+  /**
+   * @return {?Document}
+   */
+  getDocument() {
+    return this.doc_;
+  }
+
+  /**
+   * @return {?Selection}
+   */
+  getSelection() {
+    return this.selection_;
+  }
+
+  /**
+   * @return {!DocumentSettings|undefined}
+   */
+  getDocumentSettings() {
+    return this.doc_.getDocumentSettings();
+  }
+
+  /**
+   * @param {string} text
+   * @return {!Content} The text, styled with the text styles at the selection.
+   */
+  getContentForText(text) {
+    const textStyles = {};
+    const textLength = getCharsCount(text);
+    const defaultTextStyles = unsafeClone(this.getTextStyleConfigurationMap(true));
+
+    if (text.length > 0) {
+      forEach(defaultTextStyles, (config, styleName) => {
+        const textStyleConfig = /** @type {!Object} */(unsafeClone(config));
+        const offsetsObj = {'offsets': [{'start': 0, 'end': textLength}]};
+
+        Object.assign(textStyleConfig, offsetsObj);
+
+        textStyles[styleName] = [];
+        textStyles[styleName].push(textStyleConfig);
+      });
+    }
+
+    return new Content(text, textStyles, null, defaultTextStyles);
+  }
+
+  /**
+   * Starts following the selection, from the default text styles.
+   * @private
+   */
+  init_() {
+    this.initializeListeners_();
+    this.textStylesConfigurationsMap_ = this.getDefaultTextStylesConfiguration();
+  }
+
+  /**
+   * @private
+   */
+  initializeListeners_() {
+    listen(/** @type {!Selection} */ (this.selection_), SelectionEventType.SELECTION_CHANGED,
+        this.selectionChangedHandler_, false, this);
+  }
+
+  /**
+   * Reads the styles of the new selection.
+   * @param {!SelectionChangedEvent} e
+   * @private
+   */
+  selectionChangedHandler_(e) {
+    const selection = e.getSelection();
+    const selectionTextStyles = selection.getTextStyles();
+    const nodeStyles = selection.getNodeStyles();
+
+    this.textStylesConfigurationsMap_ = selectionTextStyles.styles;
+    this.fontStylesConfigurationDetails_ = selectionTextStyles.fontDetails;
+    this.nodeStylesConfigurationsMap_ = nodeStyles;
+
+    this.dispatchEvent(RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE);
+  }
+
+  /**
+   * Applies a text style to the selection, through the style's preProcessStyle when it has its own.
+   * @param {!TextStyle} textStyle
+   * @param {!Object} configuration The style's configuration.
+   * @param {!Object=} opt_data Data for the style's preProcessStyle.
+   * @private
+   */
+  setTextStyleConfigurationInternal_(textStyle, configuration, opt_data) {
+    const selection = this.selection_;
+    const textStyleImpl = env['textStyles'][textStyle];
+    const isPreProcessStyleOverridden = textStyleImpl.preProcessStyle !== BaseTextStyle.prototype.preProcessStyle;
+    const preProcessStyleFn = isPreProcessStyleOverridden ? textStyleImpl.preProcessStyle : undefined;
+
+    selection.updateContentStyle(textStyle, configuration, preProcessStyleFn, opt_data, textStyleImpl);
+  }
+}

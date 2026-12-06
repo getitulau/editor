@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/*
+ * The editor's styles: how a document is set and drawn. Load this file with the editor, and
+ * page.css on the page that hosts it. Fonts are separate (fonts.css), so a host can bring its own.
+ *
+ * The rules are unlayered on purpose: unlayered rules beat layered ones, so a host that keeps its
+ * own styles in cascade layers can never override how the document is set.
+ */
+@import './layout.css';
+@import './content.css';
+@import './interaction.css';
+
+/* Values a host may restyle. Layout-neutral: none of them changes where text goes. */
+:root {
+  --itulau-text-color: #000;
+  --itulau-caret: #000;
+  --itulau-font-family: 'Roboto', 'Helvetica Neue', sans-serif;
+  --itulau-paper: oklch(0.985 0.004 95);
+  --itulau-page-shadow: 0 34px 60px -18px oklch(0 0 0 / 0.55), 0 8px 18px -4px oklch(0 0 0 / 0.38);
+  --itulau-selection: #056ef6;
+  --itulau-selection-unfocused: #607d8b;
+}
+
+/*
+ * The editor root. The page around it may use other fonts and colors, so it pins every inherited
+ * property that changes how text is set or drawn to the defaults in page.css: the document lays
+ * out the same in any host, in the specs and in the measuring span.
+ */
+.itulau-editor {
+  padding: 15px 0;
+  outline: none;
+  color: var(--itulau-text-color);
+  font-family: var(--itulau-font-family);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: normal;
+  font-variant: normal;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  font-kerning: auto;
+  font-optical-sizing: auto;
+  font-size-adjust: none;
+  font-synthesis: weight style small-caps;
+  line-height: 1.15;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-align: start;
+  text-shadow: none;
+  text-rendering: auto;
+  white-space: normal;
+  hyphens: manual;
+  tab-size: 8;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-break: auto;
+  direction: ltr;
+  writing-mode: horizontal-tb;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  visibility: visible;
+  cursor: auto;
+  color-scheme: normal;
+  scrollbar-color: auto;
+}
+
+/* The element the editor scrolls in. The selection scrolls it to keep the caret in view. */
+#itulau-viewport {
+  position: relative;
+  overflow-y: scroll;
+  outline: none;
+}
+
+/* The engine sets letter spacing itself, so the browser's kerning stays off. */
+.itulau-document {
+  font-kerning: none;
+  font-feature-settings: "kern" 0;
+}

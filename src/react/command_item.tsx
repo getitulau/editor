@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview An item of a menu that runs a command: its label, with an icon if given and the command's keyboard
+ * shortcut if it has one. In a section that selects, a check mark shows the items that are on.
+ */
+import {Keyboard, MenuItem, Text} from 'react-aria-components';
+import type {ReactNode} from 'react';
+import {getReadableShortcut} from '../index.ts';
+import {CheckIcon} from './icons.tsx';
+
+interface CommandItemProps {
+  readonly id: string;
+  readonly label: string;
+  /** The shortcut's identifier. */
+  readonly shortcut?: string;
+  readonly icon?: ReactNode;
+}
+
+export function CommandItem({id, label, shortcut, icon}: CommandItemProps) {
+  return (
+    <MenuItem id={id} textValue={label} className={'iu:flex iu:min-h-8 iu:cursor-default iu:items-center iu:gap-2.5 ' +
+        'iu:rounded-md iu:py-0.5 iu:pr-3 iu:pl-2 iu:outline-none iu:data-focused:bg-hover ' +
+        'iu:data-disabled:opacity-50'}>
+      {({isSelected, selectionMode}) => (
+        <>
+          {/* Items with icons keep the check mark's room, so their icons line up across sections. */}
+          {(selectionMode !== 'none' || icon) && (
+            <span className="iu:inline-flex iu:w-5 iu:flex-none iu:text-accent">{isSelected && <CheckIcon/>}</span>
+          )}
+          {icon && <span className="iu:inline-flex iu:flex-none">{icon}</span>}
+          <Text slot="label" className="iu:flex-1">{label}</Text>
+          {shortcut && <Keyboard className={'iu:font-mono iu:text-[13px] iu:text-muted'}
+              >{getReadableShortcut(shortcut)}</Keyboard>}
+        </>
+      )}
+    </MenuItem>
+  );
+}

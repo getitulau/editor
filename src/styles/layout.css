@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/*
+ * The two layouts of a document column: one continuous page (flow), or pages. Sizes and margins
+ * come from the document settings, as inline styles.
+ */
+
+/* Flow: the document on one continuous sheet of paper. */
+.itulau-flow-layout {
+  box-shadow: var(--itulau-page-shadow);
+  background-color: var(--itulau-paper);
+  cursor: text;
+  display: block;
+  margin: 0 auto;
+  min-height: 600px;
+  outline: none;
+  padding: 15px 25px;
+  position: relative;
+}
+
+/* Pages: one column of nodes over a layer of page frames. */
+.itulau-page-layout {
+  color: var(--itulau-text-color);
+  cursor: text;
+  display: block;
+  isolation: isolate;
+  margin: 0 auto;
+  outline: none;
+  position: relative;
+}
+
+/* The layer of page frames, behind the column. */
+.itulau-pages {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+/* A page frame. Its top and height are inline styles. */
+.itulau-page {
+  background-color: var(--itulau-paper);
+  box-shadow: var(--itulau-page-shadow);
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+/* The page's text area, padded by the page margins, that holds the column. */
+.itulau-page-content {
+  position: relative;
+}

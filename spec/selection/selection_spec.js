@@ -1,0 +1,2602 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Specs for src/selection/selection.js on a rendered document:
+ * selecting with the mouse and the keyboard, the caret, the text styles of the
+ * selection, its plain text, HTML and model, and scrolling a long document to
+ * the selection.
+ */
+import {TextStyle} from '../../src/style/text/text_style.js';
+import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
+import {createElement, getElementByClass} from '../../src/utils/dom.js';
+import {getBounds, getSize, setStyle} from '../../src/utils/style.js';
+import {clone, unsafeClone} from '../../src/utils/object.js';
+import {dispose} from '../../src/utils/disposable.js';
+import {Coordinate, Rect} from '../../src/utils/math.js';
+import {platform} from '../../src/utils/user_agent.js';
+import {BranchNodeModel, DocumentModel, NodeContentModel, LeafNodeModel} from '../../src/typedefs.js';
+import {Caret} from '../../src/caret.js';
+import {Content} from '../../src/content/content.js';
+import {Document} from '../../src/document/document.js';
+import {EditorRenderer} from '../../src/editor_renderer.js';
+import {FontDetails} from '../../src/fonts/font_details.js';
+import {ListItem} from '../../src/content/list_item.js';
+import {List} from '../../src/content/list.js';
+import {NodeRange} from '../../src/range/node_range.js';
+import {Paragraph} from '../../src/content/paragraph.js';
+import {RangeOffset} from '../../src/range/range_offset.js';
+import {Range} from '../../src/range/range.js';
+import {SelectionEventType} from '../../src/selection/selection_event_type.js';
+import {SelectionScroll} from '../../src/selection/selection_scroll.js';
+import {FontsManager} from '../../src/fonts/fonts_manager.js';
+import {SelectionOverlay} from '../../src/selection/selection_overlay.js';
+import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyCodes} from '../../src/events/key_codes.js';
+import {listenOnce} from '../../src/events/events.js';
+import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEvent} from '../test_events.js';
+import {MouseButton} from '../../src/events/browser_event.js';
+
+
+describe('Selection', () => {
+  const testText = '𐐀Lorem 𝌆iPsum DOLOR 𝌆sit amet.';
+  const testTextStyles = {
+    backgroundColor: [{
+      color: '#C1B098',
+      offsets: [{start: 0, end: 10}]
+    }],
+    font: [{
+      'variation': 'liberation sans:n4',
+      'size': '14',
+      offsets: [{start: 0, end: 30}]
+    }]
+  };
+
+  /** @type {!Element} */
+  let fakeEditorContainer;
+
+  /** @type {!KeyHandler} */
+  let keyHandler;
+
+  /** @type {!Document} */
+  let doc;
+
+  /** @type {?Element} */
+  let docElement;
+
+  /** @type {!Selection} */
+  let selection;
+
+  /** @type {?Element} */
+  let caret;
+
+  let documentDefaultStylesheets = {
+    'width': '600px',
+    'height': '800px'
+  };
+
+  function setRangeToNull() {
+    selection.range_ = null;
+  }
+
+  /**
+   * Creates content from the test text and a copy of its styles.
+   * @return {!Content}
+   */
+  function getTestContent() {
+    return new Content(testText, unsafeClone(testTextStyles));
+  }
+
+  beforeEach(() => {
+    const text = 'Lorem0𐐀Lorem0𝌆ipsum0dolor0𝌆sit0amet.0𐐀Lorem0𝌆ipsum0elit.0'
+        + 'Duis0sem0ƒ∂𐐀Lorem0𝌆ipsum0µ≤0ååßß0∂∂ƒƒ©©˙˙∆?∆.˚ibus0mi.0Nulla0ut0'
+        + '𐐀Lorem00𝌆i0psum0dolor𝌆sitamet.00Lorem0ipsum0dolor0orci0posuere,0ti'
+        + 'ncidunt0dolor0in,0rutrum0sapien. Maecenas augue mi, auctor 𐐀Lorem '
+        + '𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm vitae varius nisl. Duis	'
+        + 'feugiat quis nisl ac tristique. Nunc a luctus lectus. 𐐀Loremd𝌆ipsum'
+        + 'ddolord𝌆sitdamet.g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgne'
+        + 'csdiambeget,zporttitorxauctorafelis.sPhasellusdsitgametspurusgegetg'
+        + 'metusaegestasfmolestie.gAliquamavitaeaturpishultricies,aconguegorci'
+        + 'aat,sconvallisaante.Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆i'
+        + 'psum elit. Duis sem ƒ∂𐐀Lorem 𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. '
+        + 'Nulla ut 𐐀Lorem 	𝌆i psum dolor𝌆sitamet. 	Lorem ipsum dolor '
+        + 'orci posuere, tincidunt dolor in, rutrum sapien. Maecenas augue '
+        + 'mi, auctor 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm vitae '
+        + 'varius nisl. Duis	feugiat quis nisl ac tristique. Nunc a luctus '
+        + 'lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec '
+        + 'tellus augue, eleifend nec diam eget, porttitor auctor felis. '
+        + 'Phasellus sit amet purus eget metus egestas molestie. Aliquam '
+        + 'vitae turpis ultricies, congue orci at, convallis ante.';
+    const styles = {
+      backgroundColor: [
+        {
+          color: '#F4CCCC',
+          offsets: [
+            {start: 28, end: 56},
+            {start: 632, end: 660}
+          ]
+        }
+      ],
+      strikethrough: [
+        {
+          offsets: [
+            {start: 610, end: 615},
+            {start: 6, end: 11},
+            {start: 40, end: 75},
+            {start: 644, end: 679}
+          ]
+        }
+      ],
+      font: [
+        {
+          variation: 'liberation sans:n4',
+          size: '10',
+          offsets: [
+            {start: 0, end: 150},
+            {start: 604, end: 754}
+          ]
+        },
+        {
+          variation: 'roboto:n7',
+          size: '12',
+          offsets: [
+            {start: 150, end: 250},
+            {start: 754, end: 854},
+            {start: 1207, end: 1208},
+          ]
+        },
+        {
+          variation: 'liberation serif:i7',
+          size: '14',
+          offsets: [
+            {start: 250, end: 604},
+            {start: 854, end: 1207}
+          ]
+        }
+      ]
+    };
+
+    const defaultStyles = {
+      backgroundColor: {color: 'transparent'},
+      font: {variation: 'liberation sans:n9', size: '11'},
+      strikethrough: {}
+    };
+    const content = new Content(text, styles);
+    const emptyText = new Content('', {}, null, defaultStyles);
+    const paragraph = new Paragraph(content);
+    const emptyParagraph = new Paragraph(emptyText);
+    const list = new List([
+      new ListItem(getTestContent()),
+      new ListItem(getTestContent()),
+      new List([
+        new ListItem(getTestContent()),
+        new ListItem(getTestContent()),
+        new ListItem(getTestContent()),
+        new ListItem(getTestContent()),
+      ]),
+      new ListItem(getTestContent()),
+      new ListItem(getTestContent()),
+    ]);
+    const contentModels = [];
+    const documentModel = new DocumentModel();
+    documentModel.content = contentModels;
+
+    for (let i = 0; i < 10; i++) {
+      contentModels.push(paragraph.toModel());
+    }
+
+    contentModels.push(emptyParagraph.toModel());
+    contentModels.push(paragraph.toModel());
+    contentModels.push(list.toModel());
+    contentModels.push(paragraph.toModel());
+    keyHandler = new KeyHandler(document);
+    doc = new Document(keyHandler, documentModel);
+
+    fakeEditorContainer = createElement('div');
+    fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
+    fakeEditorContainer.className = EditorRenderer.CSS_CLASS;
+    setStyle(fakeEditorContainer, documentDefaultStylesheets);
+    document.body.appendChild(fakeEditorContainer);
+    doc.render(fakeEditorContainer);
+
+    selection = doc.getSelection();
+    docElement = doc.getElement();
+    caret = getElementByClass(Caret.CSS_CLASS);
+  });
+
+  afterEach(() => {
+    document.body.removeChild(fakeEditorContainer);
+    dispose(doc);
+  });
+
+  describe('test selection initialization', () => {
+    it('should render caret to the document', () => {
+      expect(caret).not.toBeNull();
+    });
+  });
+
+  describe('test .setAndUpdateSelection', () => {
+    it('should update caret position', () => {
+      let firstNode = doc.getNodeAt(0);
+      let rangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+      selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+      let initialCaretBounds = getBounds(caret);
+      let range = selection.getSelectionRange();
+      let startRange = range.getStartRangeOffset();
+      let endRange = range.getEndRangeOffset();
+
+      expect(range.isCollapsed()).toBeTruthy();
+      expect(startRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+      expect(endRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+      expect(startRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+
+      let secondNode = doc.getNodeAt(1);
+      rangeOffset =
+          /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(500));
+      selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+      range = selection.getSelectionRange();
+      startRange = range.getStartRangeOffset();
+      endRange = range.getEndRangeOffset();
+
+      expect(range.isCollapsed()).toBeTruthy();
+      expect(startRange.getNodeOffsetInfo().getLineIndex()).not.toEqual(0);
+      expect(endRange.getNodeOffsetInfo().getLineIndex()).not.toEqual(0);
+      expect(startRange.getNode()).toEqual(secondNode);
+
+      let newCaretBounds = getBounds(caret);
+      // The caret has moved.
+      expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+    });
+
+    it('should select content of several nodes. Reverse selection', () => {
+      let secondNode = doc.getNodeAt(1);
+      let fifthNode = doc.getNodeAt(4);
+      let startOffset =
+          /** @type {!RangeOffset} */(fifthNode.getRangeOffsetForOffset(65));
+      let endOffset =
+          /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(100));
+      selection.setAndUpdateSelection(new Range(startOffset, endOffset));
+
+      expect(selection.getSelectionRange().isCollapsed()).toBeFalsy();
+
+      /** @type {?NodeRange} */
+      let startSelectionRange = fifthNode.getSelectionRange();
+      expect(startSelectionRange.getStartOffset().getNodeOffset()).toEqual(0);
+      expect(startSelectionRange.getEndOffset().getNodeOffset()).toEqual(65);
+
+      let fourthNode = doc.getNodeAt(3);
+      /** @type {?NodeRange} */
+      let midSelectionRange = fourthNode.getSelectionRange();
+      expect(midSelectionRange.getStartOffset().getNodeOffset()).toEqual(0);
+      expect(midSelectionRange.getEndOffset().getNodeOffset()).toEqual(
+          fourthNode.getLength());
+
+      /** @type {?NodeRange} */
+      let endSelectionRange = secondNode.getSelectionRange();
+      expect(endSelectionRange.getStartOffset().getNodeOffset()).toEqual(100);
+      expect(endSelectionRange.getEndOffset().getNodeOffset()).toEqual(
+          secondNode.getLength());
+    });
+
+    it('should select whole node. Reverse selection', () => {
+      let secondNode = doc.getNodeAt(1);
+      let startRangeOffset =
+          /** @type {!RangeOffset} */
+          (secondNode.getRangeOffsetForOffset(secondNode.getLength()));
+      let endRangeOffset =
+          /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(0));
+
+      selection.setAndUpdateSelection(
+          new Range(startRangeOffset, endRangeOffset));
+
+      expect(secondNode.isSelectedEntirely()).toBeTruthy();
+    });
+
+    it('should add extra selection to the end of the start node which is end of node', () => {
+      const secondNode = doc.getNodeAt(1);
+      const fifthNode = doc.getNodeAt(4);
+      const startOffset = /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(1208));
+      const endOffset = /** @type {!RangeOffset} */(fifthNode.getRangeOffsetForOffset(100));
+      const secondNodeLastLine = secondNode.getChildAt(secondNode.getChildCount() - 1);
+      selection.setAndUpdateSelection(new Range(startOffset, endOffset));
+
+      const overlayElement = secondNodeLastLine.getElement().querySelector('.' + SelectionOverlay.CSS_CLASS);
+      const overlaySize = getSize(overlayElement);
+
+      expect(secondNode.getSelectionRange().getStartOffset().getNodeOffset()).toEqual(1208);
+      expect(secondNode.getSelectionRange().getEndOffset().getNodeOffset()).toEqual(1208);
+      expect(secondNode.getSelectedContent().getText()).toEqual('');
+      expect(overlaySize.width).toEqual(10);
+    });
+  });
+
+  describe('test .setSelectionRange', () => {
+    it('should scroll document down', () => new Promise((done) => {
+      const firstNode = doc.getNodeAt(0);
+      const rangeOffset =
+          /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+
+      // Continue once the selection has changed.
+      listenOnce(
+          selection,
+          SelectionEventType.SELECTION_CHANGED,
+          () => {
+            expect(fakeEditorContainer.scrollTop).toEqual(0);
+
+            const fifthNode = doc.getNodeAt(4);
+            const newRangeOffset =
+                /** @type {!RangeOffset} */
+                (fifthNode.getRangeOffsetForOffset(550));
+
+            // Continue once the selection has changed.
+            listenOnce(
+                selection,
+                SelectionEventType.SELECTION_CHANGED,
+                () => {
+                  setTimeout(() => {
+                    expect(fakeEditorContainer.scrollTop).toBeGreaterThan(0);
+                    done();
+                  }, 1000);
+                });
+            selection.setAndUpdateSelection(
+                new Range(newRangeOffset, newRangeOffset), true);
+          });
+      selection.setAndUpdateSelection(
+          new Range(rangeOffset, rangeOffset), true);
+    }), 10000);
+
+    it('should scroll document up', () => {
+      const fifthNode = doc.getNodeAt(4);
+      const farOffset = /** @type {!RangeOffset} */(fifthNode.getRangeOffsetForOffset(500));
+      selection.setAndUpdateSelection(new Range(farOffset, farOffset), true);
+      const scrolledTop = fakeEditorContainer.scrollTop;
+
+      const firstNode = doc.getNodeAt(0);
+      const newRangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+      selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+
+      // The view stops a line above the caret.
+      const caret = newRangeOffset.getViewportBounds();
+      const view = fakeEditorContainer.getBoundingClientRect();
+      expect(scrolledTop).toBeGreaterThan(0);
+      expect(fakeEditorContainer.scrollTop).toBeLessThan(scrolledTop);
+      expect(caret.top - view.top).toBeCloseTo(Math.min(caret.height, view.height / 4), 0);
+    });
+
+    it('should leave the view while the caret stays a line inside it', () => {
+      const firstNode = doc.getNodeAt(0);
+      const start = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+      selection.setAndUpdateSelection(new Range(start, start), true);
+      const scrollTop = fakeEditorContainer.scrollTop;
+      const view = fakeEditorContainer.getBoundingClientRect();
+      // The farthest offset of the first node whose line ends two lines above the bottom of the view.
+      let inside = start;
+      for (let offset = 0; offset <= firstNode.getLength(); offset += 10) {
+        const rangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(offset));
+        const bounds = rangeOffset.getViewportBounds();
+        if (bounds.top + bounds.height * 3 > view.top + view.height) {
+          break;
+        }
+        inside = rangeOffset;
+      }
+
+      selection.setAndUpdateSelection(new Range(inside, inside), true);
+
+      expect(inside).not.toBe(start);
+      expect(fakeEditorContainer.scrollTop).toBe(scrollTop);
+    });
+  });
+
+  describe('test .setSelectionRange in a scroll container lower in the page', () => {
+    it('should scroll up to a caret above the top of the scroll container', () => {
+      // No resize event: the page can move the container without one.
+      setStyle(fakeEditorContainer, {'marginTop': '300px'});
+      const containerTop = fakeEditorContainer.getBoundingClientRect().top;
+      const firstNode = doc.getNodeAt(0);
+      const caretTop = firstNode.getRangeOffsetForOffset(0).getViewportBounds().top;
+
+      // The caret goes 100px above the top of the container, out of view, but more than 100px down the page.
+      fakeEditorContainer.scrollTop = caretTop - containerTop + 100;
+      const scrollTop = fakeEditorContainer.scrollTop;
+      const rangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+      expect(rangeOffset.getViewportBounds().top).toBeLessThan(containerTop);
+      expect(rangeOffset.getViewportBounds().top).toBeGreaterThan(100);
+
+      selection.setSelectionRange(new Range(rangeOffset, rangeOffset), true);
+
+      expect(fakeEditorContainer.scrollTop).toBeLessThan(scrollTop - 100);
+      expect(rangeOffset.getViewportBounds().top).toBeGreaterThanOrEqual(containerTop);
+    });
+  });
+
+  describe('test .handleMouseDown_ & .handleDocumentMouseUp_', () => {
+    it('should change caret position by mouse click', () => {
+      let firstNode = doc.getNodeAt(0);
+      let rangeOffset =
+          /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+      selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+      let initialCaretBounds = getBounds(caret);
+      let range = selection.getSelectionRange();
+      let startRange = range.getStartRangeOffset();
+      let endRange = range.getEndRangeOffset();
+
+      expect(range.isCollapsed()).toBeTruthy();
+      expect(startRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+      expect(endRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+      expect(startRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+
+      let mouseButton = MouseButton.LEFT;
+      let mouseX = initialCaretBounds.left + 50;
+      let mouseY = initialCaretBounds.top + 30;
+      let coordinate = new Coordinate(mouseX, mouseY);
+      const eventsProperties = {detail: 1};
+
+      fireMouseDownEvent(
+          docElement, mouseButton, coordinate, eventsProperties);
+
+      let newCaretBounds = getBounds(caret);
+      range = selection.getSelectionRange();
+      let newStartRange = range.getStartRangeOffset();
+      let newEndRange = range.getEndRangeOffset();
+
+      expect(initialCaretBounds.left).not.toEqual(newCaretBounds.left);
+      expect(initialCaretBounds.top).not.toEqual(newCaretBounds.top);
+      expect(range.isCollapsed()).toBeTruthy();
+      expect(startRange.getNodeOffsetInfo().getNodeOffset()).not.toEqual(
+          newStartRange.getNodeOffsetInfo().getNodeOffset());
+      expect(startRange.getNodeOffsetInfo().getNodeOffset()).not.toEqual(
+          newEndRange.getNodeOffsetInfo().getNodeOffset());
+    });
+
+    it('should handle mouse up/down event', () => {
+      const actionButton = MouseButton.LEFT;
+      const eventsProperties = {detail: 1};
+
+      fireMouseDownEvent(docElement, actionButton, null, eventsProperties);
+      expect(selection['isSelectionUsingMouseInProgress_']).toBeTruthy();
+
+      fireMouseUpEvent(docElement, actionButton);
+      expect(selection['isSelectionUsingMouseInProgress_']).toBeFalsy();
+    });
+  });
+
+  describe('test .handleDocumentMouseMove_', () => {
+    it('should select part of the document by mouse', () => new Promise((done) => {
+      setTimeout(() => {
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+
+        // Continue once the selection has changed.
+        listenOnce(
+            selection,
+            SelectionEventType.SELECTION_CHANGED,
+            () => {
+              setTimeout(() => {
+                const initialCaretBounds = getBounds(caret);
+
+                const mouseButton = MouseButton.LEFT;
+                const mouseX = initialCaretBounds.left + 50;
+                const mouseY = initialCaretBounds.top + 50;
+                const coordinate = new Coordinate(mouseX, mouseY);
+                const eventsProperties = {detail: 1};
+
+                fireMouseDownEvent(docElement,
+                    mouseButton, coordinate, eventsProperties);
+
+                setTimeout(() => {
+                  const mouseDownCaretBounds = getBounds(caret);
+                  const clientX = mouseDownCaretBounds.left + 500;
+                  const clientY = mouseDownCaretBounds.top + 500;
+                  const coordinate = new Coordinate(clientX, clientY);
+
+                  fireMouseMoveEvent(
+                      docElement, coordinate);
+
+                  setTimeout(() => {
+                    fireMouseUpEvent(
+                        docElement, mouseButton);
+
+                    const range = selection.getSelectionRange();
+                    const startRangeOffset = range.getStartRangeOffset();
+                    const endRangeOffset = range.getEndRangeOffset();
+                    expect(range.isCollapsed()).toBe(false);
+                    expect(startRangeOffset.getNode()).not.toEqual(
+                        endRangeOffset.getNode());
+                    done();
+                  }, 3000);
+                }, 3000);
+              }, 3000);
+            });
+        setTimeout(() => {
+          selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+        }, 3000);
+      }, 3000);
+    }), 20000);
+  });
+
+  describe('test .handleKeyEvent_', () => {
+    describe('RIGHT key', () => {
+      it('should move caret right', () => {
+        let firstNode = doc.getNodeAt(0);
+        let rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        let initialCaretBounds = getBounds(caret);
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+        let initialEndRange = initialRange.getEndRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeTruthy();
+        expect(initialStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(initialEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(initialStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+
+        fireKeySequence(docElement, KeyCodes.RIGHT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(newEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(
+            initialStartRange.getNodeOffsetInfo().getNodeOffset() + 1);
+
+        // The caret has moved.
+        let newCaretBounds = getBounds(caret);
+        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      });
+
+      it('should collapse selection to right', () => {
+        let firstNode = doc.getNodeAt(0);
+        let secondNode = doc.getNodeAt(1);
+        let startRangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(15));
+        let endRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(105));
+        selection.setAndUpdateSelection(
+            new Range(startRangeOffset, endRangeOffset));
+
+        let initialRange = selection.getSelectionRange();
+        let initialEndRange = initialRange.getEndRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeFalsy();
+
+        fireKeySequence(docElement, KeyCodes.RIGHT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(
+            initialEndRange.getNodeOffsetInfo().getNodeOffset());
+        expect(newEndRange.getNodeOffsetInfo().getNodeOffset()).toEqual(
+            initialEndRange.getNodeOffsetInfo().getNodeOffset());
+      });
+
+      it('should move caret to the node below', () => {
+        let firstNode = doc.getNodeAt(0);
+        let rangeOffset =
+            /** @type {!RangeOffset} */
+            (firstNode.getRangeOffsetForOffset(firstNode.getLength()));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+        let initialEndRange = initialRange.getEndRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeTruthy();
+        expect(initialStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            rangeOffset.getNodeOffsetInfo().getLineIndex());
+        expect(initialEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            rangeOffset.getNodeOffsetInfo().getLineIndex());
+
+        fireKeySequence(docElement, KeyCodes.RIGHT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newRange.getStartRangeOffset().getNode()).toEqual(
+            doc.getNodeAt(1));
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(newEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+      });
+
+      it('should move caret to the end of the line on Mac', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */
+            (firstNode.getRangeOffsetForOffset(20));
+        const eventsProperties = {
+          detail: 1,
+          metaKey: true
+        };
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        platform.isMac = true;
+
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+        const lineEndOffset = startOffsetInfo.getLine().getContent().getLength() - 1;
+
+        expect(startRange.equalTo(endRange));
+        expect(startOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
+        expect(endOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+
+      it('should move caret to word right', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1167));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startRange.equalTo(endRange));
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1175);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(1175);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+
+      it('should select word to right', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1168));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true,
+          shiftKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1168);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(1175);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+
+      it('should select first offset in the node below', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */
+            (firstNode.getRangeOffsetForOffset(firstNode.getLength()));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true,
+          shiftKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startRange.getNode()).toEqual(doc.getNodeAt(0));
+        expect(endRange.getNode()).toEqual(doc.getNodeAt(1));
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1208);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(0);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+
+      it('should select last word of the node above and first word of the ' +
+          'node below', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1207));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true,
+          shiftKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+        fireKeySequence(
+            docElement, KeyCodes.RIGHT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startRange.getNode()).toEqual(doc.getNodeAt(0));
+        expect(endRange.getNode()).toEqual(doc.getNodeAt(1));
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1207);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(35);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+    });
+
+    describe('LEFT key', () => {
+      it('should move caret left', () => {
+        let firstNode = doc.getNodeAt(0);
+        let rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(50));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+        let initialCaretBounds = getBounds(caret);
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeTruthy();
+        expect(initialStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(50);
+
+        fireKeySequence(docElement, KeyCodes.LEFT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(49);
+
+        // The caret has moved.
+        let newCaretBounds = getBounds(caret);
+        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      });
+
+      it('should collapse selection to left', () => {
+        let firstNode = doc.getNodeAt(0);
+        let secondNode = doc.getNodeAt(1);
+        let startRangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(15));
+        let endRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(105));
+        selection.setAndUpdateSelection(
+            new Range(startRangeOffset, endRangeOffset));
+
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeFalsy();
+
+        fireKeySequence(docElement, KeyCodes.LEFT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNode()).toEqual(firstNode);
+        expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(
+            initialStartRange.getNodeOffsetInfo().getNodeOffset());
+        expect(newEndRange.getNodeOffsetInfo().getNodeOffset()).toEqual(
+            initialStartRange.getNodeOffsetInfo().getNodeOffset());
+      });
+
+      it('should move caret to the node above', () => {
+        let secondNode = doc.getNodeAt(1);
+        let rangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(0));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        let initialCaretBounds = getBounds(caret);
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+        let initialEndRange = initialRange.getEndRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeTruthy();
+        expect(initialStartRange.getNode()).toEqual(secondNode);
+        expect(initialEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(initialStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+
+        fireKeySequence(docElement, KeyCodes.LEFT);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+        let firstNode = doc.getNodeAt(0);
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNode()).toEqual(firstNode);
+        expect(newEndRange.getNodeOffsetInfo().getNodeOffset()).toEqual(firstNode.getLength());
+
+        // The caret has moved.
+        let newCaretBounds = getBounds(caret);
+        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      });
+
+      it('should move caret to word left', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1175));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.LEFT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startRange.equalTo(endRange));
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1166);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(1166);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+
+      it('should select word to left', () => {
+        const initialUserAgentMacValue = platform.isMac;
+        const firstNode = doc.getNodeAt(0);
+        const rangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1175));
+        const eventsProperties = {
+          detail: 1,
+          ctrlKey: true,
+          shiftKey: true
+        };
+
+        platform.isMac = false;
+
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        fireKeySequence(
+            docElement, KeyCodes.LEFT, eventsProperties);
+
+        const newRange = selection.getSelectionRange();
+        const startRange = newRange.getStartRangeOffset();
+        const endRange = newRange.getEndRangeOffset();
+        const startOffsetInfo = startRange.getNodeOffsetInfo();
+        const endOffsetInfo = endRange.getNodeOffsetInfo();
+
+        expect(startOffsetInfo.getNodeOffset()).toEqual(1175);
+        expect(endOffsetInfo.getNodeOffset()).toEqual(1166);
+
+        platform.isMac = initialUserAgentMacValue;
+      });
+    });
+
+    describe('UP key', () => {
+      it('should move caret up inside leaf node', () => {
+        let secondNode = doc.getNodeAt(1);
+        let initialRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(500));
+        selection.setAndUpdateSelection(
+            new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            initialRangeOffset.getNodeOffsetInfo().getLineIndex() - 1);
+      });
+
+      it('should select content with SHIFT key pressed inside leaf node', () => {
+        const secondNode = doc.getNodeAt(1);
+        const initialRangeOffset = /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(500));
+        const startLineIndex = initialRangeOffset.getNodeOffsetInfo().getLineIndex();
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP, {shiftKey: true});
+        let newRange = selection.getSelectionRange();
+
+        expect(newRange.isCollapsed()).toBe(false);
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getLineIndex()).toEqual(startLineIndex);
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getLineIndex()).toEqual(startLineIndex - 1);
+      });
+
+      it('should select content with SHIFT in two nodes', () => {
+        let secondNode = doc.getNodeAt(1);
+        let initialRangeOffset = /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(50));
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP, {shiftKey: true});
+        let newRange = selection.getSelectionRange();
+
+        expect(newRange.isCollapsed()).toBe(false);
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(1));
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(0));
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getLineIndex()).toEqual(
+            doc.getNodeAt(0).getChildCount() - 1
+        );
+      });
+
+      it('should select content up till beginning of the current node - LeafNode', () => {
+        let secondNode = doc.getNodeAt(1);
+        let initialRangeOffset = /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(500));
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP, {shiftKey: true, altKey: true, ctrlKey: true});
+        let newRange = selection.getSelectionRange();
+
+        expect(newRange.isCollapsed()).toBe(false);
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(1));
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(1));
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(500);
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(0);
+      });
+
+      it('should select content up till beginning of the current node - BranchNode #1', () => {
+        let list = doc.getNodeAt(12);
+        let initialRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(90));
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP, {shiftKey: true, altKey: true, ctrlKey: true});
+        let newRange = selection.getSelectionRange();
+
+        expect(newRange.isCollapsed()).toBe(false);
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(12));
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(12));
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(90);
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(62);
+      });
+
+      it('should select content up till beginning of the current node - BranchNode #2', () => {
+        let list = doc.getNodeAt(12);
+        let initialRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(62));
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP, {shiftKey: true, altKey: true});
+        let newRange = selection.getSelectionRange();
+
+        expect(newRange.isCollapsed()).toBe(false);
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(12));
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNode()).toEqual(doc.getNodeAt(12));
+        expect(newRange.getStartRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(62);
+        expect(newRange.getEndRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toEqual(31);
+      });
+
+      it('should move caret to the leaf node above', () => {
+        let secondNode = doc.getNodeAt(1);
+        let rangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(0));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+        let initialCaretBounds = getBounds(caret);
+        let initialRange = selection.getSelectionRange();
+        let initialStartRange = initialRange.getStartRangeOffset();
+        let initialEndRange = initialRange.getEndRangeOffset();
+
+        expect(initialRange.isCollapsed()).toBeTruthy();
+        expect(initialStartRange.getNode()).toEqual(secondNode);
+        expect(initialEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+        expect(initialStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
+
+        fireKeySequence(docElement, KeyCodes.UP);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let firstNode = doc.getNodeAt(0);
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNode()).toEqual(firstNode);
+
+        // The caret has moved.
+        let newCaretBounds = getBounds(caret);
+        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      });
+
+      it('should collapse reversed selection and move caret up', () => {
+        let firstNode = doc.getNodeAt(0);
+        let secondNode = doc.getNodeAt(1);
+        let startRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(105));
+        let endRangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(450));
+        selection.setAndUpdateSelection(
+            new Range(startRangeOffset, endRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.UP);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            endRangeOffset.getNodeOffsetInfo().getLineIndex() - 1);
+        expect(newEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            endRangeOffset.getNodeOffsetInfo().getLineIndex() - 1);
+      });
+    });
+
+    describe('DOWN key', () => {
+      it('should move caret down inside leaf node', () => {
+        let secondNode = doc.getNodeAt(1);
+        let initialRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(500));
+
+        selection.setAndUpdateSelection(new Range(initialRangeOffset, initialRangeOffset));
+        fireKeySequence(docElement, KeyCodes.DOWN);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            initialRangeOffset.getNodeOffsetInfo().getLineIndex() + 1);
+      });
+
+      it('should move caret to the node below', () => {
+        let secondNode = doc.getNodeAt(1);
+        let rangeOffset =
+            /** @type {!RangeOffset} */
+            (secondNode.getRangeOffsetForOffset(secondNode.getLength()));
+        selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+        let initialCaretBounds = getBounds(caret);
+
+        fireKeySequence(docElement, KeyCodes.DOWN);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let thirdNode = doc.getNodeAt(2);
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNode()).toEqual(thirdNode);
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(0);
+
+        // The caret has moved.
+        let newCaretBounds = getBounds(caret);
+        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      });
+
+      it('should collapse reversed selection and move caret down', () => {
+        let firstNode = doc.getNodeAt(0);
+        let secondNode = doc.getNodeAt(1);
+        let startRangeOffset =
+            /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(105));
+        let endRangeOffset =
+            /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(450));
+        selection.setAndUpdateSelection(
+            new Range(startRangeOffset, endRangeOffset));
+
+        fireKeySequence(docElement, KeyCodes.DOWN);
+
+        let newRange = selection.getSelectionRange();
+        let newStartRange = newRange.getStartRangeOffset();
+        let newEndRange = newRange.getEndRangeOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newStartRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            startRangeOffset.getNodeOffsetInfo().getLineIndex() + 1);
+        expect(newEndRange.getNodeOffsetInfo().getLineIndex()).toEqual(
+            startRangeOffset.getNodeOffsetInfo().getLineIndex() + 1);
+      });
+    });
+
+    describe('HOME key', () => {
+      it('should move caret to the beginning of the line (multiline selection)',
+          () => {
+            let firstNode = doc.getNodeAt(0);
+            let secondNode = doc.getNodeAt(1);
+            let startRangeOffset =
+                /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(250));
+            let endRangeOffset =
+                /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(450));
+            selection.setAndUpdateSelection(
+                new Range(startRangeOffset, endRangeOffset));
+
+            let currentRange = selection.getSelectionRange();
+            let currStartRange = currentRange.getStartRangeOffset();
+            let currLineOffset = currStartRange.getNodeOffsetInfo().getLineOffset();
+
+            expect(currLineOffset).toBeGreaterThan(0);
+
+            fireKeySequence(docElement, KeyCodes.HOME);
+
+            let newRange = selection.getSelectionRange();
+            let newLineOffset =
+                newRange.getStartRangeOffset().getNodeOffsetInfo().getLineOffset();
+
+            expect(newRange.isCollapsed()).toBeTruthy();
+            expect(newLineOffset).toEqual(0);
+          });
+
+      it('should move caret to the beginning of the line (collapsed selection)',
+          () => {
+            let node = doc.getNodeAt(1);
+            let startRangeOffset =
+                /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(250));
+            selection.setAndUpdateSelection(
+                new Range(startRangeOffset, startRangeOffset));
+
+            let currentRange = selection.getSelectionRange();
+            let currStartRange = currentRange.getStartRangeOffset();
+            let currLineOffset =
+                currStartRange.getNodeOffsetInfo().getLineOffset();
+
+            expect(currLineOffset).toBeGreaterThan(0);
+
+            fireKeySequence(docElement, KeyCodes.HOME);
+
+            let newRange = selection.getSelectionRange();
+            let newLineOffset =
+                newRange.getStartRangeOffset().getNodeOffsetInfo().getLineOffset();
+
+            expect(newRange.isCollapsed()).toBeTruthy();
+            expect(newLineOffset).toEqual(0);
+          });
+    });
+
+    describe('END key', () => {
+      it('should move caret to the end of the line', () => {
+        let node = doc.getNodeAt(1);
+        let startRangeOffset =
+            /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(250));
+        selection.setAndUpdateSelection(
+            new Range(startRangeOffset, startRangeOffset));
+
+        let currentRange = selection.getSelectionRange();
+        let currEndRange = currentRange.getEndRangeOffset();
+        let currEndRangeInfo = currEndRange.getNodeOffsetInfo();
+        let currLineOffset = currEndRangeInfo.getLineOffset();
+        let currLineLength =
+            currEndRangeInfo.getLine().getContent().getLength();
+
+        expect(currLineOffset).toBeLessThan(currLineLength - 1);
+
+        fireKeySequence(docElement, KeyCodes.END);
+
+        let newRange = selection.getSelectionRange();
+        let newLineOffset =
+            newRange.getEndRangeOffset().getNodeOffsetInfo().getLineOffset();
+
+        expect(newRange.isCollapsed()).toBeTruthy();
+        expect(newLineOffset).toEqual(currLineLength - 1);
+      });
+    });
+  });
+
+  describe('test .getTextStyles', () => {
+    it('should return text style for collapsed selection', () => {
+      let node = doc.getNodeAt(0);
+      let nodeOffset =
+          /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(30));
+      let range = new Range(nodeOffset, nodeOffset);
+      let expectedFirstResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          backgroundColor: {color: '#F4CCCC'},
+          font: {
+            variation: 'liberation sans:n4',
+            size: '10'
+          },
+        },
+        'fontDetails': new FontDetails('liberation sans', '10', 'normal', '400')
+      };
+      selection.setAndUpdateSelection(range);
+      expect(selection.getTextStyles()).toEqual(expectedFirstResult);
+
+      let secondNode = doc.getNodeAt(1);
+      let secondNodeOffset =
+          /** @type {!RangeOffset} */(secondNode.getRangeOffsetForOffset(612));
+      let secondRange = new Range(secondNodeOffset, secondNodeOffset);
+      let expectedSecondResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          strikethrough: {},
+          font: {
+            variation: 'liberation sans:n4',
+            size: '10'
+          },
+        },
+        'fontDetails': new FontDetails('liberation sans', '10', 'normal', '400')
+      };
+      selection.setAndUpdateSelection(secondRange);
+      expect(selection.getTextStyles()).toEqual(expectedSecondResult);
+    });
+
+    it('should return null for all styles', () => {
+      let node = doc.getNodeAt(0);
+      let startRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(1205));
+      let endRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(10));
+      let range = new Range(startRangeOffset, endRangeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+        },
+        'fontDetails': new FontDetails(null, null, null, null)
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should return only common text styles', () => {
+      let node = doc.getNodeAt(0);
+      let startRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(610));
+      let endRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(620));
+      let range = new Range(startRangeOffset, endRangeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          'backgroundColor': null,
+          'font': {
+            'variation': 'liberation sans:n4',
+            'size': '10'
+          },
+        },
+        'fontDetails': new FontDetails('liberation sans', '10', 'normal', '400')
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should return styles when the selection starts at the end of a node', () => {
+      let startNode = doc.getNodeAt(0);
+      let endNode = doc.getNodeAt(1);
+      let startRangeOffset =
+          /** @type {!RangeOffset} */(startNode.getRangeOffsetForOffset(1208));
+      let endRangeOffset =
+          /** @type {!RangeOffset} */(endNode.getRangeOffsetForOffset(0));
+      let range = new Range(startRangeOffset, endRangeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          'font': {'variation': 'roboto:n7', 'size': '12'},
+        },
+        'fontDetails': new FontDetails('roboto', '12', 'normal', '700')
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should return default styles for empty content (collapsed)', () => {
+      let node = doc.getNodeAt(10);
+      let nodeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(0));
+      let range = new Range(nodeOffset, nodeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          'backgroundColor': {'color': 'transparent'},
+          'font': {'variation': 'liberation sans:n9', 'size': '11'},
+          'strikethrough': {},
+        },
+        'fontDetails': new FontDetails('liberation sans', '11', 'normal', '900')
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should skip default styles for bottommost empty content', () => {
+      let startNode = doc.getNodeAt(9);
+      let endNode = doc.getNodeAt(10);
+      let startRangeOffset = /** @type {!RangeOffset} */(startNode.getRangeOffsetForOffset(1207));
+      let endRangeOffset = /** @type {!RangeOffset} */(endNode.getRangeOffsetForOffset(0));
+      let range = new Range(startRangeOffset, endRangeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+          'font': {'variation': 'roboto:n7', 'size': '12'},
+        },
+        'fontDetails': new FontDetails('roboto', '12', 'normal', '700')
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should skip default styles for empty content', () => {
+      let startNode = doc.getNodeAt(9);
+      let endNode = doc.getNodeAt(11);
+      let startRangeOffset =
+          /** @type {!RangeOffset} */(startNode.getRangeOffsetForOffset(1207));
+      let endRangeOffset =
+          /** @type {!RangeOffset} */(endNode.getRangeOffsetForOffset(10));
+      let range = new Range(startRangeOffset, endRangeOffset);
+      let expectedResult = {
+        'styles': {
+          ...TEXT_STYLE_CONFIGURATION_TEMPLATE,
+        },
+        'fontDetails': new FontDetails(null, null, 'normal', null)
+      };
+      selection.setAndUpdateSelection(range);
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('should return default empty result', () => {
+      setRangeToNull();
+      let expectedResult = {
+        'styles': {},
+        'fontDetails': new FontDetails()
+      };
+
+      expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+  });
+
+  describe('test .updateContentStyle', () => {
+    it('should update font style in several leaf nodes', () => {
+      const firstNode = doc.getNodeAt(0);
+      const secondNode = doc.getNodeAt(1);
+      const thirdNode = doc.getNodeAt(2);
+      const fourthNode = doc.getNodeAt(3);
+      const startRangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(100));
+      const endRangeOffset = /** @type {!RangeOffset} */(fourthNode.getRangeOffsetForOffset(500));
+      const fontStyleToSet = {
+        'variation': 'DejaVu Sans:n4',
+        'size': '10'
+      };
+      const firstNodeExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 100
+              }
+            ]
+          },
+          {
+            'variation': 'DejaVu Sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 100,
+                'end': 1208
+              }
+            ]
+          }
+        ]
+      };
+      const fourthNodeExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 604,
+                'end': 754
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': '12',
+            'offsets': [
+              {
+                'start': 754,
+                'end': 854
+              },
+              {
+                'start': 1207,
+                'end': 1208
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': '14',
+            'offsets': [
+              {
+                'start': 500,
+                'end': 604
+              },
+              {
+                'start': 854,
+                'end': 1207
+              }
+            ]
+          },
+          {
+            'variation': 'DejaVu Sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 500
+              }
+            ]
+          }
+        ]
+      };
+      const secondThirdNodesExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'DejaVu Sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 1208
+              }
+            ]
+          }
+        ]
+      };
+
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      selection.updateContentStyle(TextStyle.FONT, fontStyleToSet);
+
+      expect(firstNode.getContent().getTextStyles()).toEqual(firstNodeExpectedStyles);
+      expect(secondNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+      expect(thirdNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+      expect(fourthNode.getContent().getTextStyles()).toEqual(fourthNodeExpectedStyles);
+    });
+
+    it('should update font style in several leaf nodes. Reverse selection',
+        () => {
+          let firstNode = doc.getNodeAt(0);
+          let secondNode = doc.getNodeAt(1);
+          let thirdNode = doc.getNodeAt(2);
+          let fourthNode = doc.getNodeAt(3);
+          let startRangeOffset =
+              /** @type {!RangeOffset} */(fourthNode.getRangeOffsetForOffset(500));
+          let endRangeOffset =
+              /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(100));
+          let fontStyleToSet = {
+            'variation': 'DejaVu Sans:n4',
+            'size': '10'
+          };
+          let firstNodeExpectedStyles = {
+            'backgroundColor': [
+              {
+                'color': '#F4CCCC',
+                'offsets': [
+                  {
+                    'start': 28,
+                    'end': 56
+                  },
+                  {
+                    'start': 632,
+                    'end': 660
+                  }
+                ]
+              }
+            ],
+            'strikethrough': [
+              {
+                'offsets': [
+                  {
+                    'start': 610,
+                    'end': 615
+                  },
+                  {
+                    'start': 6,
+                    'end': 11
+                  },
+                  {
+                    'start': 40,
+                    'end': 75
+                  },
+                  {
+                    'start': 644,
+                    'end': 679
+                  }
+                ]
+              }
+            ],
+            'font': [
+              {
+                'variation': 'liberation sans:n4',
+                'size': '10',
+                'offsets': [
+                  {
+                    'start': 0,
+                    'end': 100
+                  }
+                ]
+              },
+              {
+                'variation': 'DejaVu Sans:n4',
+                'size': '10',
+                'offsets': [
+                  {
+                    'start': 100,
+                    'end': 1208
+                  }
+                ]
+              }
+            ]
+          };
+          let fourthNodeExpectedStyles = {
+            'backgroundColor': [
+              {
+                'color': '#F4CCCC',
+                'offsets': [
+                  {
+                    'start': 28,
+                    'end': 56
+                  },
+                  {
+                    'start': 632,
+                    'end': 660
+                  }
+                ]
+              }
+            ],
+            'strikethrough': [
+              {
+                'offsets': [
+                  {
+                    'start': 610,
+                    'end': 615
+                  },
+                  {
+                    'start': 6,
+                    'end': 11
+                  },
+                  {
+                    'start': 40,
+                    'end': 75
+                  },
+                  {
+                    'start': 644,
+                    'end': 679
+                  }
+                ]
+              }
+            ],
+            'font': [
+              {
+                'variation': 'liberation sans:n4',
+                'size': '10',
+                'offsets': [
+                  {
+                    'start': 604,
+                    'end': 754
+                  }
+                ]
+              },
+              {
+                'variation': 'roboto:n7',
+                'size': '12',
+                'offsets': [
+                  {
+                    'start': 754,
+                    'end': 854
+                  },
+                  {
+                    'start': 1207,
+                    'end': 1208
+                  }
+                ]
+              },
+              {
+                'variation': 'liberation serif:i7',
+                'size': '14',
+                'offsets': [
+                  {
+                    'start': 500,
+                    'end': 604
+                  },
+                  {
+                    'start': 854,
+                    'end': 1207
+                  }
+                ]
+              },
+              {
+                'variation': 'DejaVu Sans:n4',
+                'size': '10',
+                'offsets': [
+                  {
+                    'start': 0,
+                    'end': 500
+                  }
+                ]
+              }
+            ]
+          };
+          let secondThirdNodesExpectedStyles = {
+            'backgroundColor': [
+              {
+                'color': '#F4CCCC',
+                'offsets': [
+                  {
+                    'start': 28,
+                    'end': 56
+                  },
+                  {
+                    'start': 632,
+                    'end': 660
+                  }
+                ]
+              }
+            ],
+            'strikethrough': [
+              {
+                'offsets': [
+                  {
+                    'start': 610,
+                    'end': 615
+                  },
+                  {
+                    'start': 6,
+                    'end': 11
+                  },
+                  {
+                    'start': 40,
+                    'end': 75
+                  },
+                  {
+                    'start': 644,
+                    'end': 679
+                  }
+                ]
+              }
+            ],
+            'font': [
+              {
+                'variation': 'DejaVu Sans:n4',
+                'size': '10',
+                'offsets': [
+                  {
+                    'start': 0,
+                    'end': 1208
+                  }
+                ]
+              }
+            ]
+          };
+
+          selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+          selection.updateContentStyle(TextStyle.FONT, fontStyleToSet);
+
+          expect(firstNode.getContent().getTextStyles()).toEqual(firstNodeExpectedStyles);
+          expect(secondNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+          expect(thirdNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+          expect(fourthNode.getContent().getTextStyles()).toEqual(fourthNodeExpectedStyles);
+        });
+
+    it('should update font style inside leaf node. Reverse selection', () => {
+      let node = doc.getNodeAt(0);
+      let startRangeOffset =
+          /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(500));
+      let endRangeOffset =
+          /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(100));
+      let fontStyleToSet = {
+        'variation': 'DejaVu Sans:n4',
+        'size': '10'
+      };
+      let expectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 100
+              },
+              {
+                'start': 604,
+                'end': 754
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': '12',
+            'offsets': [
+              {
+                'start': 754,
+                'end': 854
+              },
+              {
+                'start': 1207,
+                'end': 1208
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': '14',
+            'offsets': [
+              {
+                'start': 500,
+                'end': 604
+              },
+              {
+                'start': 854,
+                'end': 1207
+              }
+            ]
+          },
+          {
+            'variation': 'DejaVu Sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 100,
+                'end': 500
+              }
+            ]
+          }
+        ]
+      };
+
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      selection.updateContentStyle(TextStyle.FONT, fontStyleToSet);
+
+      expect(expectedStyles).toEqual(node.getContent().getTextStyles());
+    });
+
+    it('should update font style in several leaf nodes using preprocessor function', () => {
+      const firstNode = doc.getNodeAt(0);
+      const secondNode = doc.getNodeAt(1);
+      const thirdNode = doc.getNodeAt(2);
+      const fourthNode = doc.getNodeAt(3);
+      const startRangeOffset =
+          /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(100));
+      const endRangeOffset =
+          /** @type {!RangeOffset} */(fourthNode.getRangeOffsetForOffset(500));
+      let firstNodeExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 100
+              }
+            ]
+          },
+          {
+            'variation': 'liberation sans:n4',
+            'size': 15,
+            'offsets': [
+              {
+                'start': 100,
+                'end': 150
+              },
+              {
+                'start': 604,
+                'end': 754
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': 18,
+            'offsets': [
+              {
+                'start': 754,
+                'end': 854
+              },
+              {
+                'start': 150,
+                'end': 250
+              },
+              {
+                'start': 1207,
+                'end': 1208
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': 21,
+            'offsets': [
+              {
+                'start': 250,
+                'end': 604
+              },
+              {
+                'start': 854,
+                'end': 1207
+              }
+            ]
+          }
+        ]
+      };
+      let fourthNodeExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 604,
+                'end': 754
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': '12',
+            'offsets': [
+              {
+                'start': 754,
+                'end': 854
+              },
+              {
+                'start': 1207,
+                'end': 1208
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': '14',
+            'offsets': [
+              {
+                'start': 500,
+                'end': 604
+              },
+              {
+                'start': 854,
+                'end': 1207
+              }
+            ]
+          },
+          {
+            'variation': 'liberation sans:n4',
+            'size': 15,
+            'offsets': [
+              {
+                'start': 0,
+                'end': 150
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': 18,
+            'offsets': [
+              {
+                'start': 150,
+                'end': 250
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': 21,
+            'offsets': [
+              {
+                'start': 250,
+                'end': 500
+              }
+            ]
+          }
+        ]
+      };
+      let secondThirdNodesExpectedStyles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 28,
+                'end': 56
+              },
+              {
+                'start': 632,
+                'end': 660
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 610,
+                'end': 615
+              },
+              {
+                'start': 6,
+                'end': 11
+              },
+              {
+                'start': 40,
+                'end': 75
+              },
+              {
+                'start': 644,
+                'end': 679
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': 15,
+            'offsets': [
+              {
+                'start': 0,
+                'end': 150
+              },
+              {
+                'start': 604,
+                'end': 754
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': 18,
+            'offsets': [
+              {
+                'start': 754,
+                'end': 854
+              },
+              {
+                'start': 150,
+                'end': 250
+              },
+              {
+                'start': 1207,
+                'end': 1208
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': 21,
+            'offsets': [
+              {
+                'start': 250,
+                'end': 604
+              },
+              {
+                'start': 854,
+                'end': 1207
+              }
+            ]
+          }
+        ]
+      };
+
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      selection.updateContentStyle(TextStyle.FONT, {}, (
+          configuration, currentInlineStyle) => {
+        let newConfiguration = clone(currentInlineStyle);
+
+        delete newConfiguration['offsets'];
+
+        newConfiguration['size'] = parseInt(newConfiguration['size'], 10) * 1.5;
+        return newConfiguration;
+      });
+
+      expect(firstNode.getContent().getTextStyles()).toEqual(firstNodeExpectedStyles);
+      expect(secondNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+      expect(thirdNode.getContent().getTextStyles()).toEqual(secondThirdNodesExpectedStyles);
+      expect(fourthNode.getContent().getTextStyles()).toEqual(fourthNodeExpectedStyles);
+    });
+
+    it('should update default styles for empty leaf node', () => {
+      let secondNode = doc.getNodeAt(1);
+      secondNode.removeAt(0);
+
+      let firstNode = doc.getNodeAt(0);
+      let fourthNode = doc.getNodeAt(3);
+      let startRangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(100));
+      let endRangeOffset = /** @type {!RangeOffset} */(fourthNode.getRangeOffsetForOffset(500));
+      let secondNodeExpectedDefaultStyles = {
+        font: {
+          variation: 'liberation sans:n4',
+          size: '15'
+        }
+      };
+
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      selection.updateContentStyle(TextStyle.FONT, {},
+          (configuration, currentInlineStyle) => {
+            let newConfiguration = clone(currentInlineStyle);
+            delete newConfiguration['offsets'];
+
+            newConfiguration['size'] =
+                String(parseInt(newConfiguration['size'], 10) * 1.5);
+
+            return newConfiguration;
+          });
+
+      expect(secondNode.getContent().getTextStyles()).toEqual({});
+      expect(secondNode.getContent().getDefaultStyles()).toEqual(secondNodeExpectedDefaultStyles);
+    });
+
+    it('should update font style inside branch node.', () => {
+      const listNode = doc.getNodeAt(12);
+      const startRangeOffset = /** @type {!RangeOffset} */(listNode.getRangeOffsetForOffset(70));
+      const endRangeOffset = /** @type {!RangeOffset} */(listNode.getRangeOffsetForOffset(76));
+      const fontStyleToSet = {
+        'variation': 'liberation sans:n9',
+        'size': '10'
+      };
+      const expectedStyles = {
+        'backgroundColor': [{
+          'color': '#C1B098',
+          'offsets': [{'start': 180, 'end': 190}, {'start': 90, 'end': 100},
+            {'start': 120, 'end': 130}, {'start': 0, 'end': 10}, {'start': 30, 'end': 40},
+            {'start': 60, 'end': 70}, {'start': 150, 'end': 160}, {'start': 210, 'end': 220}]
+        }],
+        'font': [{
+          'variation': 'liberation sans:n4',
+          'size': '14',
+          'offsets': [{'start': 0, 'end': 68}, {'start': 74, 'end': 240}]
+        }, {
+          'variation': 'liberation sans:n9',
+          'size': '10',
+          'offsets': [{'start': 68, 'end': 74}]
+        }]
+      };
+
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      selection.updateContentStyle(TextStyle.FONT, fontStyleToSet);
+
+      expect(expectedStyles).toEqual(listNode.getContent().getTextStyles());
+    });
+  });
+
+  describe('test .toPlainText', () => {
+    it('should return plain text string of selected content', () => {
+      const expectedResult =
+          'g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,' +
+          'zporttitorxauctorafelis.sPhasellusdsitgametspurusgegetgmetusaege' +
+          'stasfmolestie.gAliquamavitaeaturpishultricies,aconguegorciaat,scon' +
+          'vallisaante.Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsum elit. ' +
+          'Duis sem ƒ∂𐐀Lorem 𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem ' +
+          '\t𝌆i psum dolor𝌆sitamet. \tLorem ipsum dolor orci posuere, tincidunt dolor ' +
+          'in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. ' +
+          '𐐀Lorem 𝌆ipsumm vitae varius nisl. Duis\tfeugiat quis nisl ac tristique. Nunc a ' +
+          'luctus lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, ' +
+          'eleifend nec diam eget, porttitor auctor felis. Phasellus sit amet purus eget ' +
+          'metus egestas molestie. Aliquam vitae turpis ultricies, congue orci at, convallis ante.\n' +
+          '𐐀Lorem 𝌆iPsum DOLOR 𝌆sit amet.\n' +
+          '𐐀Lorem 𝌆iPsum DOLOR 𝌆sit amet.\n' +
+          '𐐀Lorem 𝌆iPsum DOLOR 𝌆sit ame';
+      const list = doc.getNodeAt(12);
+      const paragraph = doc.getNodeAt(11);
+      const startRangeOffset = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(400));
+      const endRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(90));
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+
+      expect(selection.toPlainText()).toEqual(expectedResult);
+    });
+  });
+
+  describe('test .toHtml', () => {
+    it('should return HTML string of selected content', () => {
+      const expectedResult =
+          `<p style="margin-left: 0px; width: auto;">` +
+            `<span class="itulau-line-content" style="justify-content: flex-start;">` +
+              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666662000000002px;` +
+                  `font-weight:700;font-style:italic">g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,z` +
+                  `porttitorxauctorafelis.sPhasellusdsitgametspurusgegetgmetusaegestasfmolestie.gAliquamavitaeaturpis` +
+                  `hultricies,aconguegorciaat,sconvallisaante.</span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
+                  `font-style:normal">Lorem </span>` +
+              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
+                  `'Adobe NotDef';font-size:13.33333px;font-weight:400;font-style:normal">𐐀Lore</span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
+                  `font-style:normal">m 𝌆ipsum dolor 𝌆s</span>` +
+              `<span style="background-color:#F4CCCC;font-family:'liberation sans', 'Adobe NotDef';` +
+                  `font-size:13.33333px;font-weight:400;font-style:normal">it amet. 𐐀Lo</span>` +
+              `<span style="background-color:#F4CCCC;text-decoration:line-through;text-decoration-thickness:7%;` +
+                  `font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
+                  `font-style:normal">rem 𝌆ipsum elit.</span>` +
+              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
+                  `'Adobe NotDef';font-size:13.33333px;font-weight:400;font-style:normal"> Duis sem ƒ∂𐐀Lorem </span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
+                  `font-style:normal">𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem <span class="itulau-char">` +
+                  `        </span>𝌆i psum dolor𝌆sitamet</span>` +
+              `<span style="font-family:roboto, 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+                  `font-style:normal">. <span class="itulau-char">        </span>Lorem ipsum dolor orci posuere, ` +
+                  `tincidunt dolor in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lor</span>` +
+              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666662000000002px;` +
+                  `font-weight:700;font-style:italic">em 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm vitae varius nisl. ` +
+                  `Duis<span class="itulau-char">        </span>feugiat quis nisl ac tristique. Nunc a luctus ` +
+                  `lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam ` +
+                  `eget, porttitor auctor felis. Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae ` +
+                  `turpis ultricies, congue orci at, convallis ante</span>` +
+              `<span style="font-family:roboto, 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+                  `font-style:normal">.</span>` +
+            `</span>` +
+          `</p>` +
+          `<ul style="margin-left: 0px; width: auto;">` +
+            `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+                `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;font-weight:400;` +
+                `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
+            `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+                `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;font-weight:400;` +
+                `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
+            `<ul style="margin-left: 50px; width: auto;">` +
+              `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+                  `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                  `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                  `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;` +
+                  `font-weight:400;font-style:normal">sum DOLOR 𝌆sit ame</span></span></li>` +
+            `</ul>` +
+          `</ul>`;
+      const list = doc.getNodeAt(12);
+      const paragraph = doc.getNodeAt(11);
+      const startRangeOffset = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(400));
+      const endRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(90));
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+
+      expect(selection.toHtml()).toEqual(expectedResult);
+    });
+
+    it('should return an empty string for a collapsed selection', () => {
+      const rangeOffset = /** @type {!RangeOffset} */(doc.getNodeAt(11).getRangeOffsetForOffset(400));
+      selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
+
+      expect(selection.toHtml()).toEqual('');
+    });
+  });
+
+  describe('test .toModelList', () => {
+    it('should return list of models for the selected content', () => {
+      const expectedLeafNodeModel = new LeafNodeModel();
+      expectedLeafNodeModel.nodeType = 'paragraph';
+      expectedLeafNodeModel.content = new NodeContentModel();
+      expectedLeafNodeModel.content.text = 'g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,zporttitorxau'
+          + 'ctorafelis.sPhasellusdsitgametspurusgegetgmetusaegestasfmolestie.gAliquamavitaeaturpishultricies,aconguego'
+          + 'rciaat,sconvallisaante.Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsum elit. Duis sem ƒ∂𐐀Lorem 𝌆ipsum '
+          + 'µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem 	𝌆i psum dolor𝌆sitamet. 	Lorem ipsum dolor orci posuere, '
+          + 'tincidunt dolor in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem '
+          + '𝌆ipsumm vitae varius nisl. Duis	feugiat quis nisl ac tristique. Nunc a luctus lectus. 𐐀Lorem 𝌆ipsum dolor '
+          + '𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam eget, porttitor auctor felis. '
+          + 'Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae turpis ultricies, congue orci at, '
+          + 'convallis ante.'
+      expectedLeafNodeModel.content.nodeStyles = {};
+      expectedLeafNodeModel.content.styles = {
+        'backgroundColor': [
+          {
+            'color': '#F4CCCC',
+            'offsets': [
+              {
+                'start': 232,
+                'end': 260
+              }
+            ]
+          }
+        ],
+        'strikethrough': [
+          {
+            'offsets': [
+              {
+                'start': 210,
+                'end': 215
+              },
+              {
+                'start': 244,
+                'end': 279
+              }
+            ]
+          }
+        ],
+        'font': [
+          {
+            'variation': 'liberation sans:n4',
+            'size': '10',
+            'offsets': [
+              {
+                'start': 204,
+                'end': 354
+              }
+            ]
+          },
+          {
+            'variation': 'roboto:n7',
+            'size': '12',
+            'offsets': [
+              {
+                'start': 354,
+                'end': 454
+              },
+              {
+                'start': 807,
+                'end': 808
+              }
+            ]
+          },
+          {
+            'variation': 'liberation serif:i7',
+            'size': '14',
+            'offsets': [
+              {
+                'start': 0,
+                'end': 204
+              },
+              {
+                'start': 454,
+                'end': 807
+              }
+            ]
+          }
+        ]
+      };
+
+      const expectedBranchNodeModel = new BranchNodeModel();
+      expectedBranchNodeModel.nodeType = 'list';
+      expectedBranchNodeModel.nodeStyles = {};
+      expectedBranchNodeModel.childNodes = [
+        new LeafNodeModel(),
+        new LeafNodeModel(),
+      ];
+      expectedBranchNodeModel.childNodes[0].nodeType = 'list-item';
+      expectedBranchNodeModel.childNodes[0].content = new NodeContentModel();
+      expectedBranchNodeModel.childNodes[0].content.text = testText;
+      expectedBranchNodeModel.childNodes[0].content.styles = testTextStyles;
+      expectedBranchNodeModel.childNodes[0].content.nodeStyles = {};
+
+      expectedBranchNodeModel.childNodes[1].nodeType = 'list-item';
+      expectedBranchNodeModel.childNodes[1].content = new NodeContentModel();
+      expectedBranchNodeModel.childNodes[1].content.text = testText;
+      expectedBranchNodeModel.childNodes[1].content.styles = testTextStyles;
+      expectedBranchNodeModel.childNodes[1].content.nodeStyles = {};
+
+      const expectedResult = [expectedLeafNodeModel, expectedBranchNodeModel];
+      const list = doc.getNodeAt(12);
+      const paragraph = doc.getNodeAt(11);
+      const startRangeOffset = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(400));
+      const endRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(61));
+      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+
+      expect(selection.toModelList()).toEqual(expectedResult);
+    });
+  });
+});
+
+describe('Selection in a long document', () => {
+  const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +
+      'Aliquam erat volutpat. Curabitur eget nunc turpis. Sed vulputate tincidunt mauris a rhoncus.';
+
+  /** @type {!HTMLElement} */
+  let scroller;
+  /** @type {!Document} */
+  let doc;
+  /** @type {number} The scroll position each spec starts from: the middle of the document. */
+  let middle;
+
+  beforeAll(async () => {
+    await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
+  });
+
+  beforeEach(async () => {
+    scroller = document.createElement('div');
+    scroller.id = EditorRenderer.EDITOR_CONTENT_ID;
+    scroller.style.cssText = 'height: 600px; overflow-y: auto;';
+    document.body.appendChild(scroller);
+    doc = new Document(new KeyHandler(document), {
+      title: 'Long',
+      settings: {type: 'pageless', paperSize: 'Letter'},
+      content: Array.from({length: 200}, () => ({
+        nodeType: 'paragraph',
+        content: {
+          text: LOREM,
+          nodeStyles: {textAlign: 'left'},
+          styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: LOREM.length}]}]},
+          defaultStyles: {font: {variation: 'Liberation Sans:n4', size: 12}},
+        },
+      })),
+    });
+    doc.render(scroller);
+    await Promise.resolve();
+    middle = Math.round((scroller.scrollHeight - scroller.clientHeight) / 2);
+    scroller.scrollTop = middle;
+    scroller.dispatchEvent(new Event('scroll'));
+  });
+
+  afterEach(() => {
+    dispose(doc);
+    scroller.remove();
+  });
+
+  it('keeps the view when a selection put back covers it', () => {
+    const last = doc.getNodeAt(199);
+    const range = new Range(doc.getNodeAt(0).getRangeOffsetForOffset(0),
+        last.getRangeOffsetForOffset(last.getLength()));
+
+    doc.getSelection().setAndUpdateSelection(range, SelectionScroll.RESTORE);
+
+    expect(scroller.scrollTop).toBe(middle);
+  });
+
+  it('brings a selection put back from out of view to its start', async () => {
+    // Longer than the view, so that its start and its end cannot both be in it.
+    const node = doc.getNodeAt(10);
+    const range = new Range(node.getRangeOffsetForOffset(0), doc.getNodeAt(40).getRangeOffsetForOffset(5));
+
+    doc.getSelection().setAndUpdateSelection(range, SelectionScroll.RESTORE);
+    // The view goes most of the way at once and the rest smoothly.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const view = scroller.getBoundingClientRect();
+    const start = node.getElement().getBoundingClientRect();
+    expect(start.top).toBeGreaterThanOrEqual(view.top);
+    expect(start.top).toBeLessThan(view.bottom);
+  });
+});

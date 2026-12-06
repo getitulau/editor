@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-banner-dark.svg">
+  <img src="docs/assets/editor-banner-light.svg" width="100%" alt="The Itulau editor: a syllabus where a sentence runs from page 1 onto page 2, with page setup and page thumbnails beside it.">
+</picture>
+
 # Itulau Editor
 
 > **An open document editor that knows structure and pages.**
@@ -32,8 +37,12 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 
 ### Layout
 - **Own line breaking**: the editor measures text with the document's fonts and breaks lines itself
-- **Real pages**: a page size and margins, or one continuous page
+- **Real pages**: Letter, A4, Legal or Pocket Book paper with margins, or one continuous page
 - **Pure pagination**: lines are placed on pages from their heights alone, without the DOM, so the screen and print can share it
+
+### Interface
+- **A ready-made editor for React**: title bar, menu bar, toolbar with font, weight, size, colors, alignment, lists and indent that folds into menus when narrow, a side panel with the layout, paper and page thumbnails, and a status bar, in light and dark themes, built on React Aria Components
+- **Parts and hooks** for a layout of your own
 
 ### Long documents
 - **One layout pass per change**: a change is laid out once it is done, from the first part it touched
@@ -57,14 +66,84 @@ Planned, and not built yet:
 - **[TypeScript](https://www.typescriptlang.org/)**: new code is strict TypeScript, and older code is JavaScript with JSDoc types
 - **[Vite](https://vite.dev/)**: development server and production build
 - **[Vitest](https://vitest.dev/)** in browser mode, with **[Playwright](https://playwright.dev/)**: specs run in a real browser
-- **[Sass](https://sass-lang.com/)**: document styles
-- **No third-party runtime dependencies**
+- **[React](https://react.dev/)** and **[React Aria Components](https://react-spectrum.adobe.com/react-aria/)** for the ready-made editor. The core doesn't need them.
+- **Plain CSS** for the document styles, with theme variables a host can restyle
+- **[Tailwind CSS](https://tailwindcss.com/)** v4 for the ready-made editor's interface, compiled into plain CSS with an `iu:` prefix, so hosts need no Tailwind
+- **Open fonts** bundled for the defaults and the specs: Atkinson Hyperlegible Next, Liberation, DejaVu, Roboto and Adobe NotDef, plus Atkinson Hyperlegible Mono for the interface
+- **No third-party runtime dependencies in the core**. The ready-made editor adds React, React DOM and React Aria Components. A few modules are derived from Closure Library and Web Font Loader, as [NOTICE](NOTICE) lists.
+
+---
+
+## 📦 Quick Start
+
+### Prerequisites
+
+- **Node.js 24**, pinned in `.nvmrc`: with nvm, run `nvm use` in the repository
+- **Google Chrome**, for the specs. They run in a real browser.
+
+### Installation
+
+```bash
+git clone git@github.com:getitulau/editor.git
+cd editor
+npm ci
+```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves the example site at http://localhost:5173: the editor on the showcase, a tour of what it renders. `?doc=syllabus` opens a short course syllabus instead. `?copies=N` repeats the document to try long documents (up to 1000 times), `?layout=flow` opens it as one sheet, and `?paper=A4` sets it on another paper size. |
+| `npm test` | Runs every spec once, headless |
+| `npm run test:watch` | Runs the specs and reruns them on every change |
+| `npm run test:coverage` | Runs the specs and reports which lines of the engine they run, in the terminal and as HTML in `coverage/` |
+| `npm run test:e2e` | Builds the example site and runs the interface tests on it, with a real mouse and keyboard (Playwright Test) |
+| `npm run typecheck` | Type-checks the TypeScript code |
+| `npm run build` | Type-checks, then builds the library: `dist/editor.js`, the React entry point `dist/react.js` and the interface's compiled styles `dist/ui.css` |
+| `npm run build:site` | Builds the example site into `example/dist` |
+| `npm run preview:site` | Serves the built example site |
+| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pasting, selecting all, formatting and scrolling on long documents, in Chrome. `-- --copies 1,10,55` sets the sizes, `--runs 3` the runs, and `--url name=http://...` compares sites already running, such as a build of an earlier revision. See [Testing](docs/TESTING.md). |
+
+---
+
+## 📚 Documentation
+
+- **[Architecture](docs/ARCHITECTURE.md)**: how the editor lays out and draws a document, folder by folder
+- **[Document format](docs/DOCUMENT_FORMAT.md)**: the JSON a document is stored in
+- **[Integration](docs/INTEGRATION.md)**: putting the editor on a page, changing documents and following their state
+- **[Testing](docs/TESTING.md)**: how the specs run and how to write one
+- **[AGENTS.md](AGENTS.md)**: the rules for working on this repository
+
+---
+
+## 🏗️ Project Structure
+
+```
+editor/
+├── src/              # The editor: index.ts is its public entry point
+│   ├── content/      # Nodes, lines and the text they hold
+│   ├── document/     # The document, its settings and its two layouts
+│   ├── layout/       # Pagination
+│   ├── selection/    # The selection, the caret and how the view follows them
+│   ├── command/      # Commands, undo and redo
+│   ├── typing/       # The hidden input: typing, input methods and the clipboard
+│   ├── fonts/        # Loading and measuring fonts
+│   ├── style/        # Text styles and node styles
+│   ├── react/        # The ready-made editor for React: react/index.ts is its entry point
+│   └── styles/       # The stylesheets
+├── example/          # The example site
+├── spec/             # The specs, folder by folder as in src/
+├── assets/fonts/     # The bundled open fonts, each with its license
+├── docs/             # The documentation
+├── LICENSE           # AGPL-3.0
+└── NOTICE            # Third-party code and fonts, and their licenses
+```
 
 ---
 
 ## 🤝 Contributing
 
-The editor isn't ready for contributions yet. Once the source is here, this section will explain how to help.
+Contributions aren't open yet. A contributor license agreement comes first, so the editor can keep its two licenses.
 
 ---
 

@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/*
+ * The page defaults the editor needs on its host page. The engine measures text in a span under
+ * <body>, and specs render nodes straight into <body>, so these inherited values reach text outside
+ * the editor too. Set inherited text properties on html and body here and nowhere else.
+ */
+html {
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body {
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  font-family: var(--itulau-font-family, 'Roboto', 'Helvetica Neue', sans-serif);
+  margin: 0;
+}

@@ -1,0 +1,39 @@
+Itulau editor
+Copyright (C) 2026 Dmytro Antonenko
+
+The Itulau editor is licensed under the GNU Affero General Public License v3.0
+(AGPL-3.0-only), in LICENSE. It includes the third-party work below, each under
+its own license.
+
+Code
+
+- src/fonts/font.js and spec/fonts/font_spec.js are derived from Web Font Loader,
+  Copyright (c) 2010-2017 Adobe Systems Incorporated, Google Incorporated,
+  licensed under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
+- These files are derived from Closure Library, Copyright The Closure Library
+  Authors, licensed under the Apache License 2.0 (LICENSES/Apache-2.0.txt):
+  src/events/browser_event.js, src/events/event_target.js,
+  src/events/key_codes.js, src/events/shortcut_handler.js, src/i18n/uchar.js,
+  src/ui/component.js, src/utils/array.js, src/utils/disposable.js,
+  src/utils/dom.js, src/utils/math.js, src/utils/object.js, src/utils/string.js
+  and src/utils/style.js.
+
+Each of these files says in its header that it was changed.
+
+- The icon paths in src/react/icons.tsx are from Lucide, Copyright Lucide Icons
+  and Contributors, licensed under the ISC License (LICENSES/Lucide-ISC.txt).
+
+Fonts
+
+The fonts in assets/fonts are unchanged. Each folder holds the font's license.
+
+- Adobe NotDef: Copyright 2016-2019 Adobe, SIL Open Font License 1.1.
+- Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono: Copyright 2020-2024
+  The Atkinson Hyperlegible Next and Mono Project Authors, SIL Open Font License
+  1.1. They are the interface's fonts.
+- DejaVu Sans and DejaVu Sans Mono: Copyright Bitstream, Inc., with glyphs from
+  the Arev fonts Copyright Tavmjong Bah, under the Bitstream Vera and Arev font
+  licenses. The DejaVu changes are in the public domain.
+- Liberation Sans, Liberation Serif and Liberation Mono 2.1.5: Copyright Google
+  Corporation and Red Hat, Inc., SIL Open Font License 1.1.
+- Roboto: Copyright 2011 The Roboto Project Authors, SIL Open Font License 1.1.

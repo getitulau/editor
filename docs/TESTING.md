@@ -1,0 +1,82 @@
+# Testing
+
+Everything runs in a real browser, because the editor measures real text. Locally that's the installed Google
+Chrome; on CI (with `CI` set), Playwright's Chromium.
+
+- **Specs** (`spec/`): Vitest in browser mode, through Playwright. They test the engine's parts, render nodes
+  straight into the page, and read the DOM.
+- **Interface tests** (`e2e/`): Playwright Test drives the example site with a real mouse and keyboard: the caret,
+  selections, lists, the clipboard, formatting from the toolbar and its folded menus, and how the view scrolls with
+  the caret. They also open the showcase on every paper size.
+- **Benchmarks** (`bench/`): times what users do on long documents.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs every spec once, headless. |
+| `npm run test:watch` | Runs the specs and reruns them on every change. |
+| `npx vitest run spec/content/line_spec.js` | Runs one spec file. |
+| `npx vitest run -t "should split"` | Runs the specs whose names match. |
+| `npm run typecheck` | Type-checks the TypeScript code. The JavaScript and the specs aren't type-checked yet. |
+| `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
+| `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
+| `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
+| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pasting, selecting all, formatting and scrolling on 1, 10 and 55 copies of the syllabus (`?doc=syllabus`). `-- --copies 1,500,1000 --runs 3` sets the sizes and runs; `--url name=http://...` (once or more) compares sites already running, such as a build of an earlier revision. |
+
+The first local run needs Google Chrome installed. For Chromium instead, run `npx playwright install chromium`
+and set `CI=1`.
+
+## How the specs are organized
+
+- `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.js`.
+- `spec/setup.js` runs before every spec file. It loads `page.css`, `fonts.css` and `editor.css`, and points
+  `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
+- `spec/helpers.js` and `spec/test_events.js` hold shared helpers.
+- `spec/fixtures/` holds wrappers that render a single node without a document.
+- `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
+
+The specs are JavaScript and use the Vitest globals: `describe`, `it`, `expect`, `vi`.
+
+## Writing a spec
+
+- Load the fonts before measuring anything:
+  `await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));`
+- Render a document into a container with the id `itulau-viewport` (`EditorRenderer.EDITOR_CONTENT_ID`), as the
+  editor finds its scroll container by that id.
+- After a change, wait for the layout pass before you read the DOM: `await Promise.resolve()`.
+- Use the bundled fonts. Measured positions depend on the font, so expected widths and heights are only stable with
+  a font every machine has. Liberation Sans has the same character widths as Arial.
+- Clean up: dispose of the document and remove the container after each spec.
+
+### Layout after random edits
+
+`spec/document/editing_layout_spec.js` runs random edits from fixed seeds on documents of each paper size and in
+the flow layout: typing, Enter, Backspace and Delete, removing a selection, lists, indent, font sizes, alignment,
+pasting nodes, undo and redo. After every edit, each paragraph's font must cover its text, and every line must stand
+where a document freshly built from the same models puts it, in the column's placements and in the DOM. A failure
+lists the edits as data; run them again with `check(settings, content, nextEdit, steps)` to find the one that broke
+the layout. It caught a list that lost an item without telling the column, a changed font size that never reached
+the line heights, and Backspace at the start of the document.
+
+## Fonts in the specs
+
+The specs measure with the bundled fonts: Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, and Roboto.
+Only `fonts_manager_spec.js` names a font that isn't bundled, Open Sans, to build a Google Fonts URL; it loads
+nothing.
+
+## The interface
+
+The interface tests in `e2e/` run on the example site, built as it ships, in a 1440×900 window. The scrolling tests
+run again in a 1076×700 window at twice the pixel density, where the toolbar and the page are tightest.
+`e2e/helpers.js` opens the site, reads the text of its paragraphs and list items, and finds the screen point of a
+character to click or drag to. Its `open()` loads the syllabus (`?doc=syllabus`), whose text and layout the tests'
+expectations follow. `e2e/showcase.spec.js` opens the showcase instead, on every paper size and in the flow layout,
+and checks that every line stays inside its page and its column. Each test fails on any error in the page's console.
+Look at a change to the interface in the example site too: `npm run dev`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Ubuntu: `npm ci`, Playwright's
+Chromium, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e`. When the interface tests fail, it
+keeps `e2e/output/` as an artifact for a week.

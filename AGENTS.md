@@ -42,8 +42,12 @@ this repository. Keep every agent rule here.
 - Everything committed here is published: code, comments, commit messages and author details.
 - Never add code, documents or details from private repositories, and never add secrets, credentials, personal data or
   people's documents.
-- Add only fonts and assets under open licenses (SIL OFL, Apache-2.0, MIT). Never add proprietary fonts.
-- Keep the license notice of any third-party code with it.
+- Add only fonts and assets under open licenses (SIL OFL, Apache-2.0, MIT, or the Bitstream Vera license DejaVu
+  uses). Never add proprietary fonts. Each font folder holds the font's license.
+- Code from another project keeps its license and copyright in its header, says that it was changed, and is listed
+  in NOTICE.
+- The editor is licensed under the AGPL-3.0 and under a commercial license. Outside contributions (pull requests and
+  patches) are not merged until a contributor license agreement (CLA) is in place, so the editor can keep both.
 
 ## Decisions
 
@@ -59,6 +63,26 @@ this repository. Keep every agent rule here.
 - Remove superseded code and stale documentation in the same change. Nothing has been released yet, so keep no
   compatibility or migration paths for old states. Browser and web API fallbacks are outside this rule and stay.
 - No third-party runtime dependencies without discussion.
+
+## The engine, the interface and hosts
+
+- The engine (everything in `src/` outside `src/react/`) knows nothing of any interface. It never imports from
+  `src/react/`, and nothing in it is written for one particular host.
+- The interface (`src/react/`) is built on the engine. Its controls read and change the document through
+  `EditorSession` and its hooks, which hosts use for controls of their own.
+- `DocumentEditor` is the ready-made layout, and it stays simple: the title bar, the menus, the toolbar, the side panel
+  with the layout, the paper and the page thumbnails, and the status bar. A host that needs more builds its own layout
+  from the parts `src/react/index.ts` exports, and no layout depends on another. Never add a panel or an option to
+  `DocumentEditor` for one host.
+- A control that a host's layout can reuse lives in `src/react/` and is exported, so a fix reaches every layout.
+- The toolbar folds its less used controls into menus below the width all its controls need on one row, written in
+  `WIDE_ONLY` and `NARROW_ONLY` in `src/react/toolbar.tsx`. A control added to the toolbar or a change to a control's
+  width changes that width: measure it again and update both, and the toolbar tests in `e2e/editing.spec.js` check it.
+- What a host needs from the engine, such as headings for an outline, anchors for comments or data for checks, is
+  added as a general feature any host can use, with its specs, interface tests where it has an interface, and
+  documentation in `docs/INTEGRATION.md`.
+- Hosts use only what `src/index.ts` and `src/react/index.ts` export. When a host needs something more, add it to that
+  API and document it, so no host has to reach into the internals.
 
 ## Performance
 
@@ -84,8 +108,33 @@ this repository. Keep every agent rule here.
 
 ## Build and test
 
-There is no source in this repository yet. When it arrives, this section lists the commands to install, run, build and
-test the project. Update it whenever the commands change.
+Update this section whenever the commands change.
+
+- Node 24 (`.nvmrc`). `npm ci` installs the dependencies.
+- `npm test`: every spec once, in Vitest browser mode through Playwright, headless. Locally the specs run in the
+  installed Google Chrome; on CI (`CI` set) in Playwright's Chromium. `npm run test:watch` reruns them on change.
+  Specs in `spec/release/` run with `DEBUG` off and without the shared setup. See `docs/TESTING.md`.
+- `npm run dev`: Vite serves the example site (`example/`) at http://localhost:5173, on the showcase, a tour of what
+  the editor renders. `?doc=syllabus` opens the short syllabus that the interface tests and benchmarks use instead.
+  `?copies=N` repeats the document N times (up to 1000), `?layout=flow` opens it as one continuous sheet and
+  `?paper=A4` sets the paper.
+- `npm run typecheck`: `tsc` alone. `npm run build`: `tsc`, then Vite builds the library into `dist/editor.js` and
+  `dist/react.js`, and the Tailwind CLI compiles the interface's styles into `dist/ui.css`. `npm run build:site`
+  builds the example site into `example/dist`; `npm run preview:site` serves it.
+- `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
+  port 15110. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port; `--url` compares sites.
+- Baseline: 481 specs in 46 files, and 86 interface test runs (70 tests; the scrolling ones run again in a
+  1076×700 window), all passing. `npm run test:coverage` reports how much of
+  the engine the specs run (84% of statements); the interface tests cover `src/react/`.
+- `.github/workflows/ci.yml` runs the typecheck, the specs, the build and the interface tests on every push to `main`
+  and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started by
+  hand.
+- Something new the editor renders, such as a text style or a kind of node, goes into the showcase
+  (`example/showcase_document.ts`), whose interface tests open it on every paper size and in the flow layout.
+- A change to how the editor lays out, edits, selects or scrolls also gets an interface test, and a change that can
+  cost more per keystroke, selection or layout gets `npm run bench -- --url` numbers before and after.
+- The architecture, the document format, integration and testing are documented in `docs/`. Keep them current with
+  the code.
 
 ## Code style
 
@@ -105,11 +154,18 @@ test the project. Update it whenever the commands change.
   Classes: static fields, instance fields, the constructor, then public, protected and private methods. Reading order
   and dependency correctness win over mechanical sorting: don't alphabetize when the order says something.
 - Match the surrounding code's comment density and naming.
+- The interface (`src/react/`) is styled with Tailwind CSS v4: utilities with the `iu:` prefix, and no reset, so it
+  never touches a host's styles. Class strings that several components share live in `src/react/classes.ts`; states
+  come from React Aria's `data-*` attributes; colors are the `--itulau-ui-*` variables mapped in
+  `src/styles/ui.css`. The document's own styles (`src/styles/editor.css` and its parts) stay plain CSS: they pin
+  how text is set, and the interface's theme never changes a document's colors.
 
 ## Comments and documentation
 
 - Comments explain non-obvious intent, invariants, constraints, tradeoffs, browser workarounds and API contracts. They
   don't narrate control flow or restate names and types.
+- Comments say only what the code is and what it does now. No plans, future use or work to come ("planned", "will",
+  "later", "for now", "kept for"), and no features that don't exist: a comment describes implemented behavior.
 - No history in comments ("previously", "no longer", "legacy", "moved from"): history lives in `git log`. `@deprecated`
   and `@todo` take a short reason.
 - Code does not name its callers: no comment says "used by X" or "same as Y".
@@ -117,8 +173,8 @@ test the project. Update it whenever the commands change.
   non-obvious behavior may need several paragraphs or an `@example`.
 - In a cleanup, judge each comment against the current code. Move documentation with the code it describes, remove only
   what is verified obsolete, wrong or redundant, and say in the report what was removed or moved.
-- Documentation describes what exists and marks plans as plans. Research notes, handoffs and plans stay out of the
-  repository unless the user approves them.
+- Documents (the README and `docs/`) describe what exists and mark plans as plans. Research notes, handoffs and plans
+  stay out of the repository unless the user approves them.
 
 ## Text people read
 

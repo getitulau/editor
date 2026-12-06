@@ -1,0 +1,518 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Interface tests of editing in the example, with a real mouse and keyboard: the caret, selections by
+ * keyboard and mouse, paragraphs and lists, undo and redo, the clipboard and formatting from the toolbar, and the
+ * theme switch.
+ */
+import {expect, test} from '@playwright/test';
+import {clickAt, open, pointAt, texts} from './helpers.js';
+
+let errors;
+
+test.beforeEach(async ({page}) => {
+  errors = await open(page);
+});
+
+test.afterEach(() => {
+  expect(errors).toEqual([]);
+});
+
+test.describe('the caret', () => {
+  test('goes where the mouse clicks', async ({page}) => {
+    await clickAt(page, 'Explain how cells', 0);
+    await page.keyboard.type('Now: ');
+
+    expect(await texts(page)).toContain('Now: Explain how cells are organized and how they divide.');
+  });
+
+  test('moves with the arrows, Home and End', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('End');
+    await page.keyboard.type('!');
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await page.keyboard.type('#');
+
+    expect(await texts(page)).toContain('Labs#: 30%!');
+  });
+
+  test('moves between list items with the up and down arrows', async ({page}) => {
+    await clickAt(page, 'Quizzes: 20%', 0);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Home');
+    await page.keyboard.type('A');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Home');
+    await page.keyboard.type('B');
+
+    const all = await texts(page);
+    expect(all).toContain('ALabs: 30%');
+    expect(all).toContain('BMidterm exam: 20%');
+  });
+
+  test('moves into the next paragraph past the end of one', async ({page}) => {
+    await clickAt(page, 'Weeks 1–5', 'Weeks 1–5'.length);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('>');
+
+    expect(await texts(page)).toContain('>Cells, membranes and energy. The readings are chapters 1 to 5.');
+  });
+});
+
+test.describe('selecting', () => {
+  test('with Shift and the arrows, then typing over it', async ({page}) => {
+    await clickAt(page, 'Final exam: 30%', 0);
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    await page.keyboard.type('Last');
+
+    expect(await texts(page)).toContain('Last exam: 30%');
+  });
+
+  test('a word with a double click', async ({page}) => {
+    const {x, y} = await pointAt(page, 'Midterm exam', 2);
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.type('Middle');
+
+    expect(await texts(page)).toContain('Middle exam: 20%');
+  });
+
+  test('by dragging the mouse', async ({page}) => {
+    const from = await pointAt(page, 'Quizzes: 20%', 0);
+    const to = await pointAt(page, 'Quizzes: 20%', 7);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move((from.x + to.x) / 2, to.y, {steps: 4});
+    await page.mouse.move(to.x, to.y, {steps: 4});
+    await page.mouse.up();
+    await page.keyboard.type('Tests');
+
+    expect(await texts(page)).toContain('Tests: 20%');
+  });
+
+  test('extended with Shift and a click', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await clickAt(page, 'Labs: 30%', 4, {shift: true});
+    await page.keyboard.type('Work');
+
+    expect(await texts(page)).toContain('Work: 30%');
+  });
+
+  test('across a paragraph and a list, then deleting it', async ({page}) => {
+    const before = await texts(page);
+    const from = await pointAt(page, 'Grading', 4);
+    const to = await pointAt(page, 'Labs: 30%', 4);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, {steps: 6});
+    await page.mouse.up();
+    await page.keyboard.press('Backspace');
+
+    const after = await texts(page);
+    expect(after).toContain('Grad: 30%');
+    expect(after.length).toBe(before.length - 1);
+  });
+
+  test('everything with the keyboard, then typing over it', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Fresh start');
+
+    expect(await texts(page)).toEqual(['Fresh start']);
+  });
+});
+
+test.describe('paragraphs and lists', () => {
+  test('Enter splits a paragraph and Backspace joins it again', async ({page}) => {
+    const whole = 'Cells, membranes and energy. The readings are chapters 1 to 5.';
+    await clickAt(page, whole, 6);
+    await page.keyboard.press('Enter');
+
+    let all = await texts(page);
+    expect(all).toContain('Cells,');
+    expect(all).toContain(' membranes and energy. The readings are chapters 1 to 5.');
+
+    await page.keyboard.press('Backspace');
+    all = await texts(page);
+    expect(all).toContain(whole);
+  });
+
+  test('Enter in a list adds an item, and on an empty item leaves the list', async ({page}) => {
+    const items = await page.locator('.itulau-list-item').count();
+    await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Project: 0%');
+
+    await expect(page.locator('.itulau-list-item')).toHaveCount(items + 1);
+    await expect(page.locator('.itulau-list-item', {hasText: 'Project: 0%'})).toHaveCount(1);
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('After the list');
+
+    await expect(page.locator('.itulau-paragraph', {hasText: 'After the list'})).toHaveCount(1);
+    await expect(page.locator('.itulau-list-item', {hasText: 'After the list'})).toHaveCount(0);
+  });
+
+  test('Tab inside a line inserts a tab, and undo takes it back', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 6);
+    await page.keyboard.press('Tab');
+
+    expect((await texts(page)).find((text) => text.startsWith('Labs:'))).not.toBe('Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+  });
+
+  test('Tab nests a list item and Shift+Tab takes it back out', async ({page}) => {
+    await clickAt(page, 'Quizzes: 20%', 0);
+    await page.keyboard.press('Tab');
+
+    await expect(page.locator('.itulau-list .itulau-list .itulau-list-item', {hasText: 'Quizzes'})).toHaveCount(1);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.itulau-list .itulau-list .itulau-list-item', {hasText: 'Quizzes'})).toHaveCount(0);
+    expect(await texts(page)).toContain('Quizzes: 20%');
+  });
+
+  test('the toolbar turns paragraphs into a list and back', async ({page}) => {
+    const items = await page.locator('.itulau-list-item').count();
+    await clickAt(page, 'Students must follow', 0);
+    await page.getByRole('button', {name: 'Bulleted list', exact: true}).click();
+
+    await expect(page.locator('.itulau-list-item', {hasText: 'Students must follow'})).toHaveCount(1);
+    await expect(page.locator('.itulau-list-item')).toHaveCount(items + 1);
+
+    await page.getByRole('button', {name: 'Bulleted list', exact: true}).click();
+    await expect(page.locator('.itulau-list-item')).toHaveCount(items);
+  });
+});
+
+test.describe('the keyboard', () => {
+  test('leaves the document with Escape, then Tab, and Tab indents otherwise', async ({page}) => {
+    const inEditor = () => page.evaluate(() => !!document.activeElement?.closest('.itulau-editor'));
+    await clickAt(page, 'Quizzes: 20%', 0);
+    await page.keyboard.press('Tab');
+    expect(await inEditor()).toBe(true);
+    await expect(page.locator('.itulau-list .itulau-list .itulau-list-item', {hasText: 'Quizzes'})).toHaveCount(1);
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+Tab');
+    expect(await inEditor()).toBe(false);
+
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.type('x');
+    await page.keyboard.press('Tab');
+    expect(await inEditor()).toBe(true);
+  });
+});
+
+test.describe('the toolbar', () => {
+  /**
+   * @return How far the middle of each shown control of the toolbar is from that of the first one, and whether the
+   *     toolbar shows its folded menus in place of the alignment buttons.
+   */
+  const toolbarRow = (page) => page.evaluate(() => {
+    const toolbar = document.querySelector('[aria-label="Formatting"]');
+    const middles = [...toolbar.children]
+        .map((element) => element.getBoundingClientRect()).filter((box) => box.height > 0)
+        .map((box) => box.top + box.height / 2);
+    return {
+      offsets: middles.map((middle) => Math.abs(middle - middles[0])),
+      folded: toolbar.querySelector('[aria-label="Align left"]').getBoundingClientRect().width === 0,
+    };
+  });
+
+  test('keeps all its controls on one row in a 1076 px window', async ({page}) => {
+    await page.setViewportSize({width: 1076, height: 700});
+    const {offsets, folded} = await toolbarRow(page);
+
+    expect(folded).toBe(false);
+    expect(offsets.length).toBeGreaterThan(20);
+    expect(Math.max(...offsets)).toBeLessThan(4);
+  });
+
+  test('folds into menus when it is too narrow for its controls, and stays on one row', async ({page}) => {
+    const rows = [];
+    for (let width = 1200; width >= 880; width -= 4) {
+      await page.setViewportSize({width, height: 700});
+      rows.push({width, ...await toolbarRow(page)});
+    }
+
+    for (const {width, offsets, folded} of rows) {
+      expect(Math.max(...offsets), `${width} px`).toBeLessThan(4);
+      expect(folded, `${width} px`).toBe(width < 1068);
+    }
+  });
+
+  test.describe('folded', () => {
+    test.use({viewport: {width: 1000, height: 700}});
+
+    test('aligns a paragraph from the Alignment menu', async ({page}) => {
+      await clickAt(page, 'Labs: 30%', 0);
+      await page.getByRole('button', {name: 'Alignment: left'}).click();
+      await page.getByRole('menuitemradio', {name: 'Center'}).click();
+      await page.keyboard.type('Z');
+
+      await expect(page.getByRole('button', {name: 'Alignment: center'})).toBeVisible();
+      expect(await texts(page)).toContain('ZLabs: 30%');
+    });
+
+    test('gives the keyboard back to the document when a clicked menu closes, and to its button otherwise',
+        async ({page}) => {
+          const more = page.getByRole('button', {name: 'More formatting'});
+          await clickAt(page, 'Labs: 30%', 0);
+          await more.click();
+          await page.keyboard.press('Escape');
+          await page.keyboard.type('Y');
+          await more.focus();
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Escape');
+
+          expect(await texts(page)).toContain('YLabs: 30%');
+          await expect(more).toBeFocused();
+        });
+
+    test('lowers text and indents a paragraph from the More menu', async ({page}) => {
+      const left = () => page.evaluate(() => {
+        const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+          element.textContent.includes('Labs: 30%'));
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return range.getBoundingClientRect().left;
+      });
+      const more = page.getByRole('button', {name: 'More formatting'});
+      await clickAt(page, 'Labs: 30%', 0);
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Shift+ArrowRight');
+      }
+      const before = await left();
+      await more.click();
+      await page.getByRole('menuitemcheckbox', {name: 'Subscript'}).click();
+      await more.click();
+      await page.getByRole('menuitem', {name: 'Increase indent'}).click();
+      await more.click();
+
+      await expect(page.getByRole('menuitemcheckbox', {name: 'Subscript'})).toHaveAttribute('aria-checked', 'true');
+      expect(await left()).toBeGreaterThan(before + 20);
+    });
+  });
+});
+
+test.describe('the title bar', () => {
+  test('says in the dark theme that pages stay light', async ({page}) => {
+    const dark = page.getByLabel('Dark theme');
+    const note = page.getByText('Pages stay light', {exact: true});
+    await page.getByLabel('Light theme').click();
+
+    await expect(note).toHaveCount(0);
+    await expect(dark).toHaveAccessibleDescription('Pages stay light in dark mode.');
+    await dark.click();
+    await expect(note).toBeVisible();
+  });
+});
+
+test.describe('history and the clipboard', () => {
+  test('undo takes typing back and redo puts it again', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.type('abc');
+    expect(await texts(page)).toContain('abcLabs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+
+    await page.getByRole('button', {name: 'Redo', exact: true}).click();
+    expect(await texts(page)).toContain('abcLabs: 30%');
+  });
+
+  test('pastes text from another app, which comes with HTML, as paragraphs', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData('text/html', '<p>One <b>bold</b></p><p>Two</p>');
+      data.setData('text/plain', ' One bold\nTwo');
+      document.querySelector('.itulau-input').dispatchEvent(
+          new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    });
+
+    const all = await texts(page);
+    expect(all).toContain('Labs: 30% One bold');
+    expect(all).toContain('Two');
+  });
+
+  test('copies and pastes within the document', async ({page, context}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await clickAt(page, 'Quizzes: 20%', 0);
+    for (let i = 0; i < 7; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    await page.keyboard.press('ControlOrMeta+c');
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await page.keyboard.press('ControlOrMeta+v');
+
+    expect(await texts(page)).toContain('Labs: 30%Quizzes');
+  });
+});
+
+test.describe('formatting', () => {
+  test('makes the selection bold from the toolbar, and only the selection', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    await page.getByRole('button', {name: 'Bold', exact: true}).click();
+
+    const weights = await page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Labs: 30%'));
+      const weightOf = (text) => {
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent.includes(text)) {
+            return getComputedStyle(node.parentElement).fontWeight;
+          }
+        }
+        return null;
+      };
+      return [weightOf('Labs'), weightOf('30%')];
+    });
+    expect(weights).toEqual(['700', '400']);
+    await expect(page.getByRole('button', {name: 'Bold', exact: true})).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('raises and lowers the selection from the toolbar, one at a time', async ({page}) => {
+    // How far the text of "30%" is moved up (negative) or down from the line, by the wrap of a script style.
+    const shift = () => page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Labs: 30%'));
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent.includes('30%')) {
+          for (let element = node.parentElement; element !== line; element = element.parentElement) {
+            const transform = getComputedStyle(element).transform;
+            if (transform !== 'none') {
+              return new DOMMatrix(transform).f;
+            }
+          }
+          return 0;
+        }
+      }
+      return null;
+    });
+    const superscript = page.getByRole('button', {name: 'Superscript', exact: true});
+    const subscript = page.getByRole('button', {name: 'Subscript', exact: true});
+    await clickAt(page, 'Labs: 30%', 6);
+    await page.keyboard.press('Shift+End');
+
+    await superscript.click();
+    await expect(superscript).toHaveAttribute('aria-pressed', 'true');
+    expect(await shift()).toBeLessThan(0);
+
+    await subscript.click();
+    await expect(subscript).toHaveAttribute('aria-pressed', 'true');
+    await expect(superscript).toHaveAttribute('aria-pressed', 'false');
+    expect(await shift()).toBeGreaterThan(0);
+
+    await subscript.click();
+    await expect(subscript).toHaveAttribute('aria-pressed', 'false');
+    expect(await shift()).toBe(0);
+    expect(await texts(page)).toContain('Labs: 30%');
+  });
+
+  test('justifies a paragraph from the toolbar, stretching its wrapped lines to the right edge', async ({page}) => {
+    // How far the text of each line that wraps stops short of the line's right edge, keyed by the line's start, with
+    // runs of spaces as one: justified text widens each space with a span of several.
+    const gaps = () => page.evaluate(() => {
+      const result = {};
+      for (const paragraph of document.querySelectorAll('.itulau-paragraph')) {
+        const lines = [...paragraph.querySelectorAll('.itulau-line')].slice(0, -1);
+        for (const line of lines) {
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          let right = -Infinity;
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            right = Math.max(right, ...[...range.getClientRects()].map((box) => box.right));
+          }
+          result[line.textContent.replace(/[ \u00a0]+/g, ' ').slice(0, 30)] =
+              line.getBoundingClientRect().right - right;
+        }
+      }
+      return result;
+    });
+    const before = await gaps();
+    const [start, gap] = Object.entries(before).sort((a, b) => b[1] - a[1])[0];
+    const justify = page.getByRole('button', {name: 'Justify', exact: true});
+    await clickAt(page, start, 5);
+    await justify.click();
+
+    await expect(justify).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', {name: 'Align left', exact: true})).toHaveAttribute('aria-pressed', 'false');
+    expect(gap).toBeGreaterThan(10);
+    expect((await gaps())[start]).toBeLessThan(2);
+  });
+
+  test('sets the weight from the Weight picker, and italic text stays italic', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    const italic = page.getByRole('button', {name: 'Italic', exact: true});
+    await italic.click();
+    const weight = page.getByRole('button', {name: 'Weight'});
+    await weight.click();
+    await page.getByRole('option', {name: 'Light', exact: true}).click();
+
+    await expect(weight).toContainText('Light');
+    await expect(italic).toHaveAttribute('aria-pressed', 'true');
+    const style = await page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Labs: 30%'));
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent.includes('Labs')) {
+          const {fontStyle, fontWeight} = getComputedStyle(node.parentElement);
+          return `${fontStyle} ${fontWeight}`;
+        }
+      }
+      return null;
+    });
+    expect(style).toBe('italic 300');
+  });
+
+  test('names a weight the font family lacks, kept from the family before', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    const weight = page.getByRole('button', {name: 'Weight'});
+    await weight.click();
+    await page.getByRole('option', {name: 'Extra Light', exact: true}).click();
+    await page.getByRole('button', {name: 'Font', exact: false}).first().click();
+    await page.getByRole('option', {name: 'Liberation Sans', exact: true}).click();
+
+    await expect(weight).toContainText('Extra Light');
+  });
+
+  test('sets the size typed in the size field', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('Shift+End');
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await field.fill('24');
+    await field.press('Enter');
+
+    await expect(field).toHaveValue('24');
+    const size = await page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Labs: 30%'));
+      return getComputedStyle(line.querySelector('span span') ?? line).fontSize;
+    });
+    expect(size).toBe('32px');
+  });
+});

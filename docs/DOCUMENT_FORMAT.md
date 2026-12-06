@@ -1,0 +1,93 @@
+# Document format
+
+A document is plain JSON. The editor loads it with `new Document(keyHandler, model)`, and every node returns its
+part with `toModel()`. There is no single method yet that returns a whole document. The types are defined in JSDoc
+in [`src/typedefs.js`](../src/typedefs.js).
+
+```json
+{
+  "title": "Biology 101",
+  "settings": {"type": "pages", "paperSize": "Letter", "margins": {"top": 1, "right": 1, "bottom": 1, "left": 1}},
+  "content": [
+    {
+      "nodeType": "paragraph",
+      "content": {
+        "text": "Labs meet every week.",
+        "nodeStyles": {"textAlign": "left"},
+        "styles": {
+          "font": [{"variation": "Liberation Sans:n4", "size": 12, "offsets": [{"start": 0, "end": 21}]}]
+        }
+      }
+    }
+  ]
+}
+```
+
+## Document
+
+| Field | Type | Meaning |
+|---|---|---|
+| `title` | string | The document's title. |
+| `settings` | object | How the document is laid out; see below. |
+| `content` | array of nodes | The document's top-level nodes, in reading order. |
+
+### Settings
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | `"pageless"` or `"pages"` | `pageless` sets the document on one continuous sheet; `pages` lays it out on pages. |
+| `paperSize` | string, optional | The page size: `"Letter"` (the default, 8.5 × 11 in), `"A4"` (210 × 297 mm), `"Legal"` (8.5 × 14 in) or `"Pocket Book"` (4.25 × 6.87 in). |
+| `margins` | object, optional | Page margins in inches: `top`, `right`, `bottom`, `left`. Each one left out is 1 inch. |
+
+## Nodes
+
+Every node has a `nodeType`.
+
+| `nodeType` | Holds | Meaning |
+|---|---|---|
+| `"paragraph"` | `content` | A paragraph of text. |
+| `"list"` | `childNodes` | A bulleted list. Its children are list items and nested lists. |
+| `"list-item"` | `content` | One item of a list. |
+
+## Content
+
+A paragraph's or a list item's `content` is its text and the styles that apply to parts of it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `text` | string | The text. Variation selectors (U+FE00 to U+FE0F) are removed when the document loads, and the offsets of its styles move to match. |
+| `styles` | object | Text styles, by name; see below. Each one is a list of styled ranges. |
+| `nodeStyles` | object, optional | Styles of the whole node: `textAlign` (`"left"`, `"right"`, `"center"` or `"justify"`), `indent` (in pixels: each indent adds 50) and `width` (in pixels). |
+| `defaultStyles` | object, optional | The text styles that new text takes while the node is empty, by name, each with one configuration and no offsets. |
+
+### Offsets
+
+`offsets` are ranges of characters, `{"start": 0, "end": 5}`, with `end` excluded. They count Unicode code points, not
+UTF-16 units, so a character outside the Basic Multilingual Plane, such as 𐐀 or an emoji, counts as one.
+
+### Text styles
+
+| Name | Configuration | Meaning |
+|---|---|---|
+| `font` | `variation`, `size` | The font and its size in points. `variation` is a font family and a variation, such as `"Liberation Sans:n4"`: `n` normal, `i` italic or `o` oblique, then the weight from `1` (100) to `9` (900). |
+| `color` | `color` | The text color, as a CSS color. |
+| `backgroundColor` | `color` | The highlight behind the text, as a CSS color. |
+| `underline` | none | Underlined text. |
+| `strikethrough` | none | Struck-through text. |
+| `subscript` | none | Subscript text. |
+| `superscript` | none | Superscript text. |
+
+Every range of a style is an object with the style's configuration and its `offsets`:
+
+```json
+"color": [{"color": "#B23B16", "offsets": [{"start": 0, "end": 4}, {"start": 10, "end": 14}]}]
+```
+
+The editor also uses an `ime` style while an input method composes text. It's never saved.
+
+## Fonts
+
+A font named in a document has to be available to the editor. The editor bundles Adobe NotDef, Atkinson Hyperlegible
+Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto, in
+`src/styles/fonts.css`; see
+[Architecture](ARCHITECTURE.md#fonts) for how fonts load.

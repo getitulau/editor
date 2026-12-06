@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/* Nodes, the lines the engine breaks them into, and the characters it draws itself. */
+
+.itulau-line {
+  position: relative;
+}
+
+/* A line's runs of text, side by side on one baseline. */
+.itulau-line .itulau-line-content {
+  display: flex;
+  align-items: baseline;
+  line-height: normal;
+  cursor: text;
+  white-space: pre;
+  /* The engine measures each character on its own, so ligatures would break its widths. */
+  font-variant-ligatures: no-common-ligatures;
+}
+
+/* A character the engine draws itself, such as a tab. */
+.itulau-char {
+  position: relative;
+  display: inline-block;
+  text-decoration: inherit;
+}
+
+/*
+ * A space in justified text. The engine sets its width, and the span repeats the space so underlines
+ * and strikethroughs run across the gap.
+ */
+.itulau-space {
+  position: relative;
+  display: inline-block;
+  text-decoration: inherit;
+  padding-right: 1px;
+  margin-left: -1px;
+  overflow-x: clip;
+}
+
+/* The zero-width space that gives an empty line its height. Only its height matters, so it stays hidden. */
+.itulau-zwsp {
+  visibility: hidden;
+}
+
+.itulau-list > .itulau-list {
+  margin-bottom: 0;
+}
+
+/*
+ * The list item's indent leaves room for its bullet. It's the bullet width in list_item.js
+ * (DEFAULT_BULLET_WIDTH_PIXELS), which the item's lines are narrower by: the two must match.
+ */
+.itulau-list-item {
+  margin-left: 30px;
+}
+
+/* The bullet, drawn before the first run of the item's first line. */
+.itulau-list-item .itulau-line:nth-child(1) .itulau-line-content > span:nth-child(1) {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 0;
+    width: 20px;
+    height: 100%;
+    background: radial-gradient(circle, currentColor 2.5px, transparent 3px) center / 6px 6px no-repeat;
+  }
+}

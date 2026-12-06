@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview The hidden input that receives the keyboard, input methods and the clipboard. The editor
+ * lays out the text itself, so this contenteditable element only collects what the user types and
+ * dispatches it as InsertTextEvent and ImeEvent. It also handles copy, cut and paste, and follows the
+ * caret so input method windows open next to it. The editor creates one per document.
+ * References:
+ *  - https://www.w3.org/TR/input-events-2/
+ *  - https://www.w3.org/TR/uievents/#events-compositionevents
+ *  - http://udn.realityripple.com/docs/Mozilla/IME_handling_guide
+ */
+import {ClipboardConverter} from '../utils/clipboard_converter.js';
+import {DOCUMENT_MIME_TYPE} from '../base.js';
+import {Document} from '../document/document.js';
+import {EditorRenderer} from '../editor_renderer.js';
+import {ImeEvent} from './ime_event.js';
+import {InsertContentCommand} from '../command/insert_content_command.js';
+import {InsertTextEvent} from './insert_text_event.js';
+import {InternalClipboard} from '../internal_clipboard.js';
+import {NodeModel} from '../typedefs.js';
+import {RangeOffset} from '../range/range_offset.js';
+import {RemoveCommand} from '../command/remove_command.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {Selection} from '../selection/selection.js';
+import {SelectionChangedEvent, SelectionSource} from '../selection/selection_changed_event.js';
+import {SelectionEventType} from '../selection/selection_event_type.js';
+import {SimpleRange} from '../range/simple_range.js';
+import {TextStyle} from '../style/text/text_style.js';
+import {getCharsCount} from '../i18n/uchar.js';
+import {NumberRange} from '../utils/math.js';
+import {IS_CHROME} from '../utils/user_agent.js';
+import {BrowserEvent} from '../events/browser_event.js';
+import {Component} from '../ui/component.js';
+import {ImeEventType} from './ime_event_type.js';
+import {createDom} from '../utils/dom.js';
+
+/**
+ * CSS class of the input element.
+ * @const {string}
+ */
+const CSS_CLASS = 'itulau-input';
+
+/**
+ * Clipboard type of the copied nodes, as JSON, so a paste into an editor keeps their model.
+ * @const {string}
+ */
+const CLIPBOARD_MIME_TYPE = `${DOCUMENT_MIME_TYPE}-slice`;
+
+/**
+ * @extends {Component}
+ */
+export class TypingHandler extends Component {
+  /**
+   * @param {!Document} doc The document the input types into.
+   */
+  constructor(doc) {
+    super();
+
+    /**
+     * @const {!Document}
+     * @private
+     */
+    this.document_ = doc;
+
+    /**
+     * @const {!Selection}
+     * @private
+     */
+    this.selection_ = doc.getSelection();
+
+    /**
+     * @const {!ClipboardConverter}
+     * @private
+     */
+    this.clipboardConverter_ = new ClipboardConverter();
+
+    /**
+     * The nodes of the last copy, for pastes whose clipboard has their HTML but not their model.
+     * @const {!InternalClipboard}
+     * @private
+     */
+    this.internalClipboard_ = new InternalClipboard();
+
+    /**
+     * The last IME composition phase.
+     * @type {!ImeEventType}
+     * @private
+     */
+    this.lastImeHandlerEventType_ = ImeEventType.END;
+
+    /**
+     * Where the current composition started in the document.
+     * @type {?RangeOffset}
+     * @private
+     */
+    this.imeStartRangeOffset_ = null;
+
+    /**
+     * Length in characters of the composed text already in the document.
+     * @type {number}
+     * @private
+     */
+    this.imePrevContentLength_ = 0;
+
+    /**
+     * @const {!RuntimeTextStylesConfiguration}
+     * @private
+     */
+    this.runtimeTextStylesConfiguration_ = RuntimeTextStylesConfiguration.getInstance();
+  }
+
+  /** @override */
+  createDom() {
+    const element = /** @type {!HTMLElement} */ (createDom('div'));
+    element.contentEditable = 'true';
+    element.spellcheck = false;
+    element.setAttribute('role', 'textbox');
+    element.setAttribute('autocorrect', 'off');
+    element.setAttribute('autocapitalize', 'off');
+
+    this.setElementInternal(element);
+    element.classList.add(CSS_CLASS);
+  }
+
+  /** @override */
+  enterDocument() {
+    super.enterDocument();
+    this.initializeEvents_();
+  }
+
+  /**
+   * @return {?HTMLDivElement} The input element.
+   * @override
+   */
+  getElement() {
+    const element = super.getElement();
+    return /** @type {?HTMLDivElement} */(element);
+  }
+
+  /**
+   * The input holds a zero-width space after the caret (see cleanInput_), so the typed text is everything
+   * before it.
+   * @return {string} The text typed since the input was last cleaned.
+   */
+  getTypedText() {
+    const innerText = this.getElement().innerText;
+    return innerText.substring(0, innerText.length - 1);
+  }
+
+  /**
+   * Focuses the input, empties it and moves it to the caret.
+   */
+  focus() {
+    this.cleanInput_();
+    this.setInputHandlerPosition_();
+  }
+
+  /**
+   * @return {boolean} Whether the input is the page's active element.
+   */
+  isFocused() {
+    return document.activeElement === this.getElement();
+  }
+
+  /**
+   * @return {boolean} Whether an input method is composing text.
+   */
+  isImeActive() {
+    return this.lastImeHandlerEventType_ !== ImeEventType.END;
+  }
+
+  /**
+   * @private
+   */
+  initializeEvents_() {
+    const element = /** @type {!HTMLDivElement} */ (this.getElement());
+
+    this.getHandler()
+        .listen(element, 'paste', this.onPaste_)
+        .listen(element, 'copy', this.onCopy_)
+        .listen(element, 'cut', this.onCut_)
+        .listen(element, ['compositionstart', 'compositionupdate', 'compositionend'], this.onIme_)
+        .listen(element, 'input', this.onInput_)
+        .listen(this.selection_, SelectionEventType.SELECTION_CHANGED, this.selectionChangedHandler_);
+  }
+
+  /**
+   * Handles the IME composition events.
+   * @param {!BrowserEvent} e The composition event.
+   * @private
+   */
+  onIme_(e) {
+    const imeEventType = e.type === 'compositionstart' ? ImeEventType.START :
+        e.type === 'compositionupdate' ? ImeEventType.UPDATE : ImeEventType.END;
+    this.lastImeHandlerEventType_ = imeEventType;
+
+    switch (imeEventType) {
+      case ImeEventType.START:
+        const selection = this.selection_;
+        if (!selection.getSelectionRange().isCollapsed()) {
+          this.document_.getCommandManager().executeCommand(new RemoveCommand(), true);
+        }
+        this.imeStartRangeOffset_ = selection.getRangeOffsetsInfo().topOffset;
+        this.applyInputStyleFromSelection_();
+        break;
+
+      case ImeEventType.UPDATE:
+        break;
+
+      case ImeEventType.END:
+        this.updateImeText_(e.getBrowserEvent());
+        this.finalizeIme_();
+        break;
+    }
+  }
+
+  /**
+   * Resets the composition state once the composition ends.
+   * @private
+   */
+  finalizeIme_() {
+    this.imePrevContentLength_ = 0;
+    this.cleanInput_();
+  }
+
+  /**
+   * Dispatches typed text, and updates the composed text while an input method composes.
+   * @param {!BrowserEvent} e The input event.
+   * @private
+   */
+  onInput_(e) {
+    const browserEvent = e.getBrowserEvent();
+
+    if (browserEvent instanceof InputEvent) {
+      switch (browserEvent.inputType) {
+        case 'insertText':
+        case 'insertReplacementText':
+          this.dispatchEvent(new InsertTextEvent(this.getTypedText(), browserEvent));
+          break;
+
+        case 'deleteCompositionText':
+        case 'insertFromComposition':
+        case 'insertCompositionText':
+          // The composed text is read here, once the input holds it, not on compositionupdate.
+          if (this.isImeActive()) {
+            this.updateImeText_(browserEvent);
+          }
+          break;
+      }
+    }
+  }
+
+  /**
+   * Pastes the clipboard at the selection, from the richest form it holds: the editor's own nodes, the
+   * nodes of the last copy when the HTML is that copy's, then plain text. Formatting in other HTML is not
+   * kept yet: its plain text, which the clipboard always has with it, goes in.
+   * @param {!BrowserEvent} e The paste event.
+   * @private
+   */
+  onPaste_(e) {
+    const clipboardData = e.getBrowserEvent().clipboardData;
+
+    if (clipboardData) {
+      const internalClipboard = this.internalClipboard_;
+      const clipboardConverter = this.clipboardConverter_;
+      const plainText = clipboardData.getData('text/plain');
+      const htmlText = clipboardData.getData('text/html');
+      const nodesJson = clipboardData.getData(CLIPBOARD_MIME_TYPE);
+      /** @type {!Array<!NodeModel>} */
+      let nodesToInsert = [];
+
+      if (nodesJson) {
+        nodesToInsert = /** @type {!Array<!NodeModel>} */(JSON.parse(nodesJson));
+      } else if (internalClipboard.isInternalClipboardContent(htmlText)) {
+        nodesToInsert = internalClipboard.getData();
+      } else {
+        nodesToInsert = clipboardConverter.plainTextToNodes(plainText);
+      }
+
+      this.document_.getCommandManager().executeCommand(new InsertContentCommand(nodesToInsert));
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  /**
+   * Copies the selection as HTML, plain text and the editor's own nodes.
+   * @param {!BrowserEvent} e The copy event.
+   * @private
+   */
+  onCopy_(e) {
+    const clipboardData = e.getBrowserEvent().clipboardData;
+    const selection = this.selection_;
+    const htmlToCopy = selection.toHtml();
+    const textToCopy = selection.toPlainText();
+    const modelToCopy = selection.toModelList();
+    const internalClipboard = this.internalClipboard_;
+
+    if (htmlToCopy !== '') {
+      internalClipboard.setData(modelToCopy, htmlToCopy);
+      clipboardData.setData('text/html', htmlToCopy);
+      clipboardData.setData('text/plain', textToCopy);
+      clipboardData.setData(CLIPBOARD_MIME_TYPE, JSON.stringify(modelToCopy));
+    } else {
+      internalClipboard.clearData();
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  /**
+   * Copies the selection, then removes it.
+   * @param {!BrowserEvent} e The cut event.
+   * @private
+   */
+  onCut_(e) {
+    if (!this.selection_.getSelectionRange().isCollapsed()) {
+      this.onCopy_(e);
+      this.document_.getCommandManager().executeCommand(new RemoveCommand());
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  /**
+   * Moves the input to the caret, and empties it unless a composition continues there.
+   * @param {!SelectionChangedEvent} e The selection event.
+   * @private
+   */
+  selectionChangedHandler_(e) {
+    if (e.getSource() === SelectionSource.MOUSE || !this.isImeActive()) {
+      this.cleanInput_();
+    }
+    this.setInputHandlerPosition_();
+  }
+
+  /**
+   * Dispatches an ImeEvent that replaces the composed text already in the document with what the input
+   * holds now.
+   * @param {?Event=} e The browser event.
+   * @private
+   */
+  updateImeText_(e) {
+    const doc = this.document_;
+    const startImeRangeOffset = this.imeStartRangeOffset_;
+    const inputText = this.getTypedText();
+    const inputTextCharsCount = getCharsCount(inputText);
+    const prevContentLength = this.imePrevContentLength_;
+
+    const startRangeInfo = startImeRangeOffset.getNodeOffsetInfo();
+    const newEndOffset = startRangeInfo.getRootNodeOffset() + prevContentLength;
+    const startRangeNodeIndex = doc.indexOfNode(startRangeInfo.getRootNode());
+    const rangeToReplace = new SimpleRange(
+        startRangeNodeIndex,
+        startRangeNodeIndex,
+        startRangeInfo.getRootNodeOffset(),
+        newEndOffset
+    );
+
+    this.imePrevContentLength_ = inputTextCharsCount;
+
+    const imeSelection = this.getActiveImeSelection_();
+
+    // While composing, the text is underlined, the word the input method works on more thickly.
+    let content = this.runtimeTextStylesConfiguration_.getContentForText(inputText);
+    if (this.isImeActive()) {
+      content.addTextStyle(TextStyle.IME, {});
+
+      if (imeSelection) {
+        content.addTextStyle(TextStyle.IME, {'thickness': '0.175em'}, imeSelection.start, imeSelection.end);
+      }
+    } else {
+      content.clearTextStyles(undefined, undefined, TextStyle.IME);
+    }
+
+    const event = new ImeEvent(content, rangeToReplace, this.lastImeHandlerEventType_, e);
+    this.dispatchEvent(event);
+  }
+
+  /**
+   * @return {?NumberRange} The part of the composed text the input method works on, as offsets in it,
+   *     or null where the browser doesn't report it.
+   * @private
+   */
+  getActiveImeSelection_() {
+    const inputSelection = window.getSelection();
+    let imeSelection = null;
+
+    if (inputSelection) {
+      if (IS_CHROME) {
+        const startOffset = inputSelection.anchorOffset;
+        const endOffset = inputSelection.focusOffset;
+        imeSelection = new NumberRange(startOffset, endOffset);
+      }
+    }
+
+    // TODO: Read the word the input method works on in Firefox and Safari too: only Chromium reports it in
+    // the input's selection here.
+    return imeSelection;
+  }
+
+  /**
+   * Focuses the input and leaves it holding only a zero-width space, with the caret before it.
+   * @private
+   */
+  cleanInput_() {
+    const range = document.createRange();
+    const nativeSelection = window.getSelection();
+    const input = this.getElement();
+
+    // The selection scrolls the caret into view itself.
+    input.focus({preventScroll: true});
+    input.innerHTML = '&#8203;';
+    range.setStart(input.firstChild, 0);
+    range.collapse(true);
+
+    nativeSelection.removeAllRanges();
+    nativeSelection.addRange(range);
+  }
+
+  /**
+   * Moves the input next to the caret, so input method windows open there.
+   * @private
+   */
+  setInputHandlerPosition_() {
+    const selection = this.selection_;
+    const nativeSelection = window.getSelection();
+    const range = nativeSelection.getRangeAt(0);
+    const input = this.getElement();
+
+    const caret = /** @type {!HTMLElement} */(selection.getCaret().getElement());
+    const caretLeft = caret.offsetLeft;
+
+    input.style.left = `${caretLeft - input.offsetWidth}px`;
+
+    // The browser scrolls a focused input into view once its content
+    // changes, so the input stays in the visible part of the document even when the caret is out of
+    // view, as at the end of everything selected.
+    const rangeBounds = range.getBoundingClientRect();
+    let top = caret.offsetTop + caret.offsetHeight - rangeBounds.height;
+    const scroller = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
+    if (scroller && input.offsetParent) {
+      const view = scroller.getBoundingClientRect();
+      const origin = input.offsetParent.getBoundingClientRect().top;
+      top = Math.min(Math.max(top, view.top - origin), view.bottom - origin - input.getBoundingClientRect().height);
+    }
+    input.style.top = `${top}px`;
+  }
+
+  /**
+   * Gives the input the font at the selection, so its line, where input method windows anchor, matches
+   * the text at the caret.
+   * @private
+   */
+  applyInputStyleFromSelection_() {
+    const input = this.getElement();
+    const runtime = this.runtimeTextStylesConfiguration_;
+    const fontDetails = runtime.getFontStyleConfiguration();
+
+    input.style.fontFamily = fontDetails.fontName ?? '';
+    input.style.fontStyle = fontDetails.fontStyle ?? '';
+    input.style.fontWeight = fontDetails.fontWeight ?? '';
+    input.style.fontSize = fontDetails.fontSize != null ? `${fontDetails.fontSize}pt` : '';
+  }
+}

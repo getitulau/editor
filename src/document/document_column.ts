@@ -1,0 +1,769 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview The column of a document's top-level nodes. It places their lines,
+ * on pages or on one endless page, and keeps only the nodes near the view in the
+ * DOM, so a long document costs the browser what a few pages do. The other nodes
+ * keep their components and lines out of the document, and spacers hold their
+ * place. Changes are laid out in one pass once they are done, so a change to every
+ * node costs one pass, not one per node. Before code reads a node's geometry, the
+ * node asks to be put back, and the pass runs then if it is due. Create a column
+ * with the document settings and ColumnOptions, render it, and add the nodes as
+ * its children.
+ */
+import {BranchNode} from '../content/branch_node.js';
+import {Component} from '../ui/component.js';
+import {EditorRenderer} from '../editor_renderer.js';
+import {LeafNode} from '../content/leaf_node.js';
+import {NodeEventType} from '../content/node_event_type.js';
+import {PAGE_GAP_PX} from './document_settings.js';
+import {placeLine} from '../layout/pagination.ts';
+import type {ContentRenderingReadyEvent} from '../content/content_rendering_ready_event.js';
+import type {DocumentSettings} from './document_settings.js';
+import type {Line} from '../content/line.js';
+import type {LinePlacement, PageFrame} from '../layout/pagination.ts';
+import type {Node} from '../content/node.js';
+
+/** How a column is set. */
+export interface ColumnOptions {
+  /** CSS class of the root element. */
+  readonly cssClass: string;
+  /** Whether lines are set on pages, rather than on one endless page. */
+  readonly pages: boolean;
+}
+
+/** Nodes asked for out of view, such as the one with the caret, that stay in the DOM. */
+const KEPT_NODES = 3;
+
+/** Space around the view kept in the DOM, in view heights, so scrolling finds it ready. */
+const OVERSCAN = 1;
+
+/** Where layout last put a line. */
+interface PlacedLine extends LinePlacement {
+  /** Top of the line in the column without the space before it. */
+  readonly naturalTop: number;
+  readonly height: number;
+}
+
+/** Part of the column, in its coordinates. */
+interface Span {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** The text at the top of the view, which layout keeps in place. */
+interface Anchor {
+  /** The top-level node with the first line in view, and its index, for a change that replaces it. */
+  readonly node: Component;
+  readonly index: number;
+  /** Where that line starts in the text of the node. */
+  readonly offset: number;
+  /** How far below the top of the view the line starts; less than 0 when it starts above. */
+  readonly distance: number;
+}
+
+/** Places the lines of a document's top-level nodes and keeps the nodes near the view in the DOM. */
+export class DocumentColumn extends Component {
+  /** The element of the nodes and the spacers that stand for nodes out of the DOM. */
+  static readonly COLUMN_CSS_CLASS = 'itulau-column';
+  static readonly SPACER_CSS_CLASS = 'itulau-column-spacer';
+  /** On pages: the area inside the margins, which holds the column. */
+  static readonly FLOW_CSS_CLASS = 'itulau-page-content';
+  /** On pages: the layer of page frames behind the column. */
+  static readonly PAGES_CSS_CLASS = 'itulau-pages';
+  static readonly PAGE_CSS_CLASS = 'itulau-page';
+
+  private readonly settings: DocumentSettings;
+  private readonly options: ColumnOptions;
+  private readonly placements = new WeakMap<Line, PlacedLine>();
+  /** Top and bottom of each top-level node in the column, by index. */
+  private readonly tops: number[] = [];
+  private readonly bottoms: number[] = [];
+  /** Children render here, out of the document, until they come near the view. */
+  private readonly holder = document.createElement('div');
+  private flowElement: HTMLElement | null = null;
+  private columnElement: HTMLElement | null = null;
+  private pagesElement: HTMLElement | null = null;
+  private readonly frames = new Map<number, HTMLElement>();
+  private pageCount = 0;
+  /** Top-level nodes in the column, in order, and the spacer before each and after the last. */
+  private attached: Component[] = [];
+  private spacers: HTMLElement[] = [];
+  /** Nodes asked for out of view, most recent first. */
+  private kept: Component[] = [];
+  private scroller: HTMLElement | null = null;
+  /** Top-level nodes whose lines changed, or whose top moved, since the last layout. */
+  private readonly changed = new Set<Component>();
+  private layoutPending = false;
+  /** The text at the top of the view before the changes the next layout places. */
+  private anchor: Anchor | null = null;
+  /** The top of the view, in column coordinates, as of the last update of the nodes in the DOM. */
+  private viewTop = 0;
+  private windowUpdatePending = false;
+  private flushQueued = false;
+  /** Geometry read while a flush runs must not start another. */
+  private flushing = false;
+  private readonly handleViewChange = () => {
+    this.windowUpdatePending = true;
+    this.flush();
+  };
+
+  constructor(settings: DocumentSettings, options: ColumnOptions) {
+    super();
+    this.settings = settings;
+    this.options = options;
+  }
+
+  override createDom(): void {
+    const element = document.createElement('div');
+    element.classList.add(this.options.cssClass);
+    const column = document.createElement('div');
+    column.classList.add(DocumentColumn.COLUMN_CSS_CLASS);
+
+    if (this.options.pages) {
+      const margins = this.settings.getMarginsPixel();
+      element.style.width = `${this.settings.getPageWidthPixel()}px`;
+      const pages = document.createElement('div');
+      pages.classList.add(DocumentColumn.PAGES_CSS_CLASS);
+      const flow = document.createElement('div');
+      flow.classList.add(DocumentColumn.FLOW_CSS_CLASS);
+      flow.style.padding = `${margins.top}px ${margins.right}px 0 ${margins.left}px`;
+      flow.append(column);
+      element.append(pages, flow);
+      this.pagesElement = pages;
+      this.flowElement = flow;
+    } else {
+      // Lines are set in the content width, so the column inside the sheet's padding is that wide.
+      element.style.width = `${this.settings.getContentWidthPixel()}px`;
+      element.append(column);
+      this.flowElement = element;
+    }
+
+    // The column keeps the text at the top of the view in place itself; the browser's scroll
+    // anchoring would move it a second time.
+    column.style.overflowAnchor = 'none';
+    this.columnElement = column;
+    this.spacers = [this.createSpacer()];
+    column.append(this.spacers[0]);
+    this.setElementInternal(element);
+    this.setPageCount(1);
+  }
+
+  /** Children render out of the document; the column holds the ones near the view. */
+  override getContentElement(): Element | null {
+    return this.holder;
+  }
+
+  /** @return The element the caret and the input render into, around the column. */
+  getFlowElement(): HTMLElement | null {
+    return this.flowElement;
+  }
+
+  override enterDocument(): void {
+    super.enterDocument();
+    this.listen(NodeEventType.RENDERING_READY, this.handleRenderingReady, false, this);
+    this.listen(NodeEventType.ATTACH_REQUEST, this.handleAttachRequest, false, this);
+    this.listen(NodeEventType.CHILDREN_CHANGE, this.handleChildrenChange, false, this);
+    this.scroller = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
+    this.scroller?.addEventListener('scroll', this.handleViewChange, {passive: true});
+    window.addEventListener('resize', this.handleViewChange);
+  }
+
+  override exitDocument(): void {
+    this.unlisten(NodeEventType.RENDERING_READY, this.handleRenderingReady, false, this);
+    this.unlisten(NodeEventType.ATTACH_REQUEST, this.handleAttachRequest, false, this);
+    this.unlisten(NodeEventType.CHILDREN_CHANGE, this.handleChildrenChange, false, this);
+    this.scroller?.removeEventListener('scroll', this.handleViewChange);
+    window.removeEventListener('resize', this.handleViewChange);
+    this.scroller = null;
+    super.exitDocument();
+  }
+
+  override addChildAt(child: Component | null, index: number, render?: boolean): void {
+    if (!child) {
+      throw new Error('Provided element must not be null.');
+    }
+    this.beginChange();
+    const from = child.getParent() === this ? this.indexOfChild(child) : -1;
+    if (from >= 0) {
+      this.tops.splice(from, 1);
+      this.bottoms.splice(from, 1);
+      // Moving a child takes its element out of the column, into the holder.
+      this.detach(child);
+    }
+    const at = Math.max(0, Math.min(index, this.tops.length));
+    // Placed by the render that follows.
+    this.tops.splice(at, 0, NaN);
+    this.bottoms.splice(at, 0, NaN);
+
+    // Render into the holder: the column takes the element once it comes near the view.
+    super.addChildAt(child, index, false);
+    if (render && !child.isInDocument()) {
+      child.render(this.holder);
+    }
+    if (from >= 0) {
+      // Every node between the two places moves.
+      this.requestLayout(this.getChildAt(Math.min(from, at)) as Component);
+      this.requestLayout(this.getChildAt(Math.min(Math.max(from, at), this.getChildCount() - 1)) as Component);
+    }
+  }
+
+  override removeChild(child: string | Component | null, unrender?: boolean): Component | null {
+    const component = typeof child === 'string' ? this.getChild(child) : child;
+    const index = component ? this.indexOfChild(component) : -1;
+    if (component) {
+      this.beginChange();
+      this.detach(component);
+    }
+    const removed = super.removeChild(child, unrender);
+    if (index >= 0) {
+      this.tops.splice(index, 1);
+      this.bottoms.splice(index, 1);
+      this.kept = this.kept.filter((node) => node !== removed);
+      // The node that takes its place moves up; after the last one, only the page count changes.
+      this.requestLayout(index < this.getChildCount() ? this.getChildAt(index) as Component : null);
+    }
+    return removed;
+  }
+
+  /**
+   * Takes a node out of the column, with the spacer before it, so the spacers stay
+   * one before each node in the column and one after the last.
+   */
+  private detach(node: Component): void {
+    const index = this.attached.indexOf(node);
+    if (index < 0) {
+      return;
+    }
+    node.getElement()?.remove();
+    this.spacers[index].remove();
+    this.spacers.splice(index, 1);
+    this.attached.splice(index, 1);
+  }
+
+  /** @return The number of pages, at least 1; 1 without pages. */
+  getPageCount(): number {
+    this.flush();
+    return this.pageCount;
+  }
+
+  /** @return The page of a line, from 0, or -1 for a line not placed yet. */
+  getPageOfLine(line: Line): number {
+    this.flush();
+    return this.placements.get(line)?.page ?? -1;
+  }
+
+  /**
+   * @return The top-level node where a page's text starts, and the offset in it of the page's first line; null for
+   *     a page past the last one.
+   */
+  getPageStart(page: number): {node: Node, offset: number} | null {
+    this.flush();
+    if (page < 0 || page >= this.pageCount) {
+      return null;
+    }
+    const pageTop = page * (this.settings.getPageHeightPixel() + PAGE_GAP_PX);
+    for (let i = firstIndexEndingAfter(this.bottoms, pageTop + 0.5); i < this.getChildCount(); i++) {
+      const node = this.getChildAt(i) as Node;
+      for (const [line, offset] of linesWithOffsets(node, 0)) {
+        if ((this.placements.get(line)?.top ?? -1) >= pageTop - 0.5) {
+          return {node, offset};
+        }
+      }
+    }
+    return null;
+  }
+
+  /** @return Whether the node's element is in the DOM, near the view or asked for. */
+  isAttached(node: Component): boolean {
+    return this.attached.includes(node);
+  }
+
+  /**
+   * @param y Vertical coordinate in the viewport.
+   * @return The top-level node in the DOM closest to it, for a point between pages
+   *     or in a margin, where no node is.
+   */
+  getNodeNearY(y: number): Node | null {
+    this.flush();
+    let closest: Node | null = null;
+    let closestDistance = Infinity;
+    for (const node of this.attached) {
+      const bounds = node.getElement()?.getBoundingClientRect();
+      if (!bounds) {
+        continue;
+      }
+      const distance = y < bounds.top ? bounds.top - y : Math.max(0, y - bounds.bottom);
+      if (distance < closestDistance) {
+        closest = node as Node;
+        closestDistance = distance;
+      }
+    }
+    return closest;
+  }
+
+  /**
+   * Places the lines of the nodes that changed and of the nodes after them, in one pass. It stops
+   * at the first line past the last changed node that would start where it did: every line from
+   * there on keeps its place.
+   */
+  private layOut(): void {
+    this.layoutPending = false;
+    const count = this.getChildCount();
+    let first = count;
+    let last = -1;
+    if (this.changed.size > 0) {
+      for (let i = 0; i < count; i++) {
+        if (this.changed.has(this.getChildAt(i) as Component)) {
+          first = Math.min(first, i);
+          last = i;
+        }
+      }
+      this.changed.clear();
+    }
+    let top = 0;
+    if (first > 0 && first < count) {
+      top = this.bottoms[first - 1];
+      if (Number.isNaN(top)) {
+        // A node before is not placed yet: place everything.
+        first = 0;
+        top = 0;
+      }
+    }
+
+    const frame = this.getFrame();
+    let settled = false;
+    for (let i = first; i < count && !settled; i++) {
+      // A node whose first line moved has a new top even when the lines after settle.
+      this.tops[i] = top;
+      for (const line of linesOf(this.getChildAt(i))) {
+        const height = this.heightOf(line);
+        const placed = this.placements.get(line);
+        if (i > last && placed && placed.naturalTop === top && placed.height === height) {
+          settled = true;
+          break;
+        }
+        const placement = frame ? placeLine(top, height, frame) : {page: 0, top, spaceBefore: 0};
+        this.place(line, {...placement, naturalTop: top, height});
+        top = placement.top + height;
+      }
+      if (!settled) {
+        this.bottoms[i] = top;
+      }
+    }
+
+    if (this.options.pages) {
+      this.setPageCount(this.getLastPage() + 1);
+    }
+    this.windowUpdatePending = true;
+  }
+
+  private handleRenderingReady(e: ContentRenderingReadyEvent): void {
+    const node = e.target as Node;
+    this.beginChange();
+    node.renderContent(e.getStartLineIndex());
+    this.requestLayout(this.topLevelNodeOf(node));
+  }
+
+  private handleChildrenChange(e: {target: unknown}): void {
+    const node = this.topLevelNodeOf(e.target as Component);
+    if (node) {
+      this.beginChange();
+      this.requestLayout(node);
+    }
+  }
+
+  /**
+   * Gets a node that is about to be measured ready: lays out what changed, and puts the node back
+   * in the DOM, where it belongs, if it is out.
+   */
+  private handleAttachRequest(e: {target: unknown}): void {
+    const node = this.topLevelNodeOf(e.target as Component);
+    if (!node) {
+      return;
+    }
+    const outOfDocument = !node.getElement()?.isConnected;
+    this.flush();
+    if (outOfDocument) {
+      this.kept = [node, ...this.kept.filter((kept) => kept !== node)].slice(0, KEPT_NODES);
+      if (!this.attached.includes(node)) {
+        this.reconcile(new Set([...this.attached, ...this.kept.filter((kept) => kept.getParent() === this)]));
+      }
+    }
+  }
+
+  /** @return The top-level node that is or holds a node. */
+  private topLevelNodeOf(node: Component): Component | null {
+    let topLevel: Component | null = node;
+    while (topLevel && topLevel.getParent() !== this) {
+      topLevel = topLevel.getParent();
+    }
+    return topLevel;
+  }
+
+  /** @return How pages hold text, or null for one endless page. */
+  private getFrame(): PageFrame | null {
+    if (!this.options.pages) {
+      return null;
+    }
+    return {
+      contentHeight: this.settings.getContentHeightPixel(),
+      pitch: this.settings.getPageHeightPixel() + PAGE_GAP_PX,
+    };
+  }
+
+  private heightOf(line: Line): number {
+    return line.getContent().getHeight();
+  }
+
+  private place(line: Line, placed: PlacedLine): void {
+    // Only layout sets the margin, so the last placement tells what the element has.
+    const before = this.placements.get(line)?.spaceBefore ?? 0;
+    this.placements.set(line, placed);
+    const element = line.getElement() as HTMLElement | null;
+    if (element && placed.spaceBefore !== before) {
+      element.style.marginTop = placed.spaceBefore > 0 ? `${placed.spaceBefore}px` : '';
+    }
+  }
+
+  /** @return The page of the last line, or 0 without lines. */
+  private getLastPage(): number {
+    for (let i = this.getChildCount() - 1; i >= 0; i--) {
+      const line = lastLineOf(this.getChildAt(i));
+      if (line) {
+        return this.placements.get(line)?.page ?? 0;
+      }
+    }
+    return 0;
+  }
+
+  private setPageCount(count: number): void {
+    const element = this.getElement() as HTMLElement | null;
+    if (!this.options.pages || !element || count === this.pageCount) {
+      return;
+    }
+    const pitch = this.settings.getPageHeightPixel() + PAGE_GAP_PX;
+    element.style.minHeight = `${count * pitch - PAGE_GAP_PX}px`;
+    this.pageCount = count;
+  }
+
+  /** Asks for a layout once the current changes are done, from a node that changed or moved. */
+  private requestLayout(node: Component | null): void {
+    if (node) {
+      this.changed.add(node);
+    }
+    this.layoutPending = true;
+    if (!this.flushQueued) {
+      this.flushQueued = true;
+      queueMicrotask(() => {
+        this.flushQueued = false;
+        this.flush();
+      });
+    }
+  }
+
+  /**
+   * Brings the layout and the nodes in the DOM up to date: once the current changes are done, and
+   * before code reads geometry or pages.
+   */
+  private flush(): void {
+    if (this.flushing) {
+      return;
+    }
+    this.flushing = true;
+    try {
+      if (this.layoutPending) {
+        this.layOut();
+        if (this.anchor) {
+          // The DOM takes the new layout first: until then, scrolling stops where the document ended.
+          this.updateWindow();
+          this.keepAnchor();
+        }
+      }
+      if (this.windowUpdatePending) {
+        this.updateWindow();
+      }
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  /**
+   * Remembers where the text at the top of the view is before the first change of a layout: the
+   * lines of a node that changed no longer tell where they were.
+   */
+  private beginChange(): void {
+    if (!this.layoutPending) {
+      this.anchor = this.findAnchor();
+    }
+  }
+
+  /**
+   * @return The first line that starts in view, where the reader is, or the line that the top of
+   *     the view cuts when none starts in view; null at the top of the document, where nothing is
+   *     above.
+   */
+  private findAnchor(): Anchor | null {
+    const top = this.viewTop;
+    if (!this.scroller || top <= 0) {
+      return null;
+    }
+    let cut: Anchor | null = null;
+    const first = firstIndexEndingAfter(this.bottoms, top);
+    // The line after the cut one is in the same node or in the next one.
+    for (let index = first; index < Math.min(first + 2, this.getChildCount()); index++) {
+      const node = this.getChildAt(index) as Component;
+      let offset = 0;
+      for (const line of linesOf(node)) {
+        const placed = this.placements.get(line);
+        if (placed && placed.top + placed.height > top) {
+          const anchor = {node, index, offset, distance: placed.top - top};
+          if (placed.top >= top) {
+            return anchor;
+          }
+          cut ??= anchor;
+        }
+        offset += line.getContent().getLength();
+      }
+    }
+    return cut;
+  }
+
+  /** Scrolls by as much as layout moved the text that was at the top of the view, so it stays put. */
+  private keepAnchor(): void {
+    const anchor = this.anchor;
+    this.anchor = null;
+    if (!anchor || !this.scroller) {
+      return;
+    }
+    // A change can replace the node, as undo does: the node in its place then stands for it.
+    const count = this.getChildCount();
+    const node = anchor.node.getParent() === this ? anchor.node :
+        count > 0 ? this.getChildAt(Math.min(anchor.index, count - 1)) as Component : null;
+    let offset = 0;
+    let placed: PlacedLine | undefined;
+    for (const line of node ? linesOf(node) : []) {
+      placed = this.placements.get(line);
+      const length = line.getContent().getLength();
+      if (offset + length > anchor.offset) {
+        break;
+      }
+      offset += length;
+    }
+    if (!placed) {
+      return;
+    }
+    const moved = placed.top - anchor.distance - this.viewTop;
+    if (Math.abs(moved) >= 0.5) {
+      this.scroller.scrollTop += moved;
+      this.viewTop += moved;
+      this.windowUpdatePending = true;
+    }
+  }
+
+  /** Puts the nodes near the view in the DOM, with the nodes asked for, and takes the others out. */
+  private updateWindow(): void {
+    this.windowUpdatePending = false;
+    if (!this.isInDocument() || !this.columnElement) {
+      return;
+    }
+    const view = this.getView();
+    const wanted = new Set<Component>();
+    const count = this.getChildCount();
+    const first = view ? firstIndexEndingAfter(this.bottoms, view.top) : 0;
+    for (let i = first; i < count && (!view || !(this.tops[i] > view.bottom)); i++) {
+      wanted.add(this.getChildAt(i) as Component);
+    }
+    for (const node of this.kept) {
+      if (node.getParent() === this) {
+        wanted.add(node);
+      }
+    }
+    this.reconcile(wanted);
+    if (this.options.pages) {
+      this.updateFrames(view);
+    }
+  }
+
+  /** @return The view with the space around it, in column coordinates, or null without one. */
+  private getView(): Span | null {
+    const column = this.columnElement;
+    if (!column || !column.isConnected) {
+      return null;
+    }
+    let top = 0;
+    let bottom = window.innerHeight;
+    if (this.scroller) {
+      const bounds = this.scroller.getBoundingClientRect();
+      top = Math.max(bounds.top, 0);
+      bottom = Math.min(bounds.bottom, window.innerHeight);
+    }
+    const columnTop = column.getBoundingClientRect().top;
+    const overscan = Math.max(bottom - top, 400) * OVERSCAN;
+    this.viewTop = top - columnTop;
+    return {top: top - columnTop - overscan, bottom: bottom - columnTop + overscan};
+  }
+
+  /**
+   * Makes the column hold the given top-level nodes, in order, with a spacer for
+   * the height of the nodes between them.
+   */
+  private reconcile(wanted: Set<Component>): void {
+    const column = this.columnElement;
+    if (!column) {
+      return;
+    }
+    const order = [...wanted]
+        .map((node) => [this.indexOfChild(node), node] as const)
+        .filter(([index]) => index >= 0 && !Number.isNaN(this.tops[index]))
+        .sort((a, b) => a[0] - b[0]);
+    const nodes = order.map(([, node]) => node);
+    const gaps: number[] = [];
+    let y = 0;
+    for (const [index] of order) {
+      gaps.push(Math.max(0, this.tops[index] - y));
+      y = this.bottoms[index];
+    }
+    const total = this.bottoms.length > 0 ? this.bottoms[this.bottoms.length - 1] : 0;
+    gaps.push(Math.max(0, (Number.isNaN(total) ? y : total) - y));
+
+    const sameNodes = nodes.length === this.attached.length && nodes.every((node, i) => node === this.attached[i]);
+    while (this.spacers.length < gaps.length) {
+      this.spacers.push(this.createSpacer());
+    }
+    this.spacers.length = gaps.length;
+    // Spacers take their heights first: drawing a selection measures the page, and a column shorter
+    // than the document would cut the scroll position short.
+    gaps.forEach((gap, i) => {
+      const height = `${gap}px`;
+      if (this.spacers[i].style.height !== height) {
+        this.spacers[i].style.height = height;
+      }
+    });
+    if (!sameNodes) {
+      const children: globalThis.Node[] = [];
+      nodes.forEach((node, i) => children.push(this.spacers[i], node.getElement() as Element));
+      children.push(this.spacers[gaps.length - 1]);
+      const entered = nodes.filter((node) => !this.attached.includes(node));
+      // Nodes out of the DOM leave the content of their lines unbuilt: it is built before they go in.
+      for (const node of entered) {
+        (node as Node).showContent();
+      }
+      column.replaceChildren(...children);
+      this.attached = nodes;
+      // Selections drawn out of the document have no line widths: draw them again.
+      for (const node of entered) {
+        (node as Node).refreshSelection();
+      }
+    }
+  }
+
+  /**
+   * Draws the frames of the pages near the view, and drops the others. A frame's `data-page` is its
+   * page, from 0.
+   */
+  private updateFrames(view: Span | null): void {
+    const pages = this.pagesElement;
+    if (!pages) {
+      return;
+    }
+    const height = this.settings.getPageHeightPixel();
+    const pitch = height + PAGE_GAP_PX;
+    const marginTop = this.settings.getMarginsPixel().top;
+    const first = view ? Math.max(0, Math.floor((view.top + marginTop) / pitch)) : 0;
+    const last = view ?
+        Math.min(this.pageCount - 1, Math.floor((view.bottom + marginTop) / pitch)) : this.pageCount - 1;
+    for (const [page, frame] of this.frames) {
+      if (page < first || page > last) {
+        frame.remove();
+        this.frames.delete(page);
+      }
+    }
+    for (let page = first; page <= last; page++) {
+      if (!this.frames.has(page)) {
+        const frame = document.createElement('div');
+        frame.classList.add(DocumentColumn.PAGE_CSS_CLASS);
+        frame.dataset.page = String(page);
+        frame.style.top = `${page * pitch}px`;
+        frame.style.height = `${height}px`;
+        pages.append(frame);
+        this.frames.set(page, frame);
+      }
+    }
+  }
+
+  private createSpacer(): HTMLElement {
+    const spacer = document.createElement('div');
+    spacer.classList.add(DocumentColumn.SPACER_CSS_CLASS);
+    return spacer;
+  }
+}
+
+/** @return The first index whose bottom is at or after a position, by binary search. */
+function firstIndexEndingAfter(bottoms: readonly number[], position: number): number {
+  let low = 0;
+  let high = bottoms.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (bottoms[middle] < position) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+/** The lines of a node, in order, with those of the nodes inside it. */
+function* linesOf(node: Component | null): Generator<Line> {
+  if (node instanceof LeafNode) {
+    for (let i = 0; i < node.getChildCount(); i++) {
+      yield node.getChildAt(i) as Line;
+    }
+  } else if (node instanceof BranchNode) {
+    for (let i = 0; i < node.getChildCount(); i++) {
+      yield* linesOf(node.getChildAt(i));
+    }
+  }
+}
+
+/**
+ * The lines of a node, in order, with the node offset where each starts. A branch node counts one offset between
+ * its children.
+ */
+function* linesWithOffsets(node: Component, start: number): Generator<[Line, number]> {
+  let offset = start;
+  if (node instanceof LeafNode) {
+    for (let i = 0; i < node.getChildCount(); i++) {
+      const line = node.getChildAt(i) as Line;
+      yield [line, offset];
+      offset += line.getContent().getLength();
+    }
+  } else if (node instanceof BranchNode) {
+    for (let i = 0; i < node.getChildCount(); i++) {
+      const child = node.getChildAt(i) as Node;
+      if (i > 0) {
+        offset++;
+      }
+      yield* linesWithOffsets(child, offset);
+      offset += child.getLength();
+    }
+  }
+}
+
+/** @return The last line of a node or of the nodes inside it. */
+function lastLineOf(node: Component | null): Line | null {
+  if (node instanceof LeafNode) {
+    return (node.getChildAt(node.getChildCount() - 1) as Line | null) ?? null;
+  }
+  if (node instanceof BranchNode) {
+    for (let i = node.getChildCount() - 1; i >= 0; i--) {
+      const line = lastLineOf(node.getChildAt(i));
+      if (line) {
+        return line;
+      }
+    }
+  }
+  return null;
+}

@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 Dmytro Antonenko */
+
+/*
+ * The interface around the editor, the React components in src/react, styled with Tailwind CSS. This file is
+ * Tailwind's input: the build compiles it into dist/ui.css, which hosts load as plain CSS, with or without
+ * Tailwind of their own. Load fonts.css and ui-fonts.css with it: the interface is set in Atkinson Hyperlegible.
+ *
+ * - The utilities have the `iu:` prefix, and there is no reset (preflight), so nothing here touches a host's own
+ *   Tailwind or styles. Tailwind scans only src/react for classes.
+ * - Colors are variables on .itulau-ui (and .itulau-ui-layer, for menus, tooltips and dialogs, which render at the
+ *   end of the page): a host themes the interface by setting them. .itulau-ui--dark sets the dark ones. The pages
+ *   look like paper in both themes, as they print; the document keeps its own styles: .itulau-editor pins how text
+ *   is set, in editor.css.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) prefix(iu);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../react';
+
+@theme inline {
+  --color-ground: var(--itulau-ui-ground);
+  --color-surface: var(--itulau-ui-surface);
+  --color-hover: var(--itulau-ui-hover);
+  --color-selected: var(--itulau-ui-selected);
+  --color-text: var(--itulau-ui-text);
+  --color-muted: var(--itulau-ui-muted);
+  --color-hairline: var(--itulau-ui-hairline);
+  --color-control: var(--itulau-ui-control-border);
+  --color-accent: var(--itulau-ui-accent);
+  --color-on-accent: var(--itulau-ui-on-accent);
+  --color-tooltip: var(--itulau-ui-tooltip);
+  --color-on-tooltip: var(--itulau-ui-on-tooltip);
+  --shadow-popover: var(--itulau-ui-shadow);
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  .itulau-ui,
+  .itulau-ui-layer {
+    --itulau-ui-ground: #eef2f2;
+    --itulau-ui-surface: #fff;
+    --itulau-ui-hover: #eef3f3;
+    --itulau-ui-selected: #e1efed;
+    --itulau-ui-text: #0e1a24;
+    --itulau-ui-muted: #56656c;
+    --itulau-ui-hairline: #dbe4e3;
+    --itulau-ui-control-border: #c8d3d3;
+    --itulau-ui-accent: #0b5e5e;
+    --itulau-ui-on-accent: #fff;
+    --itulau-ui-focus-outline: #0e1a24;
+    --itulau-ui-focus-halo: #ffc83d;
+    --itulau-ui-tooltip: #0e1a24;
+    --itulau-ui-on-tooltip: #f2f6f6;
+    --itulau-ui-shadow: 0 10px 30px rgb(14 26 36 / 0.14), 0 1px 3px rgb(14 26 36 / 0.08);
+    --itulau-ui-thumbnail-line: #b9c5c6;
+
+    /* The editor's own variables, for the pages in this interface. */
+    --itulau-paper: #fff;
+    --itulau-page-shadow: 0 1px 2px rgb(14 26 36 / 0.06), 0 6px 18px rgb(14 26 36 / 0.07);
+    --itulau-selection: #0b6e6e;
+    --itulau-selection-unfocused: #7a8a90;
+
+    color: var(--itulau-ui-text);
+    font-family: var(--iu-font-sans);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .itulau-ui--dark {
+    --itulau-ui-ground: #121c25;
+    --itulau-ui-surface: #1a2732;
+    --itulau-ui-hover: #23333f;
+    --itulau-ui-selected: #1d4443;
+    --itulau-ui-text: #e6eef0;
+    --itulau-ui-muted: #9fb0b5;
+    --itulau-ui-hairline: #2a3a47;
+    --itulau-ui-control-border: #3a4b58;
+    --itulau-ui-accent: #8fd6cb;
+    --itulau-ui-on-accent: #0e1a24;
+    --itulau-ui-focus-outline: #ffc83d;
+    --itulau-ui-focus-halo: #0e1a24;
+    --itulau-ui-tooltip: #e6eef0;
+    --itulau-ui-on-tooltip: #0e1a24;
+    --itulau-ui-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    --itulau-ui-thumbnail-line: #b9c5c6;
+
+    /* Pages stay paper in the dark theme: only the shadow around them changes. */
+    --itulau-page-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+
+  /* Without a reset, buttons and fields would take the browser's own font. */
+  :is(.itulau-ui, .itulau-ui-layer) :is(button, input) {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+/* The ring that shows where the keyboard is: an outline with a halo. */
+@utility focus-ring {
+  outline: none;
+
+  &[data-focus-visible],
+  &:focus-visible {
+    outline: 3px solid var(--itulau-ui-focus-outline);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 5px var(--itulau-ui-focus-halo);
+  }
+}
+
+/* The ring around a selected swatch or page thumbnail. */
+@utility selected-ring {
+  box-shadow: 0 0 0 2px var(--itulau-ui-surface), 0 0 0 4px var(--itulau-ui-accent);
+}
+
+/* The keyboard's ring for a color swatch, which has no room for an outline. */
+@utility swatch-focus-ring {
+  box-shadow: 0 0 0 2px var(--itulau-ui-focus-halo), 0 0 0 4px var(--itulau-ui-focus-outline);
+}
+
+/* A page drawn as lines of text, for the page thumbnails. */
+@utility thumbnail-page {
+  background:
+      linear-gradient(var(--itulau-ui-thumbnail-line), var(--itulau-ui-thumbnail-line)) 10px 10px / 22px 3px no-repeat,
+      repeating-linear-gradient(to bottom, var(--itulau-ui-thumbnail-line) 0 2px, transparent 2px 6px) 10px 18px /
+          36px calc(100% - 30px) no-repeat,
+      var(--itulau-paper);
+}
