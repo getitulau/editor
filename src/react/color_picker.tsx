@@ -9,7 +9,7 @@ import {Button, ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem, Dialog, D
   TooltipTrigger} from 'react-aria-components';
 import type {Color} from 'react-aria-components';
 import {useEffect, useRef, useState} from 'react';
-import {toHex} from '../utils/color.js';
+import {toHex} from '../utils/color.ts';
 import {useEditorSession, useFormat} from './hooks.ts';
 import {HighlightIcon, NoColorIcon, TextColorIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';

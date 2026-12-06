@@ -15,7 +15,7 @@ import {Line} from '../../src/content/line.js';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.js';
 import {Range} from '../../src/range/range.js';
 import {ReturnCommand} from '../../src/command/return_command.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {dispose} from '../../src/utils/disposable.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +
     'Aliquam erat volutpat. Curabitur eget nunc turpis. Sed vulputate tincidunt mauris a rhoncus. Nullam at ' +

@@ -5,7 +5,7 @@
  * @fileoverview Base class of a document's content: the top-level nodes and
  * the element they are rendered in. Each layout type has a subclass.
  */
-import {Disposable} from '../utils/disposable.js';
+import {Disposable} from '../utils/disposable.ts';
 import {Node} from '../content/node.js';
 
 /**

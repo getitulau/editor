@@ -7,8 +7,8 @@
  */
 import {DocumentColumn} from './document_column.ts';
 import {DocumentContentBase} from './document_content_base.js';
-import {dispose} from '../utils/disposable.js';
-import {removeNode} from '../utils/dom.js';
+import {dispose} from '../utils/disposable.ts';
+import {removeNode} from '../utils/dom.ts';
 import type {DocumentSettings} from './document_settings.js';
 import type {Line} from '../content/line.js';
 import type {Node} from '../content/node.js';

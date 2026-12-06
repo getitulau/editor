@@ -47,7 +47,7 @@ export default defineConfig({
         test: {name: 'unit', include: ['spec/**/*_spec.js'], exclude: ['spec/release/**'], setupFiles: ['spec/setup.js']},
       },
       // Specs that run with DEBUG off, as in production builds. No setup file, so
-      // nothing has loaded debug.js before the spec mocks it.
+      // nothing has loaded debug.ts before the spec mocks it.
       {extends: true, test: {name: 'release', include: ['spec/release/*_spec.js']}},
     ],
   },

@@ -8,7 +8,7 @@
  */
 import {Paragraph} from '../../src/content/paragraph.js';
 import {NodeEventType} from '../../src/content/node_event_type.js';
-import {getSize} from '../../src/utils/style.js';
+import {getSize} from '../../src/utils/style.ts';
 
 
 export class ParagraphWrapper extends Paragraph {

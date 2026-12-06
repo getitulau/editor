@@ -5,8 +5,8 @@
  * @fileoverview The underline text style. It takes no configuration.
  */
 import {BaseTextStyle} from './base_text_style.js';
-import {add} from '../../utils/object.js';
-import {IS_FIREFOX} from '../../utils/user_agent.js';
+import {add} from '../../utils/object.ts';
+import {IS_FIREFOX} from '../../utils/user_agent.ts';
 
 /**
  * @extends {BaseTextStyle}

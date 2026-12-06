@@ -30,13 +30,13 @@ import {CustomCharRendererBase} from './char/custom_char_renderer_base.js';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
 import {NodeStyle} from '../style/node/node_style.js';
 import {TextStyle} from '../style/text/text_style.js';
-import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.js';
+import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
 import {env} from '../env.js';
-import {createElement} from '../utils/dom.js';
-import {setStyle} from '../utils/style.js';
-import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils/object.js';
-import {find, insertArrayAt, removeAt} from '../utils/array.js';
-import {htmlEscape, isEmptyOrWhitespace} from '../utils/string.js';
+import {createElement} from '../utils/dom.ts';
+import {setStyle} from '../utils/style.ts';
+import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils/object.ts';
+import {find, insertArrayAt, removeAt} from '../utils/array.ts';
+import {htmlEscape, isEmptyOrWhitespace} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.js';
 
 /**

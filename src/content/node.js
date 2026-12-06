@@ -20,7 +20,7 @@ import {OffsetWordInfo} from './types/offset_word_info.js';
 import {Range} from '../range/range.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {TextStyle} from '../style/text/text_style.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * A document node.

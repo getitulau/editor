@@ -5,7 +5,7 @@
  * @fileoverview Specs for the helpers in src/base.js: isTextNode,
  * isObjectEquals and measurePerformance.
  */
-import {createElement} from '../src/utils/dom.js';
+import {createElement} from '../src/utils/dom.ts';
 import {isTextNode, isObjectEquals, measurePerformance} from '../src/base.js';
 
 

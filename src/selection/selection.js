@@ -27,12 +27,12 @@ import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.
 import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.js';
-import {getAncestorByClass, getElementByClass} from '../utils/dom.js';
-import {getBounds, getComputedStyle} from '../utils/style.js';
-import {unsafeClone} from '../utils/object.js';
-import {dispose} from '../utils/disposable.js';
-import {Rect} from '../utils/math.js';
-import {platform} from '../utils/user_agent.js';
+import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';
+import {getBounds, getComputedStyle} from '../utils/style.ts';
+import {unsafeClone} from '../utils/object.ts';
+import {dispose} from '../utils/disposable.ts';
+import {Rect} from '../utils/math.ts';
+import {platform} from '../utils/user_agent.ts';
 import {EventTarget} from '../events/event_target.js';
 import {BrowserEvent} from '../events/browser_event.js';
 import {KeyEvent, KeyEventType, KeyHandler} from '../events/key_handler.js';

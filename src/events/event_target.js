@@ -8,7 +8,7 @@
  * component's events reach its ancestors. Extend EventTarget, set a parent with
  * setParentEventTarget() and call dispatchEvent().
  */
-import {Disposable} from '../utils/disposable.js';
+import {Disposable} from '../utils/disposable.ts';
 import {Event} from './event.js';
 
 /**

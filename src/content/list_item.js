@@ -11,7 +11,7 @@ import {LeafNode} from './leaf_node.js';
 import {Node} from './node.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeType} from './node_type.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * The width a bullet takes before an item's text, in pixels. styles/content.css indents list items by as much.

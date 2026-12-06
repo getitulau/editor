@@ -5,10 +5,10 @@
  * @fileoverview Specs for src/document/document.js: a document rendered into
  * the editor's scroll container.
  */
-import {createElement} from '../src/utils/dom.js';
-import {setStyle} from '../src/utils/style.js';
-import {unsafeClone} from '../src/utils/object.js';
-import {dispose} from '../src/utils/disposable.js';
+import {createElement} from '../src/utils/dom.ts';
+import {setStyle} from '../src/utils/style.ts';
+import {unsafeClone} from '../src/utils/object.ts';
+import {dispose} from '../src/utils/disposable.ts';
 import {DocumentModel, NodeModel} from '../src/typedefs.js';
 import {Document} from '../src/document/document.js';
 import {EditorRenderer} from '../src/editor_renderer.js';

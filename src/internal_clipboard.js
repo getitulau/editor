@@ -6,7 +6,7 @@
  * whose clipboard holds the same HTML but not the nodes can still insert them with their full model.
  */
 import {NodeModel} from './typedefs.js';
-import {IS_WEBKIT} from './utils/user_agent.js';
+import {IS_WEBKIT} from './utils/user_agent.ts';
 
 export class InternalClipboard {
   constructor() {

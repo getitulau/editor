@@ -9,12 +9,12 @@
  */
 import {TextStyle} from '../../src/style/text/text_style.js';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
-import {createElement, getElementByClass} from '../../src/utils/dom.js';
-import {getBounds, getSize, setStyle} from '../../src/utils/style.js';
-import {clone, unsafeClone} from '../../src/utils/object.js';
-import {dispose} from '../../src/utils/disposable.js';
-import {Coordinate, Rect} from '../../src/utils/math.js';
-import {platform} from '../../src/utils/user_agent.js';
+import {createElement, getElementByClass} from '../../src/utils/dom.ts';
+import {getBounds, getSize, setStyle} from '../../src/utils/style.ts';
+import {clone, unsafeClone} from '../../src/utils/object.ts';
+import {dispose} from '../../src/utils/disposable.ts';
+import {Coordinate, Rect} from '../../src/utils/math.ts';
+import {platform} from '../../src/utils/user_agent.ts';
 import {BranchNodeModel, DocumentModel, NodeContentModel, LeafNodeModel} from '../../src/typedefs.js';
 import {Caret} from '../../src/caret.js';
 import {Content} from '../../src/content/content.js';

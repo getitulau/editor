@@ -25,14 +25,14 @@ import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {Selection} from '../selection/selection.js';
-import {isEmpty, isObject} from '../utils/object.js';
-import {assert} from '../utils/asserts.js';
-import {dispose} from '../utils/disposable.js';
+import {isEmpty, isObject} from '../utils/object.ts';
+import {assert} from '../utils/asserts.ts';
+import {dispose} from '../utils/disposable.ts';
 import {Component} from '../ui/component.js';
 import {KeyHandler} from '../events/key_handler.js';
 import {ShortcutHandler} from '../events/shortcut_handler.js';
 import {listen} from '../events/events.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * The edited document as a component. It builds its nodes from the document

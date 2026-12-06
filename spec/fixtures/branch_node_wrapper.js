@@ -8,7 +8,7 @@
  */
 import {BranchNode} from '../../src/content/branch_node.js';
 import {NodeEventType} from '../../src/content/node_event_type.js';
-import {getSize} from '../../src/utils/style.js';
+import {getSize} from '../../src/utils/style.ts';
 
 
 export class BranchNodeWrapper extends BranchNode {

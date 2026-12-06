@@ -11,9 +11,9 @@ import {ListWrapper} from '../fixtures/list_wrapper.js';
 import {List} from '../../src/content/list.js';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {Range} from '../../src/range/range.js';
-import {setStyle} from '../../src/utils/style.js';
-import {unsafeClone} from '../../src/utils/object.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {setStyle} from '../../src/utils/style.ts';
+import {unsafeClone} from '../../src/utils/object.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 import {Component} from '../../src/ui/component.js';
 
 

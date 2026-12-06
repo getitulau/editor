@@ -6,7 +6,7 @@
  */
 import {measurePerformance} from '../../src/base.js';
 
-vi.mock('../../src/debug.js', () => ({DEBUG: false}));
+vi.mock('../../src/debug.ts', () => ({DEBUG: false}));
 
 describe('Test common helpers and utilities without DEBUG', () => {
   describe('measurePerformance', () => {

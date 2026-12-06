@@ -10,9 +10,9 @@ import {CustomCharRendererBase} from '../content/char/custom_char_renderer_base.
 import {Font} from './font.js';
 import {FontsManager} from './fonts_manager.js';
 import {env} from '../env.js';
-import {createElement} from '../utils/dom.js';
-import {Size} from '../utils/math.js';
-import {fromCharCode, getCodePointAround} from '../i18n/uchar.js';
+import {createElement} from '../utils/dom.ts';
+import {Size} from '../utils/math.ts';
+import {fromCharCode, getCodePointAround} from '../i18n/uchar.ts';
 
 // TODO: Measure glyphs from the font files instead of the DOM, so that line breaks don't depend on the browser, as
 //  https://github.com/opentypejs/opentype.js and https://github.com/ritzyed/ritzy do.

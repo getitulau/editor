@@ -11,8 +11,8 @@ import {FontDetails} from '../../src/fonts/font_details.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TypingHandler} from '../../src/typing/typing_handler.js';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 
 describe('TypingHandler', () => {
   /** @const {!Element} */

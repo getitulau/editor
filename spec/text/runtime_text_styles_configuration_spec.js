@@ -6,8 +6,8 @@
  */
 import {TextStyle} from '../../src/style/text/text_style.js';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
-import {createElement} from '../../src/utils/dom.js';
-import {setStyle} from '../../src/utils/style.js';
+import {createElement} from '../../src/utils/dom.ts';
+import {setStyle} from '../../src/utils/style.ts';
 import {Content} from '../../src/content/content.js';
 import {DocumentModel} from '../../src/typedefs.js';
 import {Document} from '../../src/document/document.js';
@@ -18,7 +18,7 @@ import {Range} from '../../src/range/range.js';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {RangeOffset} from '../../src/range/range_offset.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {dispose} from '../../src/utils/disposable.ts';
 
 
 describe('RuntimeTextStylesConfiguration', () => {

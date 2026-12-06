@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/i18n/uchar.js.
+ * @fileoverview Unit tests for src/i18n/uchar.ts.
  */
 import {
   clearVariationSelectors,
   getCharsCount,
   getTextIndexByOffset,
   stringToCodePoints,
-} from '../../src/i18n/uchar.js';
+} from '../../src/i18n/uchar.ts';
 
 describe('uChar', () => {
   let text = '𐐀Lorem 𝌆i psum dolor𝌆sitamet.';

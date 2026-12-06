@@ -159,6 +159,6 @@ comes into the DOM are what keep typing fast in long documents.
 
 ## Third-party code
 
-Parts of `src/events/`, `src/ui/`, `src/utils/`, `src/i18n/uchar.js` and `src/fonts/font.js` are derived from
+Parts of `src/events/`, `src/ui/`, `src/utils/`, `src/i18n/uchar.ts` and `src/fonts/font.js` are derived from
 Closure Library and Web Font Loader, under the Apache License 2.0. Each such file says so in its header, and
 [NOTICE](../NOTICE) lists them.

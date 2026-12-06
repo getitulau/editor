@@ -14,7 +14,7 @@ import {EditorRenderer} from '../../src/editor_renderer.js';
 import {FontsManager} from '../../src/fonts/fonts_manager.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 import {Range} from '../../src/range/range.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {dispose} from '../../src/utils/disposable.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +
     'Aliquam erat volutpat. Curabitur eget nunc turpis. Sed vulputate tincidunt mauris a rhoncus. Nullam at ' +

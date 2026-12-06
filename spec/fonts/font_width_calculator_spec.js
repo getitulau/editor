@@ -4,8 +4,8 @@
 /**
  * @fileoverview Unit tests for src/fonts/font_width_calculator.js.
  */
-import {Size} from '../../src/utils/math.js';
-import {toCharCode} from '../../src/i18n/uchar.js';
+import {Size} from '../../src/utils/math.ts';
+import {toCharCode} from '../../src/i18n/uchar.ts';
 import {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
 import {FontsManager} from '../../src/fonts/fonts_manager.js';
 import {env} from '../../src/env.js';

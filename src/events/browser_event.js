@@ -8,7 +8,7 @@
  * a BrowserEvent; getBrowserEvent() returns the native event.
  */
 import {Event} from './event.js';
-import {IS_WEBKIT, platform} from '../utils/user_agent.js';
+import {IS_WEBKIT, platform} from '../utils/user_agent.ts';
 
 /**
  * Mouse buttons, as in MouseEvent.button.

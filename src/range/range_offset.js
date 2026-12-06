@@ -7,8 +7,8 @@
  */
 import {Node} from '../content/node.js';
 import {NodeOffsetInfo} from './node_offset_info.js';
-import {getBounds} from '../utils/style.js';
-import {Rect} from '../utils/math.js';
+import {getBounds} from '../utils/style.ts';
+import {Rect} from '../utils/math.ts';
 
 export class RangeOffset {
   /**

@@ -13,7 +13,7 @@ import {SelectionScroll} from '../selection/selection_scroll.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {TextAlign} from '../typedefs.js';
 import {setFocusToEditor} from '../base.js';
-import {assert} from '../utils/asserts.js';
+import {assert} from '../utils/asserts.ts';
 
 /**
  * The node style this command sets.

@@ -11,7 +11,7 @@ import {Document} from '../document/document.js';
 import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.js';
 import {Range} from '../range/range.js';
 import {SelectionScroll} from '../selection/selection_scroll.js';
-import {assert} from '../utils/asserts.js';
+import {assert} from '../utils/asserts.ts';
 
 /**
  * @abstract

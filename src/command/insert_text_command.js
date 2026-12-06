@@ -13,9 +13,9 @@ import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from './remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.js';
-import {getCharsCount} from '../i18n/uchar.js';
-import {forEach, unsafeClone} from '../utils/object.js';
-import {isEmptyOrWhitespace} from '../utils/string.js';
+import {getCharsCount} from '../i18n/uchar.ts';
+import {forEach, unsafeClone} from '../utils/object.ts';
+import {isEmptyOrWhitespace} from '../utils/string.ts';
 
 export class InsertTextCommand extends SimpleCommandBase {
   /**

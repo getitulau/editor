@@ -6,7 +6,7 @@
  * Create an EventHandler with the object listeners run on, add listeners
  * through it, and dispose it with its owner.
  */
-import {Disposable} from '../utils/disposable.js';
+import {Disposable} from '../utils/disposable.ts';
 import {EventSource, listen, listenOnce, unlisten} from './events.js';
 
 /**

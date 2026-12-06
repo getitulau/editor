@@ -6,11 +6,11 @@
  * alignment of a line.
  */
 import {Content} from '../../src/content/content.js';
-import {getSize} from '../../src/utils/style.js';
+import {getSize} from '../../src/utils/style.ts';
 import {Line} from '../../src/content/line.js';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.js';
 import {TextAlign} from '../../src/typedefs.js';
-import {isElementShown} from '../../src/utils/style.js';
+import {isElementShown} from '../../src/utils/style.ts';
 
 
 describe('Line', () => {

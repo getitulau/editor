@@ -8,7 +8,7 @@
 import {NodeModel} from '../typedefs.js';
 import {Paragraph} from '../content/paragraph.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {canonicalizeNewlines} from './string.js';
+import {canonicalizeNewlines} from './string.ts';
 
 /**
  * Converts clipboard text to node models, styled with the current text style

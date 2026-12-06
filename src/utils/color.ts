@@ -9,11 +9,9 @@
 /**
  * Converts a CSS color in #rgb, #rrggbb or rgb()/rgba() form to lowercase
  * #rrggbb.
- * @param {?string} color
- * @return {?string} The hex color, or null if the value is not one of these
- *     forms.
+ * @return The hex color, or null if the value is not one of these forms.
  */
-export function toHex(color) {
+export function toHex(color: string | null): string | null {
   if (!color) {
     return null;
   }
@@ -35,48 +33,43 @@ export function toHex(color) {
 }
 
 /**
- * @param {string} hex Color in #rrggbb form.
- * @return {!Array<number>} Red, green and blue, 0 to 255.
+ * @param hex Color in #rrggbb form.
+ * @return Red, green and blue, 0 to 255.
  */
-export function hexToRgb(hex) {
+export function hexToRgb(hex: string): number[] {
   const value = parseInt(hex.slice(1), 16);
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
 }
 
 /**
- * @param {!Array<number>} rgb Red, green and blue, 0 to 255.
- * @return {string} Color in #rrggbb form.
+ * @param rgb Red, green and blue, 0 to 255.
+ * @return Color in #rrggbb form.
  */
-export function rgbToHex(rgb) {
+export function rgbToHex(rgb: number[]): string {
   return `#${rgb.map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, '0'))
       .join('')}`;
 }
 
 /**
  * Mixes a color towards black.
- * @param {!Array<number>} rgb
- * @param {number} factor 0 keeps the color, 1 gives black.
- * @return {!Array<number>}
+ * @param factor 0 keeps the color, 1 gives black.
  */
-export function darken(rgb, factor) {
+export function darken(rgb: number[], factor: number): number[] {
   return rgb.map((channel) => channel * (1 - factor));
 }
 
 /**
  * Mixes a color towards white.
- * @param {!Array<number>} rgb
- * @param {number} factor 0 keeps the color, 1 gives white.
- * @return {!Array<number>}
+ * @param factor 0 keeps the color, 1 gives white.
  */
-export function lighten(rgb, factor) {
+export function lighten(rgb: number[], factor: number): number[] {
   return rgb.map((channel) => channel + factor * (255 - channel));
 }
 
 /**
  * Perceived brightness, per ITU-R BT.709.
- * @param {!Array<number>} rgb
- * @return {number} 0 (black) to 255 (white).
+ * @return 0 (black) to 255 (white).
  */
-export function getLuma(rgb) {
+export function getLuma(rgb: number[]): number {
   return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }

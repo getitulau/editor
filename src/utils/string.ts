@@ -9,19 +9,15 @@
 
 /**
  * Checks whether a string is empty or contains only whitespace.
- * @param {string} text
- * @return {boolean}
  */
-export function isEmptyOrWhitespace(text) {
+export function isEmptyOrWhitespace(text: string): boolean {
   return /^[\s\xa0]*$/.test(text);
 }
 
 /**
  * Escapes the characters that are special in HTML: & < > " ' and NUL.
- * @param {string} text
- * @return {string}
  */
-export function htmlEscape(text) {
+export function htmlEscape(text: string): string {
   return text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -33,9 +29,7 @@ export function htmlEscape(text) {
 
 /**
  * Converts \r\n and \r line breaks to \n.
- * @param {string} text
- * @return {string}
  */
-export function canonicalizeNewlines(text) {
+export function canonicalizeNewlines(text: string): string {
   return text.replace(/(\r\n|\r|\n)/g, '\n');
 }

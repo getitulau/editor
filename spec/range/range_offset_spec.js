@@ -4,9 +4,9 @@
 /**
  * @fileoverview Unit tests for src/range/range_offset.js.
  */
-import {createElement} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
-import {Rect} from '../../src/utils/math.js';
+import {createElement} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
+import {Rect} from '../../src/utils/math.ts';
 import {Content} from '../../src/content/content.js';
 import {Line} from '../../src/content/line.js';
 import {NodeOffsetInfo} from '../../src/range/node_offset_info.js';

@@ -8,7 +8,7 @@
  */
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {NodeEventType} from '../../src/content/node_event_type.js';
-import {getSize} from '../../src/utils/style.js';
+import {getSize} from '../../src/utils/style.ts';
 
 
 export class LeafNodeWrapper extends LeafNode {

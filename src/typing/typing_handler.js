@@ -28,13 +28,13 @@ import {SelectionChangedEvent, SelectionSource} from '../selection/selection_cha
 import {SelectionEventType} from '../selection/selection_event_type.js';
 import {SimpleRange} from '../range/simple_range.js';
 import {TextStyle} from '../style/text/text_style.js';
-import {getCharsCount} from '../i18n/uchar.js';
-import {NumberRange} from '../utils/math.js';
-import {IS_CHROME} from '../utils/user_agent.js';
+import {getCharsCount} from '../i18n/uchar.ts';
+import {NumberRange} from '../utils/math.ts';
+import {IS_CHROME} from '../utils/user_agent.ts';
 import {BrowserEvent} from '../events/browser_event.js';
 import {Component} from '../ui/component.js';
 import {ImeEventType} from './ime_event_type.js';
-import {createDom} from '../utils/dom.js';
+import {createDom} from '../utils/dom.ts';
 
 /**
  * CSS class of the input element.

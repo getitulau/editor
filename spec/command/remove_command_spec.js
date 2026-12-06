@@ -11,8 +11,8 @@ import {List} from '../../src/content/list.js';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {Range} from '../../src/range/range.js';
 import {RemoveCommand} from '../../src/command/remove_command.js';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 

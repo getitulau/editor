@@ -28,10 +28,10 @@ import {ShortcutHandler} from './events/shortcut_handler.js';
 import {TabCommand} from './command/tab_command.js';
 import {TypingEventType} from './typing/typing_event_type.js';
 import {TypingHandler} from './typing/typing_handler.js';
-import {createDom} from './utils/dom.js';
-import {dispose} from './utils/disposable.js';
+import {createDom} from './utils/dom.ts';
+import {dispose} from './utils/disposable.ts';
 import {measurePerformance} from './base.js';
-import {setUnselectable} from './utils/style.js';
+import {setUnselectable} from './utils/style.ts';
 
 /** Keys pressed with others, such as Shift for Shift+Tab: they don't end what Escape started. */
 const MODIFIER_KEYS = [KeyCodes.SHIFT, KeyCodes.CTRL, KeyCodes.ALT, KeyCodes.META, KeyCodes.MAC_FF_META];

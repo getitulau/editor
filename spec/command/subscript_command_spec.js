@@ -11,8 +11,8 @@ import {Range} from '../../src/range/range.js';
 import {SubscriptCommand} from '../../src/command/subscript_command.js';
 import {SuperscriptCommand} from '../../src/command/superscript_command.js';
 import {TextStyle} from '../../src/style/text/text_style.js';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 

@@ -11,7 +11,7 @@ import {LeafNode} from './leaf_node.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeType} from './node_type.js';
 import {Node} from './node.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * A paragraph of formatted text.

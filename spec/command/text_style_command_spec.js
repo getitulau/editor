@@ -10,8 +10,8 @@ import {EditorRenderer} from '../../src/editor_renderer.js';
 import {Range} from '../../src/range/range.js';
 import {TextStyleCommand} from '../../src/command/text_style_command.js';
 import {TextStyle} from '../../src/style/text/text_style.js';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 

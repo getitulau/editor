@@ -6,7 +6,7 @@
  * platform, and the readable form of those keys. The editor registers SHORTCUTS_CONFIGURATION_MAP with
  * its shortcut handler.
  */
-import {platform} from './utils/user_agent.js';
+import {platform} from './utils/user_agent.ts';
 
 /**
  * Readable forms of the key names that shortcut strings use.

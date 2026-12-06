@@ -18,10 +18,10 @@ import {RangeOffset} from '../../src/range/range_offset.js';
 import {TextStyle} from '../../src/style/text/text_style.js';
 import {BranchNodeWrapper} from '../fixtures/branch_node_wrapper.js';
 import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';
-import {createElement} from '../../src/utils/dom.js';
-import {setStyle} from '../../src/utils/style.js';
-import {unsafeClone} from '../../src/utils/object.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement} from '../../src/utils/dom.ts';
+import {setStyle} from '../../src/utils/style.ts';
+import {unsafeClone} from '../../src/utils/object.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 
 
 describe('BranchNode', () => {

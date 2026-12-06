@@ -6,9 +6,9 @@
  * document's MIME type, the fallback font, move directions and granularities,
  * object comparison, timing in debug builds and focusing the editor.
  */
-import {DEBUG} from './debug.js';
+import {DEBUG} from './debug.ts';
 import {EditorRenderer} from './editor_renderer.js';
-import {getElementByClass} from './utils/dom.js';
+import {getElementByClass} from './utils/dom.ts';
 
 /**
  * MIME type of the editor's document format.

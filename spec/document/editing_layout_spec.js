@@ -26,7 +26,7 @@ import {setActiveDocumentSettings} from '../../src/document/document_settings.js
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {ReturnCommand} from '../../src/command/return_command.js';
 import {TextAlign} from '../../src/typedefs.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {dispose} from '../../src/utils/disposable.ts';
 
 const WORDS = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore ' +
     'et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea ' +

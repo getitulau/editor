@@ -13,7 +13,7 @@ import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.j
 import {NodeStyle} from '../../src/style/node/node_style.js';
 import {TextStyle} from '../../src/style/text/text_style.js';
 import {env} from '../../src/env.js';
-import {clone, equals} from '../../src/utils/object.js';
+import {clone, equals} from '../../src/utils/object.ts';
 import {convertStringToDom, expectFontSize} from '../helpers.js';
 
 

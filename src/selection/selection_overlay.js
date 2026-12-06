@@ -5,9 +5,9 @@
  * @fileoverview The highlight a line draws behind its selected text. A line creates one when part of it
  * is selected, then moves, resizes, shows and hides it as the selection changes.
  */
-import {setElementShown, setUnselectable, setWidth} from '../utils/style.js';
+import {setElementShown, setUnselectable, setWidth} from '../utils/style.ts';
 import {Component} from '../ui/component.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * A positioned element over the selected part of one line.

@@ -19,8 +19,8 @@ import {SelectionChangedEvent} from '../selection/selection_changed_event.js';
 import {SelectionEventType} from '../selection/selection_event_type.js';
 import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
-import {getCharsCount} from '../i18n/uchar.js';
-import {forEach, unsafeClone} from '../utils/object.js';
+import {getCharsCount} from '../i18n/uchar.ts';
+import {forEach, unsafeClone} from '../utils/object.ts';
 import {EventTarget} from '../events/event_target.js';
 import {listen} from '../events/events.js';
 

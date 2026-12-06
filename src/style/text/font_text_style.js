@@ -11,7 +11,7 @@ import {FontDetails} from '../../fonts/font_details.js';
 import {FontStyleModel} from '../../typedefs.js';
 import {FontsManager} from '../../fonts/fonts_manager.js';
 import {NOT_DEF_FONT} from '../../base.js';
-import {clone, isEmpty} from '../../utils/object.js';
+import {clone, isEmpty} from '../../utils/object.ts';
 
 /**
  * @extends {BaseTextStyle}

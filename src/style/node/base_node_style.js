@@ -8,7 +8,7 @@
  */
 import {NodeStylesModel} from '../../typedefs.js';
 import {NodeType} from '../../content/node_type.js';
-import {deepEquals, forEach, unsafeClone} from '../../utils/object.js';
+import {deepEquals, forEach, unsafeClone} from '../../utils/object.ts';
 
 /**
  * Where a node style applies: to a branch node such as a list, to a leaf node such as a paragraph, or to the content

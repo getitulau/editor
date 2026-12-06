@@ -21,10 +21,10 @@ import {Paragraph} from './paragraph.js';
 import {Range} from '../range/range.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {env} from '../env.js';
-import {unsafeClone} from '../utils/object.js';
-import {NumberRange} from '../utils/math.js';
+import {unsafeClone} from '../utils/object.ts';
+import {NumberRange} from '../utils/math.ts';
 import {Component} from '../ui/component.js';
-import {createElement} from '../utils/dom.js';
+import {createElement} from '../utils/dom.ts';
 
 /**
  * A list of items and nested lists.

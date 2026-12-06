@@ -18,10 +18,10 @@ import {SelectionOverlay} from '../../src/selection/selection_overlay.js';
 import {TextAlign} from '../../src/typedefs.js';
 import {TextStyle} from '../../src/style/text/text_style.js';
 import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';
-import {createElement, removeNode} from '../../src/utils/dom.js';
-import {setStyle} from '../../src/utils/style.js';
-import {dispose} from '../../src/utils/disposable.js';
-import {Rect} from '../../src/utils/math.js';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
+import {setStyle} from '../../src/utils/style.ts';
+import {dispose} from '../../src/utils/disposable.ts';
+import {Rect} from '../../src/utils/math.ts';
 import {convertStringToDom, expectFontSize} from '../helpers.js';
 
 

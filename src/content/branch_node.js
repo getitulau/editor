@@ -33,9 +33,9 @@ import {Range} from '../range/range.js';
 import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {getActiveDocumentSettings} from '../document/document_settings.js';
-import {getBounds, setStyle} from '../utils/style.js';
-import {unsafeClone} from '../utils/object.js';
-import {NumberRange} from '../utils/math.js';
+import {getBounds, setStyle} from '../utils/style.ts';
+import {unsafeClone} from '../utils/object.ts';
+import {NumberRange} from '../utils/math.ts';
 
 /**
  * A node made of other nodes.

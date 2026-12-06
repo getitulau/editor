@@ -34,7 +34,7 @@ import {
   unlisten,
 } from '../index.ts';
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
-import {toHex} from '../utils/color.js';
+import {toHex} from '../utils/color.ts';
 
 /** A toggle the selection can have in part: null when it mixes both states. */
 export type Mixed = boolean | null;

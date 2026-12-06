@@ -26,12 +26,12 @@ import {Range} from '../range/range.js';
 import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {getActiveDocumentSettings} from '../document/document_settings.js';
-import {getBounds, setStyle} from '../utils/style.js';
-import {equals, isObject} from '../utils/object.js';
-import {binarySearch, find} from '../utils/array.js';
-import {assert} from '../utils/asserts.js';
-import {Rect} from '../utils/math.js';
-import {createElement} from '../utils/dom.js';
+import {getBounds, setStyle} from '../utils/style.ts';
+import {equals, isObject} from '../utils/object.ts';
+import {binarySearch, find} from '../utils/array.ts';
+import {assert} from '../utils/asserts.ts';
+import {Rect} from '../utils/math.ts';
+import {createElement} from '../utils/dom.ts';
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 

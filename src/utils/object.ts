@@ -8,17 +8,14 @@
  */
 
 /**
- * Makes a shallow copy of an object.
- * @param {?Object<K, V>} object
- * @return {!Object<K, V>}
- * @template K, V
+ * Makes a shallow copy of an object. A null object gives an empty one.
  */
-export function clone(object) {
-  const result = {};
+export function clone<T extends object>(object: T | null): T {
+  const result: Record<string, unknown> = {};
   for (const key in object) {
     result[key] = object[key];
   }
-  return result;
+  return result as T;
 }
 
 /**
@@ -26,51 +23,49 @@ export function clone(object) {
  * it; maps, sets, dates and typed arrays keep their types; other objects and
  * arrays are copied property by property. Class instances lose their
  * prototype, and cycles are not supported.
- * @param {T} value
- * @return {T}
- * @template T
  */
-export function unsafeClone(value) {
+export function unsafeClone<T>(value: T): T {
   if (!value || typeof value !== 'object') {
     return value;
   }
-  if (typeof value.clone === 'function') {
-    return value.clone();
+  if (typeof (value as {clone?: unknown}).clone === 'function') {
+    return (value as unknown as {clone(): T}).clone();
   }
   if (value instanceof Map) {
-    return new Map(value);
+    return new Map(value) as T;
   }
   if (value instanceof Set) {
-    return new Set(value);
+    return new Set(value) as T;
   }
   if (value instanceof Date) {
-    return new Date(value.getTime());
+    return new Date(value.getTime()) as T;
   }
 
-  const result = Array.isArray(value) ? [] :
-      ArrayBuffer.isView(value) && !(value instanceof DataView) ? new value.constructor(value.length) :
-      {};
+  const result = (Array.isArray(value) ? [] :
+      ArrayBuffer.isView(value) && !(value instanceof DataView) ?
+      new (value.constructor as new (length: number) => object)((value as unknown as ArrayLike<unknown>).length) :
+      {}) as Record<string, unknown>;
 
-  for (const key in value) {
-    result[key] = unsafeClone(value[key]);
+  const source = value as Record<string, unknown>;
+  for (const key in source) {
+    result[key] = unsafeClone(source[key]);
   }
-  return result;
+  return result as T;
 }
 
 /**
  * Compares two objects shallowly: same keys, and strictly equal values.
- * @param {?Object} a
- * @param {?Object} b
- * @return {boolean}
  */
-export function equals(a, b) {
-  for (const key in a) {
-    if (!(key in b) || a[key] !== b[key]) {
+export function equals(a: object, b: object): boolean {
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  for (const key in left) {
+    if (!(key in right) || left[key] !== right[key]) {
       return false;
     }
   }
-  for (const key in b) {
-    if (!(key in a)) {
+  for (const key in right) {
+    if (!(key in left)) {
       return false;
     }
   }
@@ -79,11 +74,8 @@ export function equals(a, b) {
 
 /**
  * Compares two values of plain data, such as parsed JSON, in depth: arrays item by item, objects key by key.
- * @param {*} a
- * @param {*} b
- * @return {boolean}
  */
-export function deepEquals(a, b) {
+export function deepEquals(a: unknown, b: unknown): boolean {
   if (a === b) {
     return true;
   }
@@ -96,7 +88,8 @@ export function deepEquals(a, b) {
     return false;
   }
   for (const key of keys) {
-    if (!Object.prototype.hasOwnProperty.call(b, key) || !deepEquals(a[key], b[key])) {
+    if (!Object.prototype.hasOwnProperty.call(b, key) ||
+        !deepEquals((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) {
       return false;
     }
   }
@@ -105,10 +98,8 @@ export function deepEquals(a, b) {
 
 /**
  * Checks whether an object has no enumerable properties.
- * @param {?Object} object
- * @return {boolean}
  */
-export function isEmpty(object) {
+export function isEmpty(object: object | null): boolean {
   for (const key in object) {
     return false;
   }
@@ -117,26 +108,21 @@ export function isEmpty(object) {
 
 /**
  * Calls a function for each enumerable property of an object.
- * @param {?Object<K, V>} object
- * @param {function(this:S, V, K, !Object<K, V>)} fn Called with the value, the
- *     key and the object.
- * @param {S=} scope Value of 'this' in fn.
- * @template K, V, S
+ * @param fn Called with the value, the key and the object.
+ * @param scope Value of 'this' in fn.
  */
-export function forEach(object, fn, scope) {
+export function forEach<V, S>(object: Record<string, V> | null,
+    fn: (this: S, value: V, key: string, object: Record<string, V>) => void, scope?: S): void {
   for (const key in object) {
-    fn.call(scope, object[key], key, object);
+    fn.call(scope as S, object[key], key, object);
   }
 }
 
 /**
  * Gets the values of the enumerable properties of an object.
- * @param {?Object<K, V>} object
- * @return {!Array<V>}
- * @template K, V
  */
-export function getValues(object) {
-  const values = [];
+export function getValues<V>(object: Record<string, V> | null): V[] {
+  const values: V[] = [];
   for (const key in object) {
     values.push(object[key]);
   }
@@ -145,12 +131,8 @@ export function getValues(object) {
 
 /**
  * Adds a property that must not exist yet.
- * @param {!Object<K, V>} object
- * @param {K} key
- * @param {V} value
- * @template K, V
  */
-export function add(object, key, value) {
+export function add<V>(object: Record<string, V>, key: string, value: V): void {
   if (key in object) {
     throw new Error(`The object already contains the key "${key}"`);
   }
@@ -159,10 +141,8 @@ export function add(object, key, value) {
 
 /**
  * Checks whether a value is an object or a function.
- * @param {*} value
- * @return {boolean}
  */
-export function isObject(value) {
+export function isObject(value: unknown): value is object {
   const type = typeof value;
   return (type === 'object' && value != null) || type === 'function';
 }

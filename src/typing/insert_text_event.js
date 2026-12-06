@@ -6,7 +6,7 @@
  * insert at the selection.
  */
 import {TypingEventType} from './typing_event_type.js';
-import {clearVariationSelectors} from '../i18n/uchar.js';
+import {clearVariationSelectors} from '../i18n/uchar.ts';
 import {BrowserEvent} from '../events/browser_event.js';
 
 /**

@@ -9,8 +9,8 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.js';
 import {JustifyCommand} from '../../src/command/justify_command.js';
 import {TextAlign} from '../../src/typedefs.js';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.js';
-import {dispose} from '../../src/utils/disposable.js';
+import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.js';
 

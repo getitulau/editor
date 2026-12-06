@@ -8,10 +8,10 @@
  * up to their parents. Extend Component, build the element in createDom(), add
  * listeners in enterDocument() and render the root with render().
  */
-import {createElement, removeNode} from '../utils/dom.js';
+import {createElement, removeNode} from '../utils/dom.ts';
 import {EventHandler} from '../events/event_handler.js';
 import {EventTarget} from '../events/event_target.js';
-import {assert} from '../utils/asserts.js';
+import {assert} from '../utils/asserts.ts';
 
 /**
  * Counter of generated component ids.
