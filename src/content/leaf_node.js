@@ -7,23 +7,22 @@
  * components are Line objects) and implements editing, measuring and selection
  * for it. Subclasses add their node type, CSS class and how they split.
  */
-import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.js';
+import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.js';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
 import {Content} from './content.js';
-import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.js';
-import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.js';
+import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
+import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.js';
-import {LeafNodeModel, NodeModel, NodeStylesModel} from '../typedefs.js';
+import {LeafNodeModel} from '../typedefs.ts';
 import {Line} from './line.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeRange} from '../range/node_range.js';
-import {NodeStyle} from '../style/node/node_style.js';
+import {NodeStyle} from '../style/node/node_style.ts';
 import {Node} from './node.js';
 import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
-import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {getActiveDocumentSettings} from '../document/document_settings.js';
 import {getBounds, setStyle} from '../utils/style.ts';
@@ -32,6 +31,7 @@ import {binarySearch, find} from '../utils/array.ts';
 import {assert} from '../utils/asserts.ts';
 import {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
+/** @import {NodeStylesModel} from '../typedefs.ts' */
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 

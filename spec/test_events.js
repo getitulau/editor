@@ -6,7 +6,7 @@
  * specs.
  */
 import {Coordinate} from '../src/utils/math.ts';
-import {MouseButton} from '../src/events/browser_event.js';
+import {MouseButton} from '../src/events/browser_event.ts';
 
 /**
  * Dispatches a mouse event.

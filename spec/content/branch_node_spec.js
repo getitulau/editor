@@ -5,17 +5,17 @@
  * @fileoverview Specs for src/content/branch_node.js. Nodes render into a detached
  * parent element through the fixture wrappers in spec/fixtures.
  */
-import {BranchNodeModel, LeafNodeModel, NodeContentModel, TextAlign} from '../../src/typedefs.js';
+import {BranchNodeModel, LeafNodeModel, NodeContentModel, TextAlign} from '../../src/typedefs.ts';
 import {BranchNode} from '../../src/content/branch_node.js';
 import {Content} from '../../src/content/content.js';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.js';
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {NodeOffsetInfo} from '../../src/range/node_offset_info.js';
-import {NodeStyle} from '../../src/style/node/node_style.js';
-import {NodeType} from '../../src/content/node_type.js';
+import {NodeStyle} from '../../src/style/node/node_style.ts';
+import {NodeType} from '../../src/content/node_type.ts';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {RangeOffset} from '../../src/range/range_offset.js';
-import {TextStyle} from '../../src/style/text/text_style.js';
+import {TextStyle} from '../../src/style/text/text_style.ts';
 import {BranchNodeWrapper} from '../fixtures/branch_node_wrapper.js';
 import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';
 import {createElement} from '../../src/utils/dom.ts';

@@ -4,16 +4,16 @@
 /**
  * @fileoverview Unit tests for src/command/font_styles_command.js.
  */
-import {DocumentModel, NodeModel, TextAlign} from '../../src/typedefs.js';
+import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
-import {FontDetails} from '../../src/fonts/font_details.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.js';
 import {Range} from '../../src/range/range.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 
 describe('FontStylesCommand', () => {
   /** @const {!Element} */

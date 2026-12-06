@@ -6,25 +6,22 @@
  * caret, and the styles, content and markup of what is selected. Each document creates one; get it with
  * Document#getSelection and listen for SelectionEventType.SELECTION_CHANGED.
  */
-import {BaseTextStyle} from '../style/text/base_text_style.js';
+import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {BranchNode} from '../content/branch_node.js';
 import {Caret} from '../caret.js';
 import {Content} from '../content/content.js';
 import {Document} from '../document/document.js';
-import {EditorRenderer} from '../editor_renderer.js';
-import {FontDetails} from '../fonts/font_details.js';
+import {EditorRenderer} from '../editor_renderer.ts';
+import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.js';
-import {Identifiers} from '../shortcuts.js';
+import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
 import {Line} from '../content/line.js';
-import {NodeStyle} from '../style/node/node_style.js';
-import {NodeStylesModel, NodeModel} from '../typedefs.js';
 import {Node} from '../content/node.js';
 import {OffsetWordInfo} from '../content/types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
-import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.js';
 import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';
@@ -33,13 +30,17 @@ import {unsafeClone} from '../utils/object.ts';
 import {dispose} from '../utils/disposable.ts';
 import {Rect} from '../utils/math.ts';
 import {platform} from '../utils/user_agent.ts';
-import {EventTarget} from '../events/event_target.js';
-import {BrowserEvent} from '../events/browser_event.js';
-import {KeyEvent, KeyEventType, KeyHandler} from '../events/key_handler.js';
-import {KeyCodes} from '../events/key_codes.js';
-import {ShortcutHandler} from '../events/shortcut_handler.js';
-import {listen, unlisten} from '../events/events.js';
-import {SelectionScroll} from './selection_scroll.js';
+import {EventTarget} from '../events/event_target.ts';
+import {KeyEventType} from '../events/key_handler.ts';
+import {KeyCodes} from '../events/key_codes.ts';
+import {listen, unlisten} from '../events/events.ts';
+import {SelectionScroll} from './selection_scroll.ts';
+/** @import {NodeStyle} from '../style/node/node_style.ts' */
+/** @import {NodeStylesModel, NodeModel} from '../typedefs.ts' */
+/** @import {TextStyle} from '../style/text/text_style.ts' */
+/** @import {BrowserEvent} from '../events/browser_event.ts' */
+/** @import {KeyEvent, KeyHandler} from '../events/key_handler.ts' */
+/** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.

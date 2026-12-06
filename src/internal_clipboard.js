@@ -5,8 +5,8 @@
  * @fileoverview The nodes of the last copy, kept with the HTML that copy put on the clipboard. A paste
  * whose clipboard holds the same HTML but not the nodes can still insert them with their full model.
  */
-import {NodeModel} from './typedefs.js';
 import {IS_WEBKIT} from './utils/user_agent.ts';
+/** @import {NodeModel} from './typedefs.ts' */
 
 export class InternalClipboard {
   constructor() {

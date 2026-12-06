@@ -10,8 +10,8 @@ import {Command} from './command.js';
 import {Document} from '../document/document.js';
 import {List} from '../content/list.js';
 import {Node} from '../content/node.js';
-import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.js';
 import {Range} from '../range/range.js';
+/** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
 
 // TODO: Keep less than whole node models for undo. Every removal saves a full copy of each node it touches.
 

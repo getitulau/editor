@@ -5,7 +5,7 @@
  * @fileoverview Measures text for line breaking. Each glyph is measured once per font and size, in a hidden span under
  * body, and the size is cached. Get the shared instance with FontWidthCalculator.getInstance().
  */
-import {CharSizeProvider} from './char_size_provider.js';
+/** @import {CharSizeProvider} from './char_size_provider.ts' */
 import {CustomCharRendererBase} from '../content/char/custom_char_renderer_base.js';
 import {Font} from './font.js';
 import {FontsManager} from './fonts_manager.js';
@@ -118,7 +118,7 @@ export class FontWidthCalculator {
    * Adds up the widths of the text's characters.
    * @param {string} text The text to measure
    * @param {string} fontVariationDescription Font variation description, such as 'Liberation Sans:n4'
-   * @param {string} fontSize Font size in points, such as '14'
+   * @param {number|string} fontSize Font size in points, such as 14 or '14'
    * @return {number} Width in pixels.
    */
   getTextWidth(text, fontVariationDescription, fontSize) {
@@ -139,9 +139,9 @@ export class FontWidthCalculator {
    * character, decides the width instead; the height always comes from the DOM.
    * @param {number} code Code point of the character
    * @param {string} fvd Font variation description, such as 'Liberation Sans:n4'. See https://github.com/typekit/fvd.
-   * @param {string} fontSize Font size in points, such as '14'
-   * @param {function(number, string, string, !CharSizeProvider):number=} opt_widthCallback Measures the width
-   *    instead, for a text style that changes it
+   * @param {number|string} fontSize Font size in points, such as 14 or '14'
+   * @param {((code: number, fvd: string, fontSize: number|string, provider: CharSizeProvider) => number)=}
+   *    opt_widthCallback Measures the width instead, for a text style that changes it
    * @param {string=} opt_widthCallbackStyle Name of that text style, which keeps its widths apart in the cache
    * @return {{width: number, height: number}} Glyph size in pixels.
    * @override

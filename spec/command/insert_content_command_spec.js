@@ -4,9 +4,9 @@
 /**
  * @fileoverview Unit tests for src/command/insert_content_command.js.
  */
-import {BranchNodeModel, DocumentModel, NodeModel, LeafNodeModel} from '../../src/typedefs.js';
+import {BranchNodeModel, DocumentModel, NodeModel, LeafNodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.js';
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {List} from '../../src/content/list.js';
@@ -15,7 +15,7 @@ import {Range} from '../../src/range/range.js';
 import {waitFor} from '../helpers.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 
 describe('InsertContentCommand', () => {
   /** @const {!Element} */

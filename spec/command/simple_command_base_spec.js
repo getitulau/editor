@@ -6,14 +6,14 @@
  */
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {SimpleCommandBase} from '../../src/command/simple_command_base.js';
-import {DocumentModel, NodeModel, TextAlign} from '../../src/typedefs.js';
+import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 
 /**
  * A command that types text through a chained InsertTextCommand, a SimpleCommandBase too, to check what the base class

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Compile-time checks of the editor's types: the public entry point as a host uses it, and the
+ * contracts between the modules behind it. `npm run typecheck` compiles this file and nothing runs it. The line after
+ * each `@ts-expect-error` comment must not compile: the typecheck fails if it does.
+ */
+import {EditorEventType, Identifiers, listen} from '../../src/index.ts';
+import type {DocumentModel, Editor} from '../../src/index.ts';
+import type {TabRenderer} from '../../src/content/char/tab_renderer.js';
+import type {EventHandler} from '../../src/events/event_handler.ts';
+import type {EventTarget} from '../../src/events/event_target.ts';
+import type {ShortcutEvent} from '../../src/events/shortcut_handler.ts';
+import type {CharSizeProvider} from '../../src/fonts/char_size_provider.ts';
+import type {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
+import type {BranchNodeModel} from '../../src/typedefs.ts';
+
+/**
+ * A payload for dispatchEvent(), declared as an interface.
+ */
+interface ChangePayload {
+  type: string;
+  index: number;
+}
+
+declare const editor: Editor;
+declare const target: EventTarget;
+declare const element: HTMLElement;
+declare const handler: EventHandler;
+declare const payload: ChangePayload;
+declare const calculator: FontWidthCalculator;
+declare const tabRenderer: TabRenderer;
+
+const shortcuts = editor.getKeyboardShortcutHandler();
+
+/** The content of an empty node: its default font sets the empty line. */
+const emptyContent = {text: '', styles: {}, defaultStyles: {font: {variation: 'Liberation Sans:n4', size: 12}}};
+
+// The editor and its shortcut handler, as docs/INTEGRATION.md listens to them.
+listen(editor, EditorEventType.READY, () => {});
+listen(shortcuts, shortcuts.getEventType(Identifiers.BOLD), (e: ShortcutEvent) => e.identifier);
+// @ts-expect-error The editor dispatches editor events, which have no DOM fields.
+listen(editor, EditorEventType.READY, (e) => e.clientX);
+
+// A listener on an editor event target receives an Event, or the subclass its parameter names.
+listen(target, 'change', (e) => e.preventDefault());
+// @ts-expect-error The listener has to take an event.
+listen(target, 'change', (e: number) => e);
+
+// A listener on a DOM node or a window receives a BrowserEvent.
+listen(element, 'click', (e) => e.clientX);
+handler.listen(window, 'resize', (e) => e.preventDefault());
+// @ts-expect-error A DOM node never dispatches an editor event.
+listen(document, 'click', (e: ShortcutEvent) => e.identifier);
+// @ts-expect-error A DOM node never dispatches an editor event.
+handler.listen(element, 'click', (e: ShortcutEvent) => e.identifier);
+
+// dispatchEvent() takes an event type, an event, or an object with a type and other fields.
+target.dispatchEvent('change');
+target.dispatchEvent({type: 'change', index: 2});
+target.dispatchEvent(payload);
+// @ts-expect-error The object needs a type.
+target.dispatchEvent({index: 2});
+
+// The document format, as docs/DOCUMENT_FORMAT.md describes it.
+const documentModel: DocumentModel = {
+  title: 'Biology 101',
+  settings: {type: 'pages', paperSize: 'Letter', margins: {top: 1}},
+  content: [
+    {
+      nodeType: 'paragraph',
+      content: {
+        text: 'Labs meet every week.',
+        nodeStyles: {textAlign: 'left'},
+        styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 21}]}]},
+      },
+    },
+    {
+      nodeType: 'paragraph',
+      // A font size can also be a string.
+      content: {
+        text: 'Notes',
+        styles: {font: [{variation: 'Liberation Sans:n4', size: '14', offsets: [{start: 0, end: 5}]}]},
+      },
+    },
+    {
+      nodeType: 'list',
+      childNodes: [
+        {nodeType: 'list-item', content: emptyContent},
+        {nodeType: 'list', nodeStyles: {indent: 50}, childNodes: []},
+      ],
+    },
+  ],
+};
+// @ts-expect-error A list item is only in a list.
+const listItemAtTop: DocumentModel['content'] = [{nodeType: 'list-item', content: emptyContent}];
+// @ts-expect-error A list holds list items and lists.
+const paragraphInList: BranchNodeModel['childNodes'] = [{nodeType: 'paragraph', content: emptyContent}];
+// @ts-expect-error A paragraph has content.
+const paragraphWithoutContent: DocumentModel['content'] = [{nodeType: 'paragraph'}];
+
+// FontWidthCalculator measures characters for text styles and custom char renderers, at numeric or string sizes.
+const provider: CharSizeProvider = calculator;
+tabRenderer.getWidth('Liberation Sans:n4', 14, provider);

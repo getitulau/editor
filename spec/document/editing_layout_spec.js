@@ -9,15 +9,15 @@
 import '../helpers.js';
 import {BackspaceCommand} from '../../src/command/backspace_command.js';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
-import {FontDetails} from '../../src/fonts/font_details.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.js';
 import {FontsManager} from '../../src/fonts/fonts_manager.js';
 import {IndentCommand} from '../../src/command/indent_command.js';
 import {InsertContentCommand} from '../../src/command/insert_content_command.js';
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {JustifyCommand} from '../../src/command/justify_command.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Line} from '../../src/content/line.js';
 import {ListCommand} from '../../src/command/list_command.js';
 import {OutdentCommand} from '../../src/command/outdent_command.js';
@@ -25,7 +25,7 @@ import {Range} from '../../src/range/range.js';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.js';
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {ReturnCommand} from '../../src/command/return_command.js';
-import {TextAlign} from '../../src/typedefs.js';
+import {TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 
 const WORDS = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore ' +

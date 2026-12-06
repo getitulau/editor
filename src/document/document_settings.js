@@ -7,9 +7,10 @@
  * DocumentSettings from the settings model; the settings of the document being
  * edited are available through getActiveDocumentSettings().
  */
-import {DocumentSettingsModel, PageMarginsModel} from '../typedefs.js';
-import {DocumentType} from './document_type.js';
-import {PaperSize, PaperSizeModel} from './paper_size.js';
+import {DocumentType} from './document_type.ts';
+import {PaperSize} from './paper_size.ts';
+/** @import {DocumentSettingsModel, PageMarginsModel} from '../typedefs.ts' */
+/** @import {PaperSizeModel} from './paper_size.ts' */
 
 /**
  * CSS pixels per inch.

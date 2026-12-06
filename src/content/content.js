@@ -16,20 +16,17 @@
  * (fragmentText) and renders it as HTML (toHtmlString). Create one with
  * `new Content(text, styles)` or from its JSON model with Content.createFromModel().
  */
-import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.js';
-import {BaseTextStyle} from '../style/text/base_text_style.js';
+import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.ts';
+import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {
-  ContentStylesModel,
   NodeContentModel,
-  NodeStylesModel,
   ContentTextStyleConfigurations,
   ContentTextStyleConfiguration,
   TextAlign,
-} from '../typedefs.js';
+} from '../typedefs.ts';
 import {CustomCharRendererBase} from './char/custom_char_renderer_base.js';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
-import {NodeStyle} from '../style/node/node_style.js';
-import {TextStyle} from '../style/text/text_style.js';
+import {TextStyle} from '../style/text/text_style.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
 import {env} from '../env.js';
 import {createElement} from '../utils/dom.ts';
@@ -37,7 +34,9 @@ import {setStyle} from '../utils/style.ts';
 import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils/object.ts';
 import {find, insertArrayAt, removeAt} from '../utils/array.ts';
 import {htmlEscape, isEmptyOrWhitespace} from '../utils/string.ts';
-import {KeyCodes} from '../events/key_codes.js';
+import {KeyCodes} from '../events/key_codes.ts';
+/** @import {ContentStylesModel, NodeStylesModel} from '../typedefs.ts' */
+/** @import {NodeStyle} from '../style/node/node_style.ts' */
 
 /**
  * Code point of the zero-width space that stands in for empty text, so it still has a line height.

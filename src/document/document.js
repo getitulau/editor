@@ -6,17 +6,16 @@
  * and undo history. The editor creates it from a document model; read and
  * change the document through Editor#getDocument().
  */
-import {BranchNodeModel, DocumentModel, LeafNodeModel, NodeModel} from '../typedefs.js';
 import {CommandManager} from '../command/command_manager.js';
 import {Content} from '../content/content.js';
 import {DocumentContentBase} from './document_content_base.js';
 import {DocumentSettings, setActiveDocumentSettings} from './document_settings.js';
-import {DocumentType} from './document_type.js';
-import {Identifiers} from '../shortcuts.js';
+import {DocumentType} from './document_type.ts';
+import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
 import {ListItem} from '../content/list_item.js';
 import {List} from '../content/list.js';
-import {NodeType} from '../content/node_type.js';
+import {NodeType} from '../content/node_type.ts';
 import {Node} from '../content/node.js';
 import {PagelessDocumentContent} from './pageless_document_content.js';
 import {PaginatedDocumentContent} from './paginated_document_content.ts';
@@ -29,10 +28,11 @@ import {isEmpty, isObject} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
 import {dispose} from '../utils/disposable.ts';
 import {Component} from '../ui/component.js';
-import {KeyHandler} from '../events/key_handler.js';
-import {ShortcutHandler} from '../events/shortcut_handler.js';
-import {listen} from '../events/events.js';
+import {listen} from '../events/events.ts';
 import {createElement} from '../utils/dom.ts';
+/** @import {BranchNodeModel, DocumentModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
+/** @import {KeyHandler} from '../events/key_handler.ts' */
+/** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
 
 /**
  * The edited document as a component. It builds its nodes from the document

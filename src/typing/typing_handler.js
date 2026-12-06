@@ -14,27 +14,27 @@
 import {ClipboardConverter} from '../utils/clipboard_converter.js';
 import {DOCUMENT_MIME_TYPE} from '../base.js';
 import {Document} from '../document/document.js';
-import {EditorRenderer} from '../editor_renderer.js';
+import {EditorRenderer} from '../editor_renderer.ts';
 import {ImeEvent} from './ime_event.js';
 import {InsertContentCommand} from '../command/insert_content_command.js';
 import {InsertTextEvent} from './insert_text_event.js';
 import {InternalClipboard} from '../internal_clipboard.js';
-import {NodeModel} from '../typedefs.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from '../command/remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {Selection} from '../selection/selection.js';
 import {SelectionChangedEvent, SelectionSource} from '../selection/selection_changed_event.js';
-import {SelectionEventType} from '../selection/selection_event_type.js';
+import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.js';
-import {TextStyle} from '../style/text/text_style.js';
+import {TextStyle} from '../style/text/text_style.ts';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {NumberRange} from '../utils/math.ts';
 import {IS_CHROME} from '../utils/user_agent.ts';
-import {BrowserEvent} from '../events/browser_event.js';
 import {Component} from '../ui/component.js';
-import {ImeEventType} from './ime_event_type.js';
+import {ImeEventType} from './ime_event_type.ts';
 import {createDom} from '../utils/dom.ts';
+/** @import {NodeModel} from '../typedefs.ts' */
+/** @import {BrowserEvent} from '../events/browser_event.ts' */
 
 /**
  * CSS class of the input element.

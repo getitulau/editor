@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/style/text/background_color_text_style.js.
+ * @fileoverview Unit tests for src/style/text/background_color_text_style.ts.
  */
-import {BackgroundColorTextStyle} from '../../../src/style/text/background_color_text_style.js';
-import {BaseTextStyle} from '../../../src/style/text/base_text_style.js';
+import {BackgroundColorTextStyle} from '../../../src/style/text/background_color_text_style.ts';
+import {BaseTextStyle} from '../../../src/style/text/base_text_style.ts';
 
 
 describe('BackgroundColorTextStyle', () => {

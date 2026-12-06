@@ -7,7 +7,7 @@
  * object comparison, timing in debug builds and focusing the editor.
  */
 import {DEBUG} from './debug.ts';
-import {EditorRenderer} from './editor_renderer.js';
+import {EditorRenderer} from './editor_renderer.ts';
 import {getElementByClass} from './utils/dom.ts';
 
 /**

@@ -10,7 +10,7 @@
 import {Content} from './content.js';
 import {LineRange} from '../range/line_range.js';
 import {SelectionOverlay} from '../selection/selection_overlay.js';
-import {TextAlign} from '../typedefs.js';
+import {TextAlign} from '../typedefs.ts';
 import {dispose} from '../utils/disposable.ts';
 import {createElement, getElementByClass, htmlToNode} from '../utils/dom.ts';
 import {Component} from '../ui/component.js';

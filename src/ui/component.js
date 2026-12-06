@@ -9,8 +9,8 @@
  * listeners in enterDocument() and render the root with render().
  */
 import {createElement, removeNode} from '../utils/dom.ts';
-import {EventHandler} from '../events/event_handler.js';
-import {EventTarget} from '../events/event_target.js';
+import {EventHandler} from '../events/event_handler.ts';
+import {EventTarget} from '../events/event_target.ts';
 import {assert} from '../utils/asserts.ts';
 
 /**

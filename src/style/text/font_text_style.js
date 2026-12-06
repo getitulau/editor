@@ -6,12 +6,12 @@
  * where fvd is a font variation description such as 'Liberation Sans:n4' (see https://github.com/typekit/fvd) and the
  * size is in points. Creating it sets up the FontsManager with the fonts to load.
  */
-import {BaseTextStyle} from './base_text_style.js';
-import {FontDetails} from '../../fonts/font_details.js';
-import {FontStyleModel} from '../../typedefs.js';
+import {BaseTextStyle} from './base_text_style.ts';
 import {FontsManager} from '../../fonts/fonts_manager.js';
 import {NOT_DEF_FONT} from '../../base.js';
 import {clone, isEmpty} from '../../utils/object.ts';
+/** @import {FontDetails} from '../../fonts/font_details.ts' */
+/** @import {FontStyleModel} from '../../typedefs.ts' */
 
 /**
  * @extends {BaseTextStyle}

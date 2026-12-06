@@ -6,12 +6,12 @@
  * document, and that Escape leaves the next Tab to the browser. The interface tests check what Tab does there.
  */
 import {Editor, EditorEventType} from '../src/editor.js';
-import {EditorRenderer} from '../src/editor_renderer.js';
-import {KeyCodes} from '../src/events/key_codes.js';
+import {EditorRenderer} from '../src/editor_renderer.ts';
+import {KeyCodes} from '../src/events/key_codes.ts';
 import {Range} from '../src/range/range.js';
 import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.js';
-import {listenOnce} from '../src/events/events.js';
+import {listenOnce} from '../src/events/events.ts';
 
 /** @return {!Object} Model of a paragraph set in 12pt Liberation Sans. */
 function paragraph(text) {

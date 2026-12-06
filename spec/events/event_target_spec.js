@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Specs for src/events/event_target.ts.
+ */
+import {EventTarget} from '../../src/events/event_target.ts';
+
+describe('EventTarget', () => {
+  describe('dispatchEvent', () => {
+    let parent;
+    let child;
+
+    beforeEach(() => {
+      parent = new EventTarget();
+      child = new EventTarget();
+      child.setParentEventTarget(parent);
+    });
+
+    afterEach(() => {
+      child.dispose();
+      parent.dispose();
+    });
+
+    it('should copy the fields of a plain object without stopping propagation', () => {
+      const received = [];
+      child.listen('change', (e) => received.push(['child', e.index, e.hasPropagationStopped()]));
+      parent.listen('change', (e) => received.push(['parent', e.index, e.hasPropagationStopped()]));
+
+      child.dispatchEvent({type: 'change', index: 2, propagationStopped: true});
+
+      expect(received).toEqual([['child', 2, false], ['parent', 2, false]]);
+    });
+
+    it('should not reach the parent once a listener stops propagation', () => {
+      const parentListener = vi.fn();
+      child.listen('change', (e) => e.stopPropagation());
+      parent.listen('change', parentListener);
+
+      child.dispatchEvent({type: 'change', index: 2});
+
+      expect(parentListener).not.toHaveBeenCalled();
+    });
+  });
+});

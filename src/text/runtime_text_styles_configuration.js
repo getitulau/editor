@@ -7,22 +7,22 @@
  * document: the document calls initialize() as it enters the page, then read and set styles through
  * getInstance().
  */
-import {BaseTextStyle} from '../style/text/base_text_style.js';
+import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.js';
 import {Document} from '../document/document.js';
 import {DocumentSettings} from '../document/document_settings.js';
-import {FontDetails} from '../fonts/font_details.js';
-import {NodeStyle} from '../style/node/node_style.js';
-import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.js';
+import {FontDetails} from '../fonts/font_details.ts';
+import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {Selection} from '../selection/selection.js';
 import {SelectionChangedEvent} from '../selection/selection_changed_event.js';
-import {SelectionEventType} from '../selection/selection_event_type.js';
-import {TextStyle} from '../style/text/text_style.js';
+import {SelectionEventType} from '../selection/selection_event_type.ts';
+import {TextStyle} from '../style/text/text_style.ts';
 import {env} from '../env.js';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {forEach, unsafeClone} from '../utils/object.ts';
-import {EventTarget} from '../events/event_target.js';
-import {listen} from '../events/events.js';
+import {EventTarget} from '../events/event_target.ts';
+import {listen} from '../events/events.ts';
+/** @import {NodeStyle} from '../style/node/node_style.ts' */
 
 // Instance returned by RuntimeTextStylesConfiguration.getInstance().
 let instance;

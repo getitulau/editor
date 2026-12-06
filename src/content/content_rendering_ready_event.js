@@ -6,8 +6,8 @@
  * once its content has been arranged into lines and is ready to render.
  */
 import {Node} from './node.js';
-import {NodeEventType} from './node_event_type.js';
-import {Event} from '../events/event.js';
+import {NodeEventType} from './node_event_type.ts';
+import {Event} from '../events/event.ts';
 
 /**
  * A node's content is ready to render.

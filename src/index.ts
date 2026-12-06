@@ -12,12 +12,12 @@
  */
 
 export {Editor, EditorEventType} from './editor.js';
-export {EditorRenderer} from './editor_renderer.js';
+export {EditorRenderer} from './editor_renderer.ts';
 export {env} from './env.js';
 export {setFocusToEditor} from './base.js';
 
-export {DocumentType} from './document/document_type.js';
-export {PaperSize} from './document/paper_size.js';
+export {DocumentType} from './document/document_type.ts';
+export {PaperSize} from './document/paper_size.ts';
 export {PaginatedDocumentContent} from './document/paginated_document_content.ts';
 export {List} from './content/list.js';
 export {Range} from './range/range.js';
@@ -31,16 +31,16 @@ export {SubscriptCommand} from './command/subscript_command.js';
 export {SuperscriptCommand} from './command/superscript_command.js';
 export {TextStyleCommand} from './command/text_style_command.js';
 
-export {NodeStyle} from './style/node/node_style.js';
-export {TextStyle} from './style/text/text_style.js';
-export {TextAlign} from './typedefs.js';
-export {FontDetails} from './fonts/font_details.js';
-export {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_styles_configuration_event_type.js';
+export {NodeStyle} from './style/node/node_style.ts';
+export {TextStyle} from './style/text/text_style.ts';
+export {TextAlign} from './typedefs.ts';
+export {FontDetails} from './fonts/font_details.ts';
+export {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_styles_configuration_event_type.ts';
 
-export {Identifiers, getReadableShortcut} from './shortcuts.js';
-export {listen, listenOnce, unlisten} from './events/events.js';
+export {Identifiers, getReadableShortcut} from './shortcuts.ts';
+export {listen, listenOnce, unlisten} from './events/events.ts';
 
 export type {Command} from './command/command.js';
 export type {Node} from './content/node.js';
 export type {Component} from './ui/component.js';
-export type {DocumentModel} from './typedefs.js';
+export type {DocumentModel} from './typedefs.ts';

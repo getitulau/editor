@@ -14,9 +14,9 @@
  */
 import {BranchNode} from '../content/branch_node.js';
 import {Component} from '../ui/component.js';
-import {EditorRenderer} from '../editor_renderer.js';
+import {EditorRenderer} from '../editor_renderer.ts';
 import {LeafNode} from '../content/leaf_node.js';
-import {NodeEventType} from '../content/node_event_type.js';
+import {NodeEventType} from '../content/node_event_type.ts';
 import {PAGE_GAP_PX} from './document_settings.js';
 import {placeLine} from '../layout/pagination.ts';
 import type {ContentRenderingReadyEvent} from '../content/content_rendering_ready_event.js';

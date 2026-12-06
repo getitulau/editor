@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/style/node/width_node_style.js.
+ * @fileoverview Specs for src/style/node/width_node_style.ts.
  */
-import {APPLICABLE_AREA} from '../../../src/style/node/base_node_style.js';
-import {DEFAULT_WIDTH_VALUE, WidthNodeStyle} from '../../../src/style/node/width_node_style.js';
-import {NodeType} from '../../../src/content/node_type.js';
+import {APPLICABLE_AREA} from '../../../src/style/node/base_node_style.ts';
+import {DEFAULT_WIDTH_VALUE, WidthNodeStyle} from '../../../src/style/node/width_node_style.ts';
+import {NodeType} from '../../../src/content/node_type.ts';
 
 describe('WidthNodeStyle', () => {
   const widthNodeStyle = new WidthNodeStyle();

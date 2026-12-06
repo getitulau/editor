@@ -7,7 +7,7 @@
  * such as 'n4' (see https://github.com/typekit/fvd), and the CSS forms of both. Create one with
  * new Font('Liberation Sans', 'i7').
  */
-import {FontDetails} from './font_details.js';
+import {FontDetails} from './font_details.ts';
 import {NOT_DEF_FONT} from '../base.js';
 
 /**
@@ -158,7 +158,7 @@ export class Font {
   }
 
   /**
-   * @param {string} fontSize Font size in points, such as '14'
+   * @param {number|string} fontSize Font size in points, such as 14 or '14'
    * @return {!FontDetails} The details of this font at that size.
    */
   getFontDetails(fontSize) {

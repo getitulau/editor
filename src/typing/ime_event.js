@@ -8,8 +8,8 @@
 import {Content} from '../content/content.js';
 import {InsertTextEvent} from './insert_text_event.js';
 import {SimpleRange} from '../range/simple_range.js';
-import {ImeEventType} from './ime_event_type.js';
-import {TypingEventType} from './typing_event_type.js';
+import {TypingEventType} from './typing_event_type.ts';
+/** @import {ImeEventType} from './ime_event_type.ts' */
 
 /**
  * Dispatched as TypingEventType.UPDATE_IME.

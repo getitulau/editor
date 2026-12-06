@@ -358,16 +358,16 @@ export class EditorSession {
     for (let i = 0; i < document.getNodeCount(); i++) {
       content.push(document.getNodeAt(i)?.toModel(false));
     }
-    // The model types are JavaScript classes whose fields TypeScript can't see.
-    const model = {
+    const model: DocumentModel = {
       title: document.getDocumentTitle(),
       settings: {
         type: pageless ? DocumentType.PAGELESS : DocumentType.PAGES,
         paperSize: paperName,
         margins: document.getDocumentSettings().getMargins(),
       },
-      content,
-    } as unknown as DocumentModel;
+      // toModel() is typed as returning the base NodeModel, which doesn't say what kind of node it is.
+      content: content as DocumentModel['content'],
+    };
 
     this.caretToRestore = this.readCaret();
     this.editor.dispose();
@@ -422,8 +422,7 @@ export class EditorSession {
     const settings = document.getDocumentSettings();
     return {
       title: document.getDocumentTitle() || 'Untitled document',
-      // The JSDoc type resolves to the DOM's DocumentType; the value is the enum's string.
-      pageless: String(settings.getDocumentType()) === DocumentType.PAGELESS,
+      pageless: settings.getDocumentType() === DocumentType.PAGELESS,
       pageWidth: settings.getPageWidthInch(),
       pageHeight: settings.getPageHeightInch(),
       paperName: settings.getPaperSizeName(),
@@ -485,8 +484,8 @@ export class EditorSession {
     const range = selection.getSelectionRange();
     const history = document.getCommandManager();
     const font = configuration.getFontStyleConfiguration();
-    const textStyle = (style: string) => configuration.getTextStyleConfiguration(style);
-    const colorOf = (style: string): string | null =>
+    const textStyle = (style: TextStyle) => configuration.getTextStyleConfiguration(style);
+    const colorOf = (style: TextStyle): string | null =>
         toHex((textStyle(style) as {color?: string} | null)?.color ?? null);
 
     // A weight of 0 and a null style mean the selection mixes several.

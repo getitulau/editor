@@ -2,27 +2,41 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/style/node/base_node_style.js.
+ * @fileoverview Specs for src/style/node/base_node_style.ts.
  */
-import {BaseNodeStyle} from '../../../src/style/node/base_node_style.js';
+import {BaseNodeStyle} from '../../../src/style/node/base_node_style.ts';
 
 describe('BaseNodeStyle', () => {
   describe('getModifiedNodeStyles', () => {
     /**
-     * A node style with a fixed default configuration.
-     * @param {!Object|number|string} defaultConfiguration
-     * @return {!BaseNodeStyle}
+     * A node style with a fixed default configuration, which applies nowhere.
      */
-    function createNodeStyle(defaultConfiguration) {
-      const nodeStyle = new BaseNodeStyle();
-      nodeStyle.getDefaultConfiguration = () => defaultConfiguration;
-      return nodeStyle;
+    class FixedDefaultNodeStyle extends BaseNodeStyle {
+      /**
+       * @param {!Object|number|string} defaultConfiguration
+       */
+      constructor(defaultConfiguration) {
+        super();
+
+        /** @private @const {!Object|number|string} */
+        this.defaultConfiguration_ = defaultConfiguration;
+      }
+
+      /** @override */
+      applicableFor() {
+        return new Set();
+      }
+
+      /** @override */
+      getDefaultConfiguration() {
+        return this.defaultConfiguration_;
+      }
     }
 
     const envNodeStyles = {
-      'border': createNodeStyle({'width': 1, 'color': 'black'}),
-      'indent': createNodeStyle(0),
-      'textAlign': createNodeStyle('left'),
+      'border': new FixedDefaultNodeStyle({'width': 1, 'color': 'black'}),
+      'indent': new FixedDefaultNodeStyle(0),
+      'textAlign': new FixedDefaultNodeStyle('left'),
     };
 
     it('should leave out the styles that equal their default', () => {

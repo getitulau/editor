@@ -4,11 +4,11 @@
 /**
  * @fileoverview Specs for src/typing/typing_handler.js.
  */
-import {DocumentModel, NodeModel} from '../../src/typedefs.js';
+import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
-import {FontDetails} from '../../src/fonts/font_details.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {FontDetails} from '../../src/fonts/font_details.ts';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TypingHandler} from '../../src/typing/typing_handler.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';

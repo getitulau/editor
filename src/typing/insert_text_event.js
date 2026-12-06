@@ -5,9 +5,9 @@
  * @fileoverview The event the typing handler dispatches with text typed into its input, for the editor to
  * insert at the selection.
  */
-import {TypingEventType} from './typing_event_type.js';
+import {TypingEventType} from './typing_event_type.ts';
 import {clearVariationSelectors} from '../i18n/uchar.ts';
-import {BrowserEvent} from '../events/browser_event.js';
+import {BrowserEvent} from '../events/browser_event.ts';
 
 /**
  * Dispatched as TypingEventType.INSERT_TEXT.

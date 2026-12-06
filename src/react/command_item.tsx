@@ -8,13 +8,14 @@
 import {Keyboard, MenuItem, Text} from 'react-aria-components';
 import type {ReactNode} from 'react';
 import {getReadableShortcut} from '../index.ts';
+import type {Identifiers} from '../index.ts';
 import {CheckIcon} from './icons.tsx';
 
 interface CommandItemProps {
   readonly id: string;
   readonly label: string;
   /** The shortcut's identifier. */
-  readonly shortcut?: string;
+  readonly shortcut?: Identifiers;
   readonly icon?: ReactNode;
 }
 

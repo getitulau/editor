@@ -5,7 +5,7 @@
  * @fileoverview Turns the selected paragraphs into lists. When every selected node is a list already, it turns the
  * selected items back into paragraphs instead. Run new ListCommand() through the command manager.
  */
-import {BaseNodeStyle} from '../style/node/base_node_style.js';
+import {BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {Document} from '../document/document.js';
 import {LeafNode} from '../content/leaf_node.js';
 import {ListItem} from '../content/list_item.js';

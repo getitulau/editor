@@ -6,16 +6,15 @@
  * list is one indent level deeper; indent and outdent move items between levels.
  * In the JSON model it is a node with `nodeType: 'list'` and child nodes.
  */
-import {APPLICABLE_AREA} from '../style/node/base_node_style.js';
+import {APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.js';
 import {Content} from './content.js';
-import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.js';
+import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {LeafNode} from './leaf_node.js';
 import {ListItem} from './list_item.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
-import {NodeStyle} from '../style/node/node_style.js';
-import {NodeStylesModel} from '../typedefs.js';
-import {NodeType} from './node_type.js';
+import {NodeStyle} from '../style/node/node_style.ts';
+import {NodeType} from './node_type.ts';
 import {Node} from './node.js';
 import {Paragraph} from './paragraph.js';
 import {Range} from '../range/range.js';
@@ -25,6 +24,7 @@ import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 import {Component} from '../ui/component.js';
 import {createElement} from '../utils/dom.ts';
+/** @import {NodeStylesModel} from '../typedefs.ts' */
 
 /**
  * A list of items and nested lists.

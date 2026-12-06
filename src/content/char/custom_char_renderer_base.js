@@ -6,7 +6,7 @@
  * and width, such as the tab. Extend it and register an instance in
  * env['char-renderers'] under the character's code.
  */
-import {CharSizeProvider} from '../../fonts/char_size_provider.js';
+/** @import {CharSizeProvider} from '../../fonts/char_size_provider.ts' */
 
 /**
  * CSS class of the markup a renderer generates.
@@ -22,7 +22,7 @@ export class CustomCharRendererBase {
   /**
    * @param {string} fontVariationDescription A font and its variation, such as
    *    'Liberation Sans:n4'. See https://github.com/typekit/fvd for the variation part.
-   * @param {string} fontSize The font size in points, such as "14".
+   * @param {number|string} fontSize The font size in points, such as 14 or '14'.
    * @param {!CharSizeProvider} fontWidthCalculator
    * @return {number} Width in pixels.
    * @abstract

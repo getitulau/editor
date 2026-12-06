@@ -7,7 +7,6 @@
  * Run new ReturnCommand() through the command manager.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.js';
 import {Command} from './command.js';
 import {Document} from '../document/document.js';
 import {List} from '../content/list.js';
@@ -15,6 +14,7 @@ import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {Range} from '../range/range.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from './remove_command.js';
+/** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
 
 export class ReturnCommand extends Command {
   constructor() {

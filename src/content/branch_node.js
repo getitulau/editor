@@ -16,26 +16,25 @@
  *  - the node's length is the sum of its children's lengths plus the number of
  *    children, less one.
  */
-import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.js';
-import {BranchNodeModel, NodeStylesModel} from '../typedefs.js';
+import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
+import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
 import {Content} from './content.js';
-import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.js';
+import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeRange} from '../range/node_range.js';
 import {Node} from './node.js';
-import {NodeEventType} from './node_event_type.js';
-import {NodeStyle} from '../style/node/node_style.js';
+import {NodeEventType} from './node_event_type.ts';
 import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
-import {TextStyle} from '../style/text/text_style.js';
 import {env} from '../env.js';
 import {getActiveDocumentSettings} from '../document/document_settings.js';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
+/** @import {NodeStyle} from '../style/node/node_style.ts' */
 
 /**
  * A node made of other nodes.

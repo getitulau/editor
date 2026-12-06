@@ -12,8 +12,8 @@ Code
   licensed under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
 - These files are derived from Closure Library, Copyright The Closure Library
   Authors, licensed under the Apache License 2.0 (LICENSES/Apache-2.0.txt):
-  src/events/browser_event.js, src/events/event_target.js,
-  src/events/key_codes.js, src/events/shortcut_handler.js, src/i18n/uchar.ts,
+  src/events/browser_event.ts, src/events/event_target.ts,
+  src/events/key_codes.ts, src/events/shortcut_handler.ts, src/i18n/uchar.ts,
   src/ui/component.js, src/utils/array.ts, src/utils/disposable.ts,
   src/utils/dom.ts, src/utils/math.ts, src/utils/object.ts, src/utils/string.ts
   and src/utils/style.ts.

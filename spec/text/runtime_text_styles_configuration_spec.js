@@ -4,20 +4,20 @@
 /**
  * @fileoverview Unit tests for src/text/runtime_text_styles_configuration.js.
  */
-import {TextStyle} from '../../src/style/text/text_style.js';
+import {TextStyle} from '../../src/style/text/text_style.ts';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
 import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {Content} from '../../src/content/content.js';
-import {DocumentModel} from '../../src/typedefs.js';
+import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
-import {FontDetails} from '../../src/fonts/font_details.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {FontDetails} from '../../src/fonts/font_details.ts';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {Range} from '../../src/range/range.js';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {RangeOffset} from '../../src/range/range_offset.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 
 

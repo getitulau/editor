@@ -8,10 +8,10 @@
  */
 import {Command} from './command.js';
 import {Document} from '../document/document.js';
-import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.js';
 import {Range} from '../range/range.js';
-import {SelectionScroll} from '../selection/selection_scroll.js';
+import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {assert} from '../utils/asserts.ts';
+/** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
 
 /**
  * @abstract

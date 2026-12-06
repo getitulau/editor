@@ -7,8 +7,8 @@
  */
 import {Range} from '../range/range.js';
 import {Selection} from './selection.js';
-import {SelectionEventType} from './selection_event_type.js';
-import {Event} from '../events/event.js';
+import {SelectionEventType} from './selection_event_type.ts';
+import {Event} from '../events/event.ts';
 
 /**
  * Where a selection change came from. KEYBOARD covers every range set through

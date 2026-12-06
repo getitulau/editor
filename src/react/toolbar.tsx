@@ -118,7 +118,7 @@ export function Toolbar() {
 interface ToolProps {
   readonly label: string;
   /** The shortcut's identifier, shown in the tooltip. */
-  readonly shortcut?: string;
+  readonly shortcut?: Identifiers;
   readonly isDisabled: boolean;
   /** Classes added to the button's own. */
   readonly className?: string;
@@ -256,7 +256,7 @@ function useFocusAfterMenu(): [{onPressStart: (event: PressEvent) => void}, (isO
   return [buttonProps, onOpenChange];
 }
 
-function ToolTip({label, shortcut}: {readonly label: string, readonly shortcut?: string}) {
+function ToolTip({label, shortcut}: {readonly label: string, readonly shortcut?: Identifiers}) {
   const className = useLayerClass('iu:rounded-md iu:bg-tooltip iu:px-2.5 iu:py-1.5 iu:text-[13px] iu:text-on-tooltip');
   return (
     <Tooltip className={className} offset={8}>

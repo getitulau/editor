@@ -21,7 +21,7 @@ interface MenuBarProps {
 
 type Toggle = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'subscript' | 'superscript';
 
-const TOGGLES: readonly {id: Toggle, label: string, shortcut: string}[] = [
+const TOGGLES: readonly {id: Toggle, label: string, shortcut: Identifiers}[] = [
   {id: 'bold', label: 'Bold', shortcut: Identifiers.BOLD},
   {id: 'italic', label: 'Italic', shortcut: Identifiers.ITALIC},
   {id: 'underline', label: 'Underline', shortcut: Identifiers.UNDERLINE},

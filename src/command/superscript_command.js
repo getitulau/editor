@@ -7,7 +7,7 @@
  * new SuperscriptCommand(clean) through the command manager.
  */
 import {Document} from '../document/document.js';
-import {TextStyle} from '../style/text/text_style.js';
+import {TextStyle} from '../style/text/text_style.ts';
 import {Command} from './command.js';
 import {TextStyleCommand} from './text_style_command.js';
 

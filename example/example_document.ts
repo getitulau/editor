@@ -26,7 +26,10 @@ export interface ModelOptions {
 export function documentModel({title, content}: ExampleDocument,
     {copies, pageless, paperSize}: ModelOptions): DocumentModel {
   const nodes = Array.from({length: copies}, () => structuredClone(content)).flat();
-  // The model types are JavaScript classes whose fields TypeScript can't see.
-  return {title, settings: {type: pageless ? 'pageless' : 'pages', paperSize}, content: nodes} as unknown as
-      DocumentModel;
+  // The example's nodes are plain objects in the JSON format, typed only as objects.
+  return {
+    title,
+    settings: {type: pageless ? 'pageless' : 'pages', paperSize},
+    content: nodes as DocumentModel['content'],
+  };
 }

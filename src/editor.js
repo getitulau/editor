@@ -8,30 +8,31 @@
  * EditorEventType.READY before editing.
  */
 import {BackspaceCommand} from './command/backspace_command.js';
-import {BrowserEvent} from './events/browser_event.js';
 import {Component, ComponentError} from './ui/component.js';
-import {DocumentModel} from './typedefs.js';
 import {Document} from './document/document.js';
-import {EditorRenderer} from './editor_renderer.js';
+import {EditorRenderer} from './editor_renderer.ts';
 import {FontsManager} from './fonts/fonts_manager.js';
 import {ImeEvent} from './typing/ime_event.js';
-import {ImeEventType} from './typing/ime_event_type.js';
+import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.js';
 import {InsertTextEvent} from './typing/insert_text_event.js';
-import {KeyCodes} from './events/key_codes.js';
-import {KeyEvent, KeyEventType, KeyHandler} from './events/key_handler.js';
+import {KeyCodes} from './events/key_codes.ts';
+import {KeyEventType, KeyHandler} from './events/key_handler.ts';
 import {Range} from './range/range.js';
 import {RemoveCommand} from './command/remove_command.js';
 import {ReturnCommand} from './command/return_command.js';
-import {SHORTCUTS_CONFIGURATION_MAP} from './shortcuts.js';
-import {ShortcutHandler} from './events/shortcut_handler.js';
+import {SHORTCUTS_CONFIGURATION_MAP} from './shortcuts.ts';
+import {ShortcutHandler} from './events/shortcut_handler.ts';
 import {TabCommand} from './command/tab_command.js';
-import {TypingEventType} from './typing/typing_event_type.js';
+import {TypingEventType} from './typing/typing_event_type.ts';
 import {TypingHandler} from './typing/typing_handler.js';
 import {createDom} from './utils/dom.ts';
 import {dispose} from './utils/disposable.ts';
 import {measurePerformance} from './base.js';
 import {setUnselectable} from './utils/style.ts';
+/** @import {BrowserEvent} from './events/browser_event.ts' */
+/** @import {DocumentModel} from './typedefs.ts' */
+/** @import {KeyEvent} from './events/key_handler.ts' */
 
 /** Keys pressed with others, such as Shift for Shift+Tab: they don't end what Escape started. */
 const MODIFIER_KEYS = [KeyCodes.SHIFT, KeyCodes.CTRL, KeyCodes.ALT, KeyCodes.META, KeyCodes.MAC_FF_META];

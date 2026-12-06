@@ -1,8 +1,8 @@
 # Document format
 
 A document is plain JSON. The editor loads it with `new Document(keyHandler, model)`, and every node returns its
-part with `toModel()`. There is no single method yet that returns a whole document. The types are defined in JSDoc
-in [`src/typedefs.js`](../src/typedefs.js).
+part with `toModel()`. There is no single method yet that returns a whole document. The types are defined
+in [`src/typedefs.ts`](../src/typedefs.ts).
 
 ```json
 {
@@ -29,7 +29,7 @@ in [`src/typedefs.js`](../src/typedefs.js).
 |---|---|---|
 | `title` | string | The document's title. |
 | `settings` | object | How the document is laid out; see below. |
-| `content` | array of nodes | The document's top-level nodes, in reading order. |
+| `content` | array of nodes | The document's top-level nodes, in reading order: paragraphs and lists. |
 
 ### Settings
 
@@ -58,7 +58,12 @@ A paragraph's or a list item's `content` is its text and the styles that apply t
 | `text` | string | The text. Variation selectors (U+FE00 to U+FE0F) are removed when the document loads, and the offsets of its styles move to match. |
 | `styles` | object | Text styles, by name; see below. Each one is a list of styled ranges. |
 | `nodeStyles` | object, optional | Styles of the whole node: `textAlign` (`"left"`, `"right"`, `"center"` or `"justify"`), `indent` (in pixels: each indent adds 50) and `width` (in pixels). |
-| `defaultStyles` | object, optional | The text styles that new text takes while the node is empty, by name, each with one configuration and no offsets. |
+| `defaultStyles` | object, for empty text | The text styles that new text takes while the node is empty, by name, each with one configuration and no offsets. |
+
+The editor measures every line with its font. Text that isn't empty needs `font` ranges in `styles` that cover all
+of it. Empty text needs a `font` in `defaultStyles` instead, such as
+`"defaultStyles": {"font": {"variation": "Liberation Sans:n4", "size": 12}}`; text that isn't empty ignores
+`defaultStyles`.
 
 ### Offsets
 

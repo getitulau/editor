@@ -10,9 +10,9 @@ import {Content} from '../../src/content/content.js';
 import {Document} from '../../src/document/document.js';
 import {DocumentColumn} from '../../src/document/document_column.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.js';
 import {dispose} from '../../src/utils/disposable.ts';
 

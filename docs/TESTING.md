@@ -34,6 +34,8 @@ and set `CI=1`.
   `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
 - `spec/helpers.js` and `spec/test_events.js` hold shared helpers.
 - `spec/fixtures/` holds wrappers that render a single node without a document.
+- `spec/types/` holds compile-time checks of the public types, which `npm run typecheck` compiles and nothing runs.
+  The line after each `@ts-expect-error` comment must not compile.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 
 The specs are JavaScript and use the Vitest globals: `describe`, `it`, `expect`, `vi`.

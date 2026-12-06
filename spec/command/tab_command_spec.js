@@ -4,9 +4,9 @@
 /**
  * @fileoverview Unit tests for src/command/tab_command.js.
  */
-import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.js';
+import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
-import {EditorRenderer} from '../../src/editor_renderer.js';
+import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {IndentCommand} from '../../src/command/indent_command.js';
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {OutdentCommand} from '../../src/command/outdent_command.js';
@@ -15,7 +15,7 @@ import {TabCommand} from '../../src/command/tab_command.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
-import {KeyHandler} from '../../src/events/key_handler.js';
+import {KeyHandler} from '../../src/events/key_handler.ts';
 
 describe('TabCommand', () => {
   /** @const {!Element} */

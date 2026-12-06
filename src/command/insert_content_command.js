@@ -7,7 +7,6 @@
  * new InsertContentCommand(models) through the command manager.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.js';
 import {Command} from './command.js';
 import {Content} from '../content/content.js';
 import {Document} from '../document/document.js';
@@ -16,6 +15,7 @@ import {Node} from '../content/node.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {RemoveCommand} from './remove_command.js';
+/** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
 
 export class InsertContentCommand extends Command {
   /**

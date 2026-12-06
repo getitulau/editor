@@ -5,13 +5,13 @@
  * @fileoverview Specs for src/content/content.js: the text of a line, its text
  * and node styles, words, character sizes and HTML.
  */
-import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.js';
-import {BaseNodeStyle} from '../../src/style/node/base_node_style.js';
+import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.ts';
+import {BaseNodeStyle} from '../../src/style/node/base_node_style.ts';
 import {Content} from '../../src/content/content.js';
 import {FontsManager} from '../../src/fonts/fonts_manager.js';
-import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.js';
-import {NodeStyle} from '../../src/style/node/node_style.js';
-import {TextStyle} from '../../src/style/text/text_style.js';
+import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
+import {NodeStyle} from '../../src/style/node/node_style.ts';
+import {TextStyle} from '../../src/style/text/text_style.ts';
 import {env} from '../../src/env.js';
 import {clone, equals} from '../../src/utils/object.ts';
 import {convertStringToDom, expectFontSize} from '../helpers.js';

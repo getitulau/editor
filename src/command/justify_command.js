@@ -7,11 +7,11 @@
  */
 import {Command} from './command.js';
 import {Document} from '../document/document.js';
-import {NodeStyle} from '../style/node/node_style.js';
+import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.js';
-import {SelectionScroll} from '../selection/selection_scroll.js';
+import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {TextAlign} from '../typedefs.js';
+import {TextAlign} from '../typedefs.ts';
 import {setFocusToEditor} from '../base.js';
 import {assert} from '../utils/asserts.ts';
 
