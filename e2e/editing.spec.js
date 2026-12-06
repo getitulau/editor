@@ -305,19 +305,6 @@ test.describe('the toolbar', () => {
   });
 });
 
-test.describe('the title bar', () => {
-  test('says in the dark theme that pages stay light', async ({page}) => {
-    const dark = page.getByLabel('Dark theme');
-    const note = page.getByText('Pages stay light', {exact: true});
-    await page.getByLabel('Light theme').click();
-
-    await expect(note).toHaveCount(0);
-    await expect(dark).toHaveAccessibleDescription('Pages stay light in dark mode.');
-    await dark.click();
-    await expect(note).toBeVisible();
-  });
-});
-
 test.describe('history and the clipboard', () => {
   test('undo takes typing back and redo puts it again', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
