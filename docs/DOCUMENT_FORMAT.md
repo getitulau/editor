@@ -49,6 +49,9 @@ Every node has a `nodeType`.
 | `"list"` | `childNodes` | A bulleted list. Its children are list items and nested lists. |
 | `"list-item"` | `content` | One item of a list. |
 
+A list can also have `nodeStyles`, such as its `indent` in pixels. Without an `indent`, a top-level list is at 0 and a
+nested list is one indent step in, at 50, so a nested list at 0 needs `"indent": 0`.
+
 ## Content
 
 A paragraph's or a list item's `content` is its text and the styles that apply to parts of it.

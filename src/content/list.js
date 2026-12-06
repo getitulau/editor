@@ -24,7 +24,7 @@ import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 import {Component} from '../ui/component.js';
 import {createElement} from '../utils/dom.ts';
-/** @import {NodeStylesModel} from '../typedefs.ts' */
+/** @import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts' */
 
 /**
  * A list of items and nested lists.
@@ -474,6 +474,22 @@ export class List extends BranchNode {
     }
 
     return super.initializeNodeStyles_(model);
+  }
+
+  /**
+   * @param {boolean=} selectedContentOnly Whether to include only the selected children.
+   * @return {!BranchNodeModel}
+   * @override
+   */
+  toModel(selectedContentOnly) {
+    const model = super.toModel(selectedContentOnly);
+    // The model leaves out an indent of 0, the indent style's default, but a nested list without one loads
+    // one indent step in.
+    if (this.getParent() instanceof List && this.getBranchNodeStyles().indent === 0) {
+      model.nodeStyles.indent = 0;
+    }
+
+    return model;
   }
 
   /**

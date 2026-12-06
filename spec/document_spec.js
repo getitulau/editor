@@ -183,4 +183,37 @@ describe('Document', () => {
       expect(doc.isInDocument()).toBeTruthy();
     });
   });
+
+  describe('Models', () => {
+    it('should save a nested list\'s indent of 0, so the list loads with it again', () => {
+      const item = (text) => ({
+        'nodeType': 'list-item',
+        'content': {
+          'text': text,
+          'styles': {
+            'font': [{'variation': 'Liberation Sans:n4', 'size': 12, 'offsets': [{'start': 0, 'end': text.length}]}],
+          },
+        },
+      });
+      // Loads a copy: the document fills the defaults into the model it's given.
+      const load = (listModel) => {
+        dispose(doc);
+        keyHandler = new KeyHandler(document);
+        doc = new Document(keyHandler, Object.assign(new DocumentModel(), {'content': [unsafeClone(listModel)]}));
+        doc.render(fakeEditorContainer);
+        return doc.getNodeAt(0);
+      };
+
+      const saved = load({
+        'nodeType': 'list',
+        'childNodes': [
+          item('Lorem'),
+          {'nodeType': 'list', 'nodeStyles': {'indent': 0}, 'childNodes': [item('ipsum')]},
+        ],
+      }).toModel();
+
+      expect(saved.childNodes[1].nodeStyles).toEqual({'indent': 0});
+      expect(load(saved).getChildNodeAt(1).getBranchNodeStyles().indent).toBe(0);
+    });
+  });
 });
