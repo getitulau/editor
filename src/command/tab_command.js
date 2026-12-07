@@ -8,7 +8,7 @@
  * Run new TabCommand(shift) through the command manager.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {IndentCommand} from './indent_command.js';
 import {InsertTextCommand} from './insert_text_command.js';

@@ -24,7 +24,6 @@ import {
   ContentTextStyleConfiguration,
   TextAlign,
 } from '../typedefs.ts';
-import {CustomCharRendererBase} from './char/custom_char_renderer_base.js';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
 import {TextStyle} from '../style/text/text_style.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
@@ -37,6 +36,7 @@ import {htmlEscape, isEmptyOrWhitespace} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.ts';
 /** @import {ContentStylesModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
+/** @import {CustomCharRendererBase} from './char/custom_char_renderer_base.ts' */
 
 /**
  * Code point of the zero-width space that stands in for empty text, so it still has a line height.

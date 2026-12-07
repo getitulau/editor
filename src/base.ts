@@ -12,29 +12,27 @@ import {getElementByClass} from './utils/dom.ts';
 
 /**
  * MIME type of the editor's document format.
- * @const {string}
  */
 export const DOCUMENT_MIME_TYPE = 'application/vnd.itulau-document';
 
 /**
  * Fallback font for glyphs the primary font doesn't define: it draws them as
  * visible boxes. More info: https://blogs.adobe.com/CCJKType/2016/05/tofu-or-not-tofu.html
- * @const {string}
  */
 export const NOT_DEF_FONT = '\'Adobe NotDef\'';
 
 /**
  * Direction of a move through the text.
- * @enum {string}
  */
 export const DIRECTIONS = {
   FORWARD: 'forward',
   BACKWARD: 'backward'
-};
+} as const;
+
+export type DIRECTIONS = typeof DIRECTIONS[keyof typeof DIRECTIONS];
 
 /**
  * Unit of a move through the text.
- * @enum {string}
  */
 export const GRANULARITY = {
   CHAR: 'char',
@@ -43,27 +41,26 @@ export const GRANULARITY = {
   NODE: 'node',
   NODE_EXPAND: 'node_expand',
   WORD: 'word'
-};
+} as const;
+
+export type GRANULARITY = typeof GRANULARITY[keyof typeof GRANULARITY];
 
 /**
- * @param {?} val Value to test.
- * @return {boolean} Whether the value is a DOM Text node.
+ * @param val Value to test.
+ * @return Whether the value is a DOM Text node.
  */
-export const isTextNode = (val) => val.nodeType && val.nodeType === Node.TEXT_NODE;
+export const isTextNode = (val: {nodeType?: number}): boolean => val.nodeType === Node.TEXT_NODE;
 
 /**
  * Compares two objects shallowly: same keys, and values equal with ===. Keys
  * in keysToSkip are left out of the comparison.
- * @param {!Object<K,V>} a
- * @param {!Object<K,V>} b
- * @param {!Array<string>=} keysToSkip
- * @return {boolean}
- * @template K,V
  */
-export const isObjectEquals = (a, b, keysToSkip = []) => {
+export const isObjectEquals = (a: object, b: object, keysToSkip: string[] = []): boolean => {
+  const valuesA = a as Record<string, unknown>;
+  const valuesB = b as Record<string, unknown>;
   for (const k in a) {
     if (keysToSkip.indexOf(k) === -1) {
-      if (!(k in b) || a[k] !== b[k]) {
+      if (!(k in b) || valuesA[k] !== valuesB[k]) {
         return false;
       }
     }
@@ -81,10 +78,10 @@ export const isObjectEquals = (a, b, keysToSkip = []) => {
 
 /**
  * Runs a function. In debug builds it also logs how long the function took.
- * @param {string} message Name of the performance measure, and text logged before the duration.
- * @param {!Function} fn Function to run.
+ * @param message Name of the performance measure, and text logged before the duration.
+ * @param fn Function to run.
  */
-export const measurePerformance = (message, fn) => {
+export const measurePerformance = (message: string, fn: () => void): void => {
   if (DEBUG) {
     // Marks of their own: the page may have others, which are left alone.
     const start = `${message} start`;
@@ -106,20 +103,19 @@ export const measurePerformance = (message, fn) => {
 /**
  * Focuses an element without scrolling to it. An element with a class that
  * contains '-focused' counts as focused already and is left alone.
- * @param {!HTMLElement|!Element} element
  */
-export const focusComponentElementWithoutScrolling = (element) => {
+export const focusComponentElementWithoutScrolling = (element: Element): void => {
   const isNotFocused = element.classList.toString().indexOf('-focused') === -1;
 
   if (isNotFocused) {
-    /** @type {!HTMLElement} */ (element).focus({preventScroll: true});
+    (element as HTMLElement).focus({preventScroll: true});
   }
 };
 
 /**
  * Focuses the first editor element in the page, unless it is focused already.
  */
-export const setFocusToEditor = () => {
+export const setFocusToEditor = (): void => {
   const editorElement = getElementByClass(EditorRenderer.CSS_CLASS);
 
   if (editorElement && document.activeElement !== editorElement) {

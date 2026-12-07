@@ -10,7 +10,7 @@ import {RangeOffset} from './range/range_offset.js';
 import {RuntimeTextStylesConfiguration} from './text/runtime_text_styles_configuration.js';
 import {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_styles_configuration_event_type.ts';
 import {getBounds, setUnselectable} from './utils/style.ts';
-import {Component} from './ui/component.js';
+import {Component} from './ui/component.ts';
 import {listen} from './events/events.ts';
 
 /**

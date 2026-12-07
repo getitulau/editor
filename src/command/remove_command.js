@@ -6,7 +6,7 @@
  * break before the caret (Backspace) or after it (Delete). Backspace at the start of a list item turns the item into
  * a paragraph. Run new RemoveCommand(isBackspace) through the command manager.
  */
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {List} from '../content/list.js';
 import {Node} from '../content/node.js';

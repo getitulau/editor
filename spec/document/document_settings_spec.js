@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/document/document_settings.js.
+ * @fileoverview Unit tests for src/document/document_settings.ts.
  */
-import {DocumentSettings} from '../../src/document/document_settings.js';
+import {DocumentSettings} from '../../src/document/document_settings.ts';
 
 describe('DocumentSettings', () => {
   it('defaults to a pageless Letter page with 1 inch margins', () => {

@@ -14,7 +14,7 @@ import {Range} from '../../src/range/range.js';
 import {setStyle} from '../../src/utils/style.ts';
 import {unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
-import {Component} from '../../src/ui/component.js';
+import {Component} from '../../src/ui/component.ts';
 
 
 describe('List', () => {

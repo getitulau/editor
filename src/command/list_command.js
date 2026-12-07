@@ -14,7 +14,7 @@ import {Paragraph} from '../content/paragraph.js';
 import {Range} from '../range/range.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {env} from '../env.js';
-import {setFocusToEditor} from '../base.js';
+import {setFocusToEditor} from '../base.ts';
 
 export class ListCommand extends SimpleCommandBase {
   constructor() {

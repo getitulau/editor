@@ -7,7 +7,7 @@
  */
 import {BackgroundColorTextStyle} from '../src/style/text/background_color_text_style.ts';
 import {FontTextStyle} from '../src/style/text/font_text_style.js';
-import {TabRenderer} from '../src/content/char/tab_renderer.js';
+import {TabRenderer} from '../src/content/char/tab_renderer.ts';
 import {env} from '../src/env.js';
 
 

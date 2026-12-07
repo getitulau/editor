@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/fonts/fonts_manager.js.
+ * @fileoverview Unit tests for src/fonts/fonts_manager.ts.
  */
-import {Font} from '../../src/fonts/font.js';
-import {buildGoogleFontsCssUrl, parseFontFaces} from '../../src/fonts/fonts_manager.js';
+import {Font} from '../../src/fonts/font.ts';
+import {buildGoogleFontsCssUrl, parseFontFaces} from '../../src/fonts/fonts_manager.ts';
 
 describe('FontsManager', () => {
   describe('buildGoogleFontsCssUrl', () => {

@@ -7,8 +7,8 @@
  * size is in points. Creating it sets up the FontsManager with the fonts to load.
  */
 import {BaseTextStyle} from './base_text_style.ts';
-import {FontsManager} from '../../fonts/fonts_manager.js';
-import {NOT_DEF_FONT} from '../../base.js';
+import {FontsManager} from '../../fonts/fonts_manager.ts';
+import {NOT_DEF_FONT} from '../../base.ts';
 import {clone, isEmpty} from '../../utils/object.ts';
 /** @import {FontDetails} from '../../fonts/font_details.ts' */
 /** @import {FontStyleModel} from '../../typedefs.ts' */

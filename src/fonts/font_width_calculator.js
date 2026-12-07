@@ -6,9 +6,9 @@
  * body, and the size is cached. Get the shared instance with FontWidthCalculator.getInstance().
  */
 /** @import {CharSizeProvider} from './char_size_provider.ts' */
-import {CustomCharRendererBase} from '../content/char/custom_char_renderer_base.js';
-import {Font} from './font.js';
-import {FontsManager} from './fonts_manager.js';
+/** @import {CustomCharRendererBase} from '../content/char/custom_char_renderer_base.ts' */
+/** @import {Font} from './font.ts' */
+import {FontsManager} from './fonts_manager.ts';
 import {env} from '../env.js';
 import {createElement} from '../utils/dom.ts';
 import {Size} from '../utils/math.ts';

@@ -39,7 +39,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | `src/text/` | The styles that new text takes at the caret. |
 | `src/selection/`, `src/range/`, `src/caret.js` | The selection, its ranges and offsets, the caret, the selection overlay and how the view scrolls to the selection. |
 | `src/command/` | Commands, and `CommandManager`, which runs them and keeps undo and redo. |
-| `src/typing/`, `src/internal_clipboard.js` | The hidden input: typing, input methods, copy, cut and paste. |
+| `src/typing/`, `src/internal_clipboard.ts` | The hidden input: typing, input methods, copy, cut and paste. |
 | `src/fonts/` | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them. |
 | `src/events/`, `src/ui/` | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`). |
 | `src/i18n/` | Unicode helpers: code points and surrogate pairs. |
@@ -159,6 +159,6 @@ comes into the DOM are what keep typing fast in long documents.
 
 ## Third-party code
 
-Parts of `src/events/`, `src/ui/`, `src/utils/`, `src/i18n/uchar.ts` and `src/fonts/font.js` are derived from
+Parts of `src/events/`, `src/ui/`, `src/utils/`, `src/i18n/uchar.ts` and `src/fonts/font.ts` are derived from
 Closure Library and Web Font Loader, under the Apache License 2.0. Each such file says so in its header, and
 [NOTICE](../NOTICE) lists them.

@@ -7,19 +7,16 @@
  */
 
 export class LineRange {
-  /**
-   * @param {number} startOffset Offset in the line where the part starts.
-   * @param {number} endOffset Offset in the line where the part ends.
-   */
-  constructor(startOffset, endOffset) {
-    /**
-     * @type {number}
-     */
-    this.startOffset = startOffset;
+  startOffset: number;
 
-    /**
-     * @type {number}
-     */
+  endOffset: number;
+
+  /**
+   * @param startOffset Offset in the line where the part starts.
+   * @param endOffset Offset in the line where the part ends.
+   */
+  constructor(startOffset: number, endOffset: number) {
+    this.startOffset = startOffset;
     this.endOffset = endOffset;
   }
 }

@@ -7,9 +7,8 @@
  * LeafNode implements them for text (Paragraph, ListItem) and BranchNode for
  * nodes made of other nodes (List).
  */
-import {Component} from '../ui/component.js';
+import {Component} from '../ui/component.ts';
 import {Content} from './content.js';
-import {DIRECTIONS, GRANULARITY} from '../base.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeRange} from '../range/node_range.js';
 import {NodeEventType} from './node_event_type.ts';
@@ -21,6 +20,7 @@ import {createElement} from '../utils/dom.ts';
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
 /** @import {NodeType} from './node_type.ts' */
 /** @import {TextStyle} from '../style/text/text_style.ts' */
+/** @import {DIRECTIONS, GRANULARITY} from '../base.ts' */
 
 /**
  * A document node.

@@ -8,7 +8,7 @@
 import {Document} from '../document/document.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.js';
-import {setFocusToEditor} from '../base.js';
+import {setFocusToEditor} from '../base.ts';
 /** @import {FontDetails} from '../fonts/font_details.ts' */
 
 export class FontStylesCommand extends SimpleCommandBase {

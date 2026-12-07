@@ -583,12 +583,13 @@ export class EditorSession {
 function textOf(node: ContentNode): string {
   if (node instanceof List) {
     const items: string[] = [];
-    node.forEachChild((child: ContentNode) => {
-      const text = textOf(child);
+    for (let i = 0; i < node.getChildCount(); i++) {
+      const child = node.getChildNodeAt(i);
+      const text = child ? textOf(child) : '';
       if (text) {
         items.push(text);
       }
-    });
+    }
     return items.join(' · ');
   }
   return node.getContent().getText().replace(/[\s​]+/g, ' ').trim();

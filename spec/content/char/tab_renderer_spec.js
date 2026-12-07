@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/char/tab_renderer.js.
+ * @fileoverview Specs for src/content/char/tab_renderer.ts.
  */
 import {Content} from '../../../src/content/content.js';
-import {TabRenderer} from '../../../src/content/char/tab_renderer.js';
+import {TabRenderer} from '../../../src/content/char/tab_renderer.ts';
 import {convertStringToDom, expectFontSize} from '../../helpers.js';
 
 

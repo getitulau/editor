@@ -7,23 +7,24 @@
  */
 
 export class SimpleRange {
+  startNodeIndex: number;
+
+  endNodeIndex: number;
+
+  startNodeOffset: number;
+
+  endNodeOffset: number;
+
   /**
-   * @param {number} startNodeIndex Index of the top-level node where the range starts.
-   * @param {number} endNodeIndex Index of the top-level node where the range ends.
-   * @param {number} startNodeOffset Offset in the start node.
-   * @param {number} endNodeOffset Offset in the end node.
+   * @param startNodeIndex Index of the top-level node where the range starts.
+   * @param endNodeIndex Index of the top-level node where the range ends.
+   * @param startNodeOffset Offset in the start node.
+   * @param endNodeOffset Offset in the end node.
    */
-  constructor(startNodeIndex, endNodeIndex, startNodeOffset, endNodeOffset) {
-    /** @type {number} */
+  constructor(startNodeIndex: number, endNodeIndex: number, startNodeOffset: number, endNodeOffset: number) {
     this.startNodeIndex = startNodeIndex;
-
-    /** @type {number} */
     this.endNodeIndex = endNodeIndex;
-
-    /** @type {number} */
     this.startNodeOffset = startNodeOffset;
-
-    /** @type {number} */
     this.endNodeOffset = endNodeOffset;
   }
 }

@@ -6,10 +6,10 @@
  * text, styled as composition, and the document range it replaces.
  */
 import {Content} from '../content/content.js';
-import {InsertTextEvent} from './insert_text_event.js';
-import {SimpleRange} from '../range/simple_range.js';
+import {InsertTextEvent} from './insert_text_event.ts';
 import {TypingEventType} from './typing_event_type.ts';
 /** @import {ImeEventType} from './ime_event_type.ts' */
+/** @import {SimpleRange} from '../range/simple_range.ts' */
 
 /**
  * Dispatched as TypingEventType.UPDATE_IME.

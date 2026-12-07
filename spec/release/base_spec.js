@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/base.js with DEBUG off, as in production builds.
+ * @fileoverview Unit tests for src/base.ts with DEBUG off, as in production builds.
  */
-import {measurePerformance} from '../../src/base.js';
+import {measurePerformance} from '../../src/base.ts';
 
 vi.mock('../../src/debug.ts', () => ({DEBUG: false}));
 

@@ -21,7 +21,7 @@ import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
 import {Content} from './content.js';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
-import {DIRECTIONS, GRANULARITY} from '../base.js';
+import {DIRECTIONS} from '../base.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeRange} from '../range/node_range.js';
 import {Node} from './node.js';
@@ -30,11 +30,12 @@ import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {env} from '../env.js';
-import {getActiveDocumentSettings} from '../document/document_settings.js';
+import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
+/** @import {GRANULARITY} from '../base.ts' */
 
 /**
  * A node made of other nodes.

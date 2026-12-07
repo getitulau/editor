@@ -3,9 +3,9 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Unit tests for src/fonts/font.js.
+ * @fileoverview Unit tests for src/fonts/font.ts.
  */
-import {Font} from '../../src/fonts/font.js';
+import {Font} from '../../src/fonts/font.ts';
 
 
 describe('Font', () => {

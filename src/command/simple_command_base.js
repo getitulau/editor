@@ -6,7 +6,7 @@
  * of the nodes it changes and the selection offsets in the protected fields, then changes them. Undo puts the saved
  * nodes back and restores the selection; redo selects the same range and runs execute() again.
  */
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {Range} from '../range/range.js';
 import {SelectionScroll} from '../selection/selection_scroll.ts';

@@ -8,14 +8,13 @@
  * EditorEventType.READY before editing.
  */
 import {BackspaceCommand} from './command/backspace_command.js';
-import {Component, ComponentError} from './ui/component.js';
+import {Component, ComponentError} from './ui/component.ts';
 import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
-import {FontsManager} from './fonts/fonts_manager.js';
+import {FontsManager} from './fonts/fonts_manager.ts';
 import {ImeEvent} from './typing/ime_event.js';
 import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.js';
-import {InsertTextEvent} from './typing/insert_text_event.js';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
 import {Range} from './range/range.js';
@@ -28,11 +27,12 @@ import {TypingEventType} from './typing/typing_event_type.ts';
 import {TypingHandler} from './typing/typing_handler.js';
 import {createDom} from './utils/dom.ts';
 import {dispose} from './utils/disposable.ts';
-import {measurePerformance} from './base.js';
+import {measurePerformance} from './base.ts';
 import {setUnselectable} from './utils/style.ts';
 /** @import {BrowserEvent} from './events/browser_event.ts' */
 /** @import {DocumentModel} from './typedefs.ts' */
 /** @import {KeyEvent} from './events/key_handler.ts' */
+/** @import {InsertTextEvent} from './typing/insert_text_event.ts' */
 
 /** Keys pressed with others, such as Shift for Shift+Tab: they don't end what Escape started. */
 const MODIFIER_KEYS = [KeyCodes.SHIFT, KeyCodes.CTRL, KeyCodes.ALT, KeyCodes.META, KeyCodes.MAC_FF_META];

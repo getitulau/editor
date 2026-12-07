@@ -5,7 +5,7 @@
  * @fileoverview The Backspace key. With the caret at the start of an indented paragraph it removes the indent;
  * otherwise it runs RemoveCommand to remove what is before the caret or the selected range.
  */
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {LeafNode} from '../content/leaf_node.js';
 import {NodeStyle} from '../style/node/node_style.ts';

@@ -6,15 +6,15 @@
  * LeafNodeWrapper from spec/fixtures.
  */
 import {Content} from '../../src/content/content.js';
-import {DIRECTIONS, GRANULARITY} from '../../src/base.js';
+import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
-import {LineRange} from '../../src/range/line_range.js';
+import {LineRange} from '../../src/range/line_range.ts';
 import {Line} from '../../src/content/line.js';
 import {NodeRange} from '../../src/range/node_range.js';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {Node} from '../../src/content/node.js';
 import {RangeOffset} from '../../src/range/range_offset.js';
-import {SelectionOverlay} from '../../src/selection/selection_overlay.js';
+import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {TextAlign} from '../../src/typedefs.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';

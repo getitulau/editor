@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for the helpers in src/base.js: isTextNode,
+ * @fileoverview Specs for the helpers in src/base.ts: isTextNode,
  * isObjectEquals and measurePerformance.
  */
 import {createElement} from '../src/utils/dom.ts';
-import {isTextNode, isObjectEquals, measurePerformance} from '../src/base.js';
+import {isTextNode, isObjectEquals, measurePerformance} from '../src/base.ts';
 
 
 describe('Test common helpers and utilities', () => {

@@ -8,12 +8,12 @@
  * draws its part of the selection.
  */
 import {Content} from './content.js';
-import {LineRange} from '../range/line_range.js';
-import {SelectionOverlay} from '../selection/selection_overlay.js';
+import {LineRange} from '../range/line_range.ts';
+import {SelectionOverlay} from '../selection/selection_overlay.ts';
 import {TextAlign} from '../typedefs.ts';
 import {dispose} from '../utils/disposable.ts';
 import {createElement, getElementByClass, htmlToNode} from '../utils/dom.ts';
-import {Component} from '../ui/component.js';
+import {Component} from '../ui/component.ts';
 
 /**
  * A line of text.

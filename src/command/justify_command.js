@@ -5,14 +5,14 @@
  * @fileoverview Sets the text alignment of the selected paragraphs and list items. Run
  * new JustifyCommand(TextAlign.CENTER) through the command manager.
  */
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.js';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {TextAlign} from '../typedefs.ts';
-import {setFocusToEditor} from '../base.js';
+import {setFocusToEditor} from '../base.ts';
 import {assert} from '../utils/asserts.ts';
 
 /**

@@ -6,7 +6,7 @@
  */
 import {BaseTextStyle} from '../../../src/style/text/base_text_style.ts';
 import {FontTextStyle} from '../../../src/style/text/font_text_style.js';
-import {NOT_DEF_FONT} from '../../../src/base.js';
+import {NOT_DEF_FONT} from '../../../src/base.ts';
 import {env} from '../../../src/env.js';
 
 

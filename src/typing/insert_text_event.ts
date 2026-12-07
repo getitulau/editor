@@ -11,26 +11,21 @@ import {BrowserEvent} from '../events/browser_event.ts';
 
 /**
  * Dispatched as TypingEventType.INSERT_TEXT.
- * @extends {BrowserEvent}
  */
 export class InsertTextEvent extends BrowserEvent {
+  declare readonly type: TypingEventType;
+
+  /** The typed text, without variation selectors. */
+  readonly text: string;
+
   /**
-   * @param {string} text The typed text.
-   * @param {?Event=} opt_e The browser event.
+   * @param text The typed text.
+   * @param browserEvent The browser event.
    */
-  constructor(text, opt_e) {
-    super(opt_e);
+  constructor(text: string, browserEvent: globalThis.Event | null = null) {
+    super(browserEvent);
 
-    /**
-     * @type {!TypingEventType}
-     * @readonly
-     */
     this.type = TypingEventType.INSERT_TEXT;
-
-    /**
-     * The typed text, without variation selectors.
-     * @const {string}
-     */
     this.text = clearVariationSelectors(text);
   }
 }

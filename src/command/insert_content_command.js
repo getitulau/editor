@@ -7,7 +7,7 @@
  * new InsertContentCommand(models) through the command manager.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Content} from '../content/content.js';
 import {Document} from '../document/document.js';
 import {LeafNode} from '../content/leaf_node.js';

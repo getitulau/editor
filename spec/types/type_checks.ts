@@ -7,14 +7,17 @@
  * each `@ts-expect-error` comment must not compile: the typecheck fails if it does.
  */
 import {EditorEventType, Identifiers, listen} from '../../src/index.ts';
-import type {DocumentModel, Editor} from '../../src/index.ts';
-import type {TabRenderer} from '../../src/content/char/tab_renderer.js';
+import type {Component, DocumentModel, Editor, List, Node as ContentNode} from '../../src/index.ts';
+import {isObjectEquals} from '../../src/base.ts';
+import type {TabRenderer} from '../../src/content/char/tab_renderer.ts';
 import type {EventHandler} from '../../src/events/event_handler.ts';
 import type {EventTarget} from '../../src/events/event_target.ts';
 import type {ShortcutEvent} from '../../src/events/shortcut_handler.ts';
 import type {CharSizeProvider} from '../../src/fonts/char_size_provider.ts';
 import type {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
-import type {BranchNodeModel} from '../../src/typedefs.ts';
+import type {BranchNodeModel, FontStyleModel} from '../../src/typedefs.ts';
+import type {InsertTextEvent} from '../../src/typing/insert_text_event.ts';
+import {TypingEventType} from '../../src/typing/typing_event_type.ts';
 
 /**
  * A payload for dispatchEvent(), declared as an interface.
@@ -31,6 +34,10 @@ declare const handler: EventHandler;
 declare const payload: ChangePayload;
 declare const calculator: FontWidthCalculator;
 declare const tabRenderer: TabRenderer;
+declare const component: Component;
+declare const list: List;
+declare const insertTextEvent: InsertTextEvent;
+declare const fontStyle: FontStyleModel;
 
 const shortcuts = editor.getKeyboardShortcutHandler();
 
@@ -103,3 +110,20 @@ const paragraphWithoutContent: DocumentModel['content'] = [{nodeType: 'paragraph
 // FontWidthCalculator measures characters for text styles and custom char renderers, at numeric or string sizes.
 const provider: CharSizeProvider = calculator;
 tabRenderer.getWidth('Liberation Sans:n4', 14, provider);
+
+// A component's children are components, and a list's child is a node.
+component.forEachChild((child) => child.getId());
+// @ts-expect-error A child can be any component.
+component.forEachChild((child: List) => child.getChildNodeAt(0));
+const listChild: ContentNode | null = list.getChildNodeAt(0);
+// @ts-expect-error A list's child is a node.
+const listChildText: string = list.getChildNodeAt(0);
+
+// A typing event's type is a TypingEventType and stays as dispatched.
+const typingEventType: TypingEventType = insertTextEvent.type;
+// @ts-expect-error The type is read-only.
+insertTextEvent.type = TypingEventType.UPDATE_IME;
+
+// isObjectEquals() compares style models and other objects without an index signature.
+isObjectEquals(fontStyle, fontStyle, ['offsets']);
+isObjectEquals(payload, payload);

@@ -6,14 +6,13 @@
  * custom character renderers and fonts it uses. Change env before a document
  * initializes to configure them.
  */
-import {CustomCharRendererBase} from './content/char/custom_char_renderer_base.js';
 import {WidthNodeStyle} from './style/node/width_node_style.ts';
 import {BackgroundColorTextStyle} from './style/text/background_color_text_style.ts';
 import {ColorTextStyle} from './style/text/color_text_style.ts';
 import {FontTextStyle} from './style/text/font_text_style.js';
 import {IndentNodeStyle} from './style/node/indent_node_style.ts';
 import {NodeStyle} from './style/node/node_style.ts';
-import {TabRenderer} from './content/char/tab_renderer.js';
+import {TabRenderer} from './content/char/tab_renderer.ts';
 import {TextAlignNodeStyle} from './style/node/text_align_node_style.ts';
 import {ImeTextStyle} from './style/text/ime_text_style.ts';
 import {StrikethroughTextStyle} from './style/text/strikethrough_text_style.ts';
@@ -23,6 +22,7 @@ import {TextStyle} from './style/text/text_style.ts';
 import {UnderlineTextStyle} from './style/text/underline_text_style.ts';
 /** @import {BaseNodeStyle} from './style/node/base_node_style.ts' */
 /** @import {BaseTextStyle} from './style/text/base_text_style.ts' */
+/** @import {CustomCharRendererBase} from './content/char/custom_char_renderer_base.ts' */
 
 /**
  * Default fonts, by source, then by family, with the variations to load

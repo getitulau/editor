@@ -8,7 +8,7 @@
  */
 import {Document} from '../document/document.js';
 import {TextStyle} from '../style/text/text_style.ts';
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {TextStyleCommand} from './text_style_command.js';
 
 export class SuperscriptCommand extends Command {

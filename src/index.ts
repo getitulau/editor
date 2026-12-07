@@ -14,7 +14,7 @@
 export {Editor, EditorEventType} from './editor.js';
 export {EditorRenderer} from './editor_renderer.ts';
 export {env} from './env.js';
-export {setFocusToEditor} from './base.js';
+export {setFocusToEditor} from './base.ts';
 
 export {DocumentType} from './document/document_type.ts';
 export {PaperSize} from './document/paper_size.ts';
@@ -40,7 +40,7 @@ export {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_style
 export {Identifiers, getReadableShortcut} from './shortcuts.ts';
 export {listen, listenOnce, unlisten} from './events/events.ts';
 
-export type {Command} from './command/command.js';
+export type {Command} from './command/command.ts';
 export type {Node} from './content/node.js';
-export type {Component} from './ui/component.js';
+export type {Component} from './ui/component.ts';
 export type {DocumentModel} from './typedefs.ts';

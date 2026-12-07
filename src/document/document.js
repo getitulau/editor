@@ -6,10 +6,10 @@
  * and undo history. The editor creates it from a document model; read and
  * change the document through Editor#getDocument().
  */
-import {CommandManager} from '../command/command_manager.js';
+import {CommandManager} from '../command/command_manager.ts';
 import {Content} from '../content/content.js';
 import {DocumentContentBase} from './document_content_base.js';
-import {DocumentSettings, setActiveDocumentSettings} from './document_settings.js';
+import {DocumentSettings, setActiveDocumentSettings} from './document_settings.ts';
 import {DocumentType} from './document_type.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
@@ -27,7 +27,7 @@ import {Selection} from '../selection/selection.js';
 import {isEmpty, isObject} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
 import {dispose} from '../utils/disposable.ts';
-import {Component} from '../ui/component.js';
+import {Component} from '../ui/component.ts';
 import {listen} from '../events/events.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {BranchNodeModel, DocumentModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */

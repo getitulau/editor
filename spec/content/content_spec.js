@@ -8,7 +8,7 @@
 import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.ts';
 import {BaseNodeStyle} from '../../src/style/node/base_node_style.ts';
 import {Content} from '../../src/content/content.js';
-import {FontsManager} from '../../src/fonts/fonts_manager.js';
+import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';

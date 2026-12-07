@@ -13,14 +13,14 @@
  * its children.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {Component} from '../ui/component.js';
+import {Component} from '../ui/component.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {LeafNode} from '../content/leaf_node.js';
 import {NodeEventType} from '../content/node_event_type.ts';
-import {PAGE_GAP_PX} from './document_settings.js';
+import {PAGE_GAP_PX} from './document_settings.ts';
 import {placeLine} from '../layout/pagination.ts';
 import type {ContentRenderingReadyEvent} from '../content/content_rendering_ready_event.js';
-import type {DocumentSettings} from './document_settings.js';
+import type {DocumentSettings} from './document_settings.ts';
 import type {Line} from '../content/line.js';
 import type {LinePlacement, PageFrame} from '../layout/pagination.ts';
 import type {Node} from '../content/node.js';

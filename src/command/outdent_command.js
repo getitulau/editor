@@ -7,7 +7,7 @@
  */
 import {Document} from '../document/document.js';
 import {SimpleCommandBase} from './simple_command_base.js';
-import {setFocusToEditor} from '../base.js';
+import {setFocusToEditor} from '../base.ts';
 
 export class OutdentCommand extends SimpleCommandBase {
   constructor() {

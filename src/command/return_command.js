@@ -7,7 +7,7 @@
  * Run new ReturnCommand() through the command manager.
  */
 import {BranchNode} from '../content/branch_node.js';
-import {Command} from './command.js';
+import {Command} from './command.ts';
 import {Document} from '../document/document.js';
 import {List} from '../content/list.js';
 import {NodeOffsetInfo} from '../range/node_offset_info.js';

@@ -7,10 +7,10 @@
  */
 import {DocumentColumn} from './document_column.ts';
 import {DocumentContentBase} from './document_content_base.js';
-import {DocumentSettings} from './document_settings.js';
 import {Node} from '../content/node.js';
 import {removeNode} from '../utils/dom.ts';
 import {dispose} from '../utils/disposable.ts';
+/** @import {DocumentSettings} from './document_settings.ts' */
 
 /**
  * Content of a pageless document.

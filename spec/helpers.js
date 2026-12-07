@@ -5,7 +5,7 @@
  * @fileoverview Helpers the specs share. Importing this module initializes the
  * fonts manager with the fonts in env.
  */
-import {FontsManager} from '../src/fonts/fonts_manager.js';
+import {FontsManager} from '../src/fonts/fonts_manager.ts';
 import {env} from '../src/env.js';
 
 FontsManager.initialize(env['fonts']);

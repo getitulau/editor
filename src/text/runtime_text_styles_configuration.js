@@ -10,7 +10,6 @@
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.js';
 import {Document} from '../document/document.js';
-import {DocumentSettings} from '../document/document_settings.js';
 import {FontDetails} from '../fonts/font_details.ts';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {Selection} from '../selection/selection.js';
@@ -23,6 +22,7 @@ import {forEach, unsafeClone} from '../utils/object.ts';
 import {EventTarget} from '../events/event_target.ts';
 import {listen} from '../events/events.ts';
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
+/** @import {DocumentSettings} from '../document/document_settings.ts' */
 
 // Instance returned by RuntimeTextStylesConfiguration.getInstance().
 let instance;
