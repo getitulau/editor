@@ -3,8 +3,9 @@
 
 /**
  * @fileoverview Runs commands on a document and keeps the undo and redo history. Commands and undo or redo requests
- * run one at a time, in order: a command that executes other commands from execute() queues them after itself. Get
- * the manager with Document.getCommandManager() and call executeCommand(), undo() and redo().
+ * run one at a time, in order: a command that executes other commands from execute() queues them after itself, and
+ * an undo or redo of commands chained together finishes before the next request. Get the manager with
+ * Document.getCommandManager() and call executeCommand(), undo() and redo().
  */
 import {Command} from './command.ts';
 import type {Document} from '../document/document.js';
@@ -122,21 +123,29 @@ export class CommandManager {
 
           fnToExecute = commandToExecute.execute.bind(commandToExecute);
         } else if (this.activePendingCommand === ActionType.UNDO) {
-          this.addChainedUndoCommandsIfAny();
           commandToExecute = this.undoCommands.pop();
 
           if (commandToExecute) {
             this.redoCommands.push(commandToExecute);
             fnToExecute = commandToExecute.undo.bind(commandToExecute);
             this.document.getSelection().unselectDocument();
+
+            // A chained command below is part of this one: undo it next, before any other request.
+            if (this.undoCommands.at(-1)?.isChainedCommand()) {
+              this.pendingCommands.unshift(ActionType.UNDO);
+            }
           }
         } else if (this.activePendingCommand === ActionType.REDO) {
-          this.addChainedRedoCommandsIfAny();
           commandToExecute = this.redoCommands.pop();
 
           if (commandToExecute) {
             this.undoCommands.push(commandToExecute);
             fnToExecute = commandToExecute.redo.bind(commandToExecute);
+
+            // A chained command is part of the next one on the redo stack: redo that next, before any other request.
+            if (commandToExecute.isChainedCommand() && this.redoCommands.length > 0) {
+              this.pendingCommands.unshift(ActionType.REDO);
+            }
           }
         }
 
@@ -173,36 +182,5 @@ export class CommandManager {
   private handleResult(): void {
     this.activePendingCommand = null;
     this.executePendingCommands();
-  }
-
-  /**
-   * Queues one more undo for each chained command under the top of the undo stack.
-   */
-  private addChainedUndoCommandsIfAny(): void {
-    const undoStack = this.undoCommands;
-
-    for (let i = 1; i < undoStack.length; i++) {
-      if (undoStack[undoStack.length - 1 - i].isChainedCommand()) {
-        this.pendingCommands.push(ActionType.UNDO);
-      } else {
-        break;
-      }
-    }
-  }
-
-  /**
-   * Queues one more redo for each chained command on top of the redo stack.
-   */
-  private addChainedRedoCommandsIfAny(): void {
-    const redoStack = this.redoCommands;
-    const redoStackLength = redoStack.length;
-
-    for (let i = 0; i < redoStackLength; i++) {
-      if (redoStack[redoStackLength - i - 1].isChainedCommand()) {
-        this.pendingCommands.push(ActionType.REDO);
-      } else {
-        break;
-      }
-    }
   }
 }

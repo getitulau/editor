@@ -318,6 +318,33 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('abcLabs: 30%');
   });
 
+  test('takes Enter over a selection back and forth as one step, with undo, redo and undo pressed at once',
+      async ({page}) => {
+    const whole = 'Cells, membranes and energy. The readings are chapters 1 to 5.';
+    const split = ['Cells,', ' and energy. The readings are chapters 1 to 5.'];
+    await clickAt(page, whole, 6);
+    await clickAt(page, whole, 16, {shift: true});
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toEqual(expect.arrayContaining(split));
+
+    // Enter records the removal of the selection chained to the split. The three shortcuts arrive in one task, so
+    // the last undo waits in the queue while the redo puts the pair back.
+    await page.evaluate(() => {
+      const isMac = navigator.userAgent.includes('Macintosh');
+      const press = (shiftKey) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+        key: shiftKey ? 'Z' : 'z', code: 'KeyZ', keyCode: 90, shiftKey, metaKey: isMac, ctrlKey: !isMac,
+        bubbles: true, cancelable: true,
+      }));
+      press(false);
+      press(true);
+      press(false);
+    });
+    expect(await texts(page)).toContain(whole);
+
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(expect.arrayContaining(split));
+  });
+
   test('pastes text from another app, which comes with HTML, as paragraphs', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
     await page.evaluate(() => {
