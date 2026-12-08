@@ -32,11 +32,6 @@ const FONTS_LOADING_TIMEOUT = 60000;
  */
 const FONT_FACE_RULE_REGEX = /@font-face\s*{([^}]*)}/g;
 
-/**
- * Sizes in CSS pixels by size in points, shared by every instance.
- */
-const pxByPt = new Map<number, number>();
-
 // The instance FontsManager.initialize() creates.
 let instance: FontsManager | undefined;
 
@@ -128,15 +123,7 @@ export class FontsManager {
    * @return The size in CSS pixels: 1pt is 4/3px.
    */
   convertPtToPx(pt: number | string): number {
-    const key = Number(pt);
-    let px = pxByPt.get(key);
-
-    if (px === undefined) {
-      px = key * 1.333333;
-      pxByPt.set(key, px);
-    }
-
-    return px;
+    return Number(pt) * 1.333333;
   }
 
   /**
