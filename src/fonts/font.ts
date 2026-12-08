@@ -68,14 +68,6 @@ export class Font {
   }
 
   /**
-   * @return CSS declarations for the style and weight.
-   */
-  getCssVariation(): string {
-    return 'font-style:' + this.getCssStyle() + ';font-weight:' +
-        this.getCssWeight() + ';';
-  }
-
-  /**
    * @return The CSS font-weight, such as '400'.
    */
   getCssWeight(): string {

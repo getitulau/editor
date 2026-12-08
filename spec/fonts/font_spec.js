@@ -67,30 +67,12 @@ describe('Font', () => {
         expect(toCssString('n' + i)).toEqual(`normal ` + (i * 100) + ` 300px 'My Family'`);
       }
     });
-  });
-
-  describe('#getCssVariation', () => {
-    function toCss(fvd) {
-      return new Font('My Family', fvd).getCssVariation();
-    }
-
-    it('should expand font-style', () => {
-      expect(toCss('n4')).toEqual('font-style:normal;font-weight:400;');
-      expect(toCss('i4')).toEqual('font-style:italic;font-weight:400;');
-      expect(toCss('o4')).toEqual('font-style:oblique;font-weight:400;');
-    });
-
-    it('should expand weights correctly', () => {
-      for (let i = 1; i < 10; i += 1) {
-        expect(toCss('n' + i)).toEqual('font-style:normal;font-weight:' + (i * 100) + ';');
-      }
-    });
 
     it('should not expand incorrect input', () => {
-      expect(toCss('')).toEqual('font-style:normal;font-weight:400;');
-      expect(toCss('n')).toEqual('font-style:normal;font-weight:400;');
-      expect(toCss('1')).toEqual('font-style:normal;font-weight:400;');
-      expect(toCss('n1x')).toEqual('font-style:normal;font-weight:400;');
+      expect(toCssString('')).toEqual(`normal 400 300px 'My Family'`);
+      expect(toCssString('n')).toEqual(`normal 400 300px 'My Family'`);
+      expect(toCssString('1')).toEqual(`normal 400 300px 'My Family'`);
+      expect(toCssString('n1x')).toEqual(`normal 400 300px 'My Family'`);
     });
   });
 });
