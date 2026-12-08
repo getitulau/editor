@@ -4,9 +4,9 @@
 /**
  * @fileoverview Specs for src/selection/selection_overlay.ts.
  */
-import {getStyle} from '../src/utils/style.ts';
-import {dispose} from '../src/utils/disposable.ts';
-import {SelectionOverlay} from '../src/selection/selection_overlay.ts';
+import {getStyle} from '../../src/utils/style.ts';
+import {dispose} from '../../src/utils/disposable.ts';
+import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 
 
 describe('SelectionOverlay', () => {

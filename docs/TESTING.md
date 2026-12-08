@@ -1,7 +1,7 @@
 # Testing
 
-Everything runs in a real browser, because the editor measures real text. Locally that's the installed Google
-Chrome; on CI (with `CI` set), Playwright's Chromium.
+The specs, interface tests and benchmarks run in a real browser, because the editor measures real text. Locally
+that's the installed Google Chrome; on CI (with `CI` set), Playwright's Chromium.
 
 - **Specs** (`spec/`): Vitest in browser mode, through Playwright. They test the engine's parts, render nodes
   straight into the page, and read the DOM.
@@ -18,7 +18,7 @@ Chrome; on CI (with `CI` set), Playwright's Chromium.
 | `npm run test:watch` | Runs the specs and reruns them on every change. |
 | `npx vitest run spec/content/line_spec.js` | Runs one spec file. |
 | `npx vitest run -t "should split"` | Runs the specs whose names match. |
-| `npm run typecheck` | Type-checks the TypeScript code. The JavaScript and the specs aren't type-checked yet. |
+| `npm run typecheck` | Type-checks the TypeScript code, including the compile-time checks in `spec/types/`. The JavaScript, the specs included, isn't type-checked yet. |
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
 | `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
@@ -30,12 +30,13 @@ and set `CI=1`.
 ## How the specs are organized
 
 - `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.js`.
-- `spec/setup.js` runs before every spec file. It loads `page.css`, `fonts.css` and `editor.css`, and points
-  `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
+- `spec/setup.js` runs before every spec file outside `spec/release/`. It loads `page.css`, `fonts.css` and
+  `editor.css`, and points `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
 - `spec/helpers.js` and `spec/test_events.js` hold shared helpers.
 - `spec/fixtures/` holds wrappers that render a single node without a document.
-- `spec/types/` holds compile-time checks of the public types, which `npm run typecheck` compiles and nothing runs.
-  The line after each `@ts-expect-error` comment must not compile.
+- `spec/types/` holds compile-time checks of the public types and of the contracts between the modules behind them,
+  which `npm run typecheck` compiles and nothing runs. The line after each `@ts-expect-error` comment must not
+  compile.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).
