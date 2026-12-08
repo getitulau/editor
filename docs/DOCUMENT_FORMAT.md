@@ -77,7 +77,7 @@ UTF-16 units, so a character outside the Basic Multilingual Plane, such as 𐐀 
 
 | Name | Configuration | Meaning |
 |---|---|---|
-| `font` | `variation`, `size` | The font and its size in points. `variation` is a font family and a variation, such as `"Liberation Sans:n4"`: `n` normal, `i` italic or `o` oblique, then the weight from `1` (100) to `9` (900). |
+| `font` | `variation`, `size` | The font and its size in points. `variation` is a font family and a variation, such as `"Liberation Sans:n4"`: `n` normal, `i` italic or `o` oblique, then the weight from `1` (100) to `9` (900). Any other variation, such as `"Liberation Sans:I7"` or a family alone, sets the family in normal 400. |
 | `color` | `color` | The text color, as a CSS color. |
 | `backgroundColor` | `color` | The highlight behind the text, as a CSS color. |
 | `underline` | none | Underlined text. |

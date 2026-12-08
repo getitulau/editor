@@ -83,12 +83,8 @@ export class FontTextStyle extends BaseTextStyle {
       delete newConfiguration.offsets;
     }
 
-    const variation = newConfiguration.variation;
-    const fvdGroups = variation.split(':');
-    const fontName = selectedFontDetails.fontName || fvdGroups[0];
-    const fontStyle = selectedFontDetails.fontStyle != null ? selectedFontDetails.fontStyle[0] : fvdGroups[1][0];
-    const fontWeight = selectedFontDetails.fontWeight != null ? selectedFontDetails.fontWeight[0] : fvdGroups[1][1];
-    newConfiguration.variation = fontName + ':' + fontStyle + fontWeight;
+    const font = this.fontsManager_.getFontFromVariationDescription(newConfiguration.variation);
+    newConfiguration.variation = font.toVariationDescription(selectedFontDetails);
 
     if (selectedFontDetails.fontSize != null) {
       newConfiguration.size = selectedFontDetails.fontSize;

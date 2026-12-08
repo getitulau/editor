@@ -10,6 +10,7 @@
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.js';
 import {FontDetails} from '../fonts/font_details.ts';
+import {FontsManager} from '../fonts/fonts_manager.ts';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {TextStyle} from '../style/text/text_style.ts';
@@ -128,12 +129,8 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
 
     let fontStyleConfiguration = this.textStylesConfigurationsMap_[TextStyle.FONT];
     if (fontStyleConfiguration) {
-      let fvdGroups = fontStyleConfiguration['variation'].split(':');
-      let name = fontDetails.fontName || fvdGroups[0];
-      let style = fontDetails.fontStyle != null ? fontDetails.fontStyle[0] : fvdGroups[1][0];
-      let weight = fontDetails.fontWeight != null ? fontDetails.fontWeight[0] : fvdGroups[1][1];
-
-      fontStyleConfiguration['variation'] = name + ':' + style + weight;
+      const font = FontsManager.getInstance().getFontFromVariationDescription(fontStyleConfiguration['variation']);
+      fontStyleConfiguration['variation'] = font.toVariationDescription(fontDetails);
       fontStyleConfiguration['size'] = fontDetails.fontSize || fontStyleConfiguration['size'];
     }
 

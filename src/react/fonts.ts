@@ -6,6 +6,7 @@
  * weights, and the preset sizes.
  */
 import {env} from '../index.ts';
+import {Font} from '../fonts/font.ts';
 
 export interface FontFamily {
   readonly name: string;
@@ -44,10 +45,11 @@ export function getFontFamilies(): readonly FontFamily[] {
         Object.assign(byName, fonts);
       }
     }
-    // A variation such as 'i7' is a style and a weight in hundreds.
+    // Font reads each variation as the editor loads it, so a variation it can't read offers weight 400.
+    const weightOf = (name: string, variation: string) => Number(new Font(name, variation).getCssWeight());
     families = Object.keys(byName).sort().map((name) => ({
       name,
-      weights: [...new Set(byName[name].map((variation) => Number(variation[1]) * 100))].sort((a, b) => a - b),
+      weights: [...new Set(byName[name].map((variation) => weightOf(name, variation)))].sort((a, b) => a - b),
     }));
   }
   return families;

@@ -26,12 +26,13 @@ export class Font {
 
   /**
    * @param name The font family name
-   * @param variation A font variation description, 'n4' by default
+   * @param variation A font variation description: n, i or o in lowercase, then a weight from 1 to 9. Any other
+   *    value, or none, gives 'n4'.
    */
   constructor(name: string, variation?: string) {
     this.name = name;
 
-    const match = (variation || 'n4').match(/^([nio])([1-9])$/i);
+    const match = (variation || 'n4').match(/^([nio])([1-9])$/);
 
     if (match) {
       this.style = match[1];
@@ -106,6 +107,18 @@ export class Font {
   getFontDetails(fontSize: number | string): FontDetails {
     return new FontDetails(
         this.getName(), fontSize, this.getCssStyle(), this.getCssWeight());
+  }
+
+  /**
+   * @param details The family, style and weight to set; those left null keep this font's
+   * @return The font variation description, such as 'Liberation Sans:i7', of this font with the details set.
+   */
+  toVariationDescription(details: FontDetails): string {
+    const name = details.fontName || this.name;
+    // A CSS style starts with its letter and a CSS weight with its digit: 'italic' is i, '700' is 7.
+    const style = details.fontStyle != null ? details.fontStyle[0] : this.style;
+    const weight = details.fontWeight != null ? details.fontWeight[0] : String(this.weight);
+    return name + ':' + style + weight;
   }
 
   /**

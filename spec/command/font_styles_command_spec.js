@@ -267,5 +267,62 @@ describe('FontStylesCommand', () => {
 
       expect(commandManager.undoStack().length).toEqual(0);
     });
+
+    /**
+     * Renders 'Lorem ipsum dolor sit amet' set in one font variation, in place of the test paragraph.
+     * @return {!Paragraph}
+     */
+    function renderParagraphIn(variation) {
+      dispose(doc);
+      removeChildren(fakeEditorContainer);
+      documentModel.content = [Object.assign(new NodeModel, {
+        'nodeType': 'paragraph',
+        'content': {
+          'text': 'Lorem ipsum dolor sit amet',
+          'styles': {'font': [{'variation': variation, 'size': 12, 'offsets': [{'start': 0, 'end': 26}]}]},
+        },
+      })];
+      keyHandler = new KeyHandler(document);
+      doc = new Document(keyHandler, documentModel);
+      doc.render(fakeEditorContainer);
+      return doc.getNodeAt(0);
+    }
+
+    // The editor sets such text in normal 400, so italic keeps that weight.
+    const UNREADABLE_VARIATIONS = ['Liberation Sans:I7', 'Liberation Sans:x7', 'Liberation Sans'];
+
+    it('should make a selected range in a variation it can\'t read italic at weight 400', async () => {
+      for (const variation of UNREADABLE_VARIATIONS) {
+        const paragraph = renderParagraphIn(variation);
+        const commandManager = doc.getCommandManager();
+        doc.getSelection().setAndUpdateSelection(
+            new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(11)));
+
+        commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+        await waitFor(() => !commandManager.executionInProgress());
+
+        const italic = paragraph.toModel().content.styles['font'].find((font) =>
+            font['offsets'].some((offset) => offset['start'] === 6 && offset['end'] === 11));
+        expect(italic['variation'], variation).toBe('Liberation Sans:i4');
+      }
+    });
+
+    it('should type italic at weight 400 at a caret in a variation it can\'t read', async () => {
+      for (const variation of UNREADABLE_VARIATIONS) {
+        const paragraph = renderParagraphIn(variation);
+        const commandManager = doc.getCommandManager();
+        const caret = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(11));
+        doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+
+        commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+        await waitFor(() => !commandManager.executionInProgress());
+        commandManager.executeCommand(new InsertTextCommand('abc'));
+        await waitFor(() => !commandManager.executionInProgress());
+
+        const typed = paragraph.toModel().content.styles['font'].find((font) =>
+            font['offsets'].some((offset) => offset['start'] <= 11 && offset['end'] >= 14));
+        expect(typed['variation'], variation).toBe('Liberation Sans:i4');
+      }
+    });
   });
 });

@@ -74,5 +74,11 @@ describe('Font', () => {
       expect(toCssString('1')).toEqual(`normal 400 300px 'My Family'`);
       expect(toCssString('n1x')).toEqual(`normal 400 300px 'My Family'`);
     });
+
+    it('should not expand a style letter in capitals', () => {
+      expect(toCssString('I7')).toEqual(`normal 400 300px 'My Family'`);
+      expect(toCssString('N7')).toEqual(`normal 400 300px 'My Family'`);
+      expect(toCssString('O3')).toEqual(`normal 400 300px 'My Family'`);
+    });
   });
 });
