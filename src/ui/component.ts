@@ -11,7 +11,6 @@
 import {createElement, removeNode} from '../utils/dom.ts';
 import {EventHandler} from '../events/event_handler.ts';
 import {EventTarget} from '../events/event_target.ts';
-import {assert} from '../utils/asserts.ts';
 
 /**
  * Counter of generated component ids.
@@ -79,10 +78,13 @@ export class Component extends EventTarget {
 
   /**
    * @return The component's root element.
-   * @throws {Error} If the element has not been created yet.
+   * @throws {Error} If the component has no root element: before createDom() and after dispose().
    */
   getElementStrict(): Element {
-    return assert(this.element, 'Can not call getElementStrict before rendering/decorating.') as Element;
+    if (!this.element) {
+      throw new Error('The component has no root element.');
+    }
+    return this.element;
   }
 
   /**
