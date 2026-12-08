@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Paper sizes a document can set in its settings model, by name.
+ * @fileoverview Paper sizes a document can set in its settings model, by name. A name not among them gives Letter:
+ * resolvePaperSizeName() says which size a name gives.
  */
 
 /**
@@ -18,6 +19,9 @@ export class PaperSizeModel {
 
 /** Millimeters in an inch. */
 const MM_PER_INCH = 25.4;
+
+/** Paper size of a document that sets none, or a name not in PaperSize. */
+const DEFAULT_PAPER_SIZE = 'Letter';
 
 /**
  * Paper sizes in inches, by name.
@@ -40,3 +44,12 @@ export const PaperSize: Record<string, PaperSizeModel> = {
     height: 14,
   },
 };
+
+/**
+ * @param name Name of a paper size, or undefined.
+ * @return The name if it is one of PaperSize, Letter otherwise.
+ */
+export function resolvePaperSizeName(name: string | undefined): string {
+  // Not `in` or a lookup: PaperSize inherits keys such as 'constructor' from Object.prototype.
+  return name !== undefined && Object.hasOwn(PaperSize, name) ? name : DEFAULT_PAPER_SIZE;
+}

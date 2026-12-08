@@ -31,7 +31,7 @@ export class DocumentSettingsModel {
   /** Document type. */
   declare type: DocumentType;
 
-  /** Paper size, by name in PaperSize. Letter by default. */
+  /** Paper size, by name in PaperSize. Letter by default and for a name not there. */
   declare paperSize?: string;
 
   /** Page margins. */

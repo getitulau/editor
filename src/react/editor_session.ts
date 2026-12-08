@@ -34,6 +34,7 @@ import {
   unlisten,
 } from '../index.ts';
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
+import {resolvePaperSizeName} from '../document/paper_size.ts';
 import {toHex} from '../utils/color.ts';
 
 /** A toggle the selection can have in part: null when it mixes both states. */
@@ -220,12 +221,13 @@ export class EditorSession {
   }
 
   /**
-   * Sets the pages on another paper size, by name (see PaperSize). The editor starts again on the same content, with
-   * the caret where it was. The undo history starts over.
+   * Sets the pages on another paper size, by name (see PaperSize); a name not there gives Letter. The editor starts
+   * again on the same content, with the caret where it was. The undo history starts over.
    */
   setPaperSize(paperName: string): void {
-    if (this.info.paperName !== paperName) {
-      this.relayOut(this.info.pageless, paperName);
+    const name = resolvePaperSizeName(paperName);
+    if (this.info.paperName !== name) {
+      this.relayOut(this.info.pageless, name);
     }
   }
 

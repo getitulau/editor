@@ -51,6 +51,16 @@ describe('DocumentSettings', () => {
     expect(size('A4')[1]).toBeCloseTo(1122.5, 1);
   });
 
+  it('sets a paper size it does not know on Letter, by name and by size', () => {
+    // 'constructor' is a key PaperSize inherits from Object.prototype.
+    for (const paperSize of ['B5', 'constructor']) {
+      const settings = new DocumentSettings({type: 'pages', paperSize});
+
+      expect(settings.getPaperSizeName()).toBe('Letter');
+      expect([settings.getPageWidthPixel(), settings.getPageHeightPixel()]).toEqual([816, 1056]);
+    }
+  });
+
   it('does not share margins between settings', () => {
     const settings = new DocumentSettings();
     settings.getMargins().top = 3;

@@ -3,8 +3,8 @@
 
 /**
  * @fileoverview Interface tests of the pages: every line stays inside a page's text area at each paper size, after
- * edits that change line heights; the paper can be switched from the side panel; and the page thumbnails move the
- * caret to their page.
+ * edits that change line heights; a paper size the editor doesn't know opens on Letter, and the paper can be switched
+ * from the side panel; and the page thumbnails move the caret to their page.
  */
 import {expect, test} from '@playwright/test';
 import {clickAt, linesOutsidePages, open, texts} from './helpers.js';
@@ -26,8 +26,14 @@ for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
   });
 }
 
-test('switches the paper from the side panel and keeps editing', async ({page}) => {
-  const errors = await open(page, '?copies=3');
+test('opens a paper size it does not know on Letter, switches the paper from the side panel and keeps editing',
+    async ({page}) => {
+  // The URL names any paper; the side panel offers only the sizes the editor knows.
+  const errors = await open(page, '?copies=3&paper=B5');
+  await expect(page.getByRole('contentinfo')).toContainText('Letter');
+  const frame = await page.locator('.itulau-page').first().boundingBox();
+  expect([frame.width, frame.height]).toEqual([816, 1056]);
+
   await page.getByRole('button', {name: /Page size/}).click();
   await page.getByRole('option', {name: 'A4', exact: true}).click();
   await expect(page.getByRole('contentinfo')).toContainText('A4');

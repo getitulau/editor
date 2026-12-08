@@ -36,7 +36,7 @@ in [`src/typedefs.ts`](../src/typedefs.ts).
 | Field | Type | Meaning |
 |---|---|---|
 | `type` | `"pageless"` or `"pages"` | `pageless` sets the document on one continuous sheet; `pages` lays it out on pages. |
-| `paperSize` | string, optional | The page size: `"Letter"` (the default, 8.5 × 11 in), `"A4"` (210 × 297 mm), `"Legal"` (8.5 × 14 in) or `"Pocket Book"` (4.25 × 6.87 in). |
+| `paperSize` | string, optional | The page size: `"Letter"` (the default, 8.5 × 11 in), `"A4"` (210 × 297 mm), `"Legal"` (8.5 × 14 in) or `"Pocket Book"` (4.25 × 6.87 in). Any other name gives Letter. |
 | `margins` | object, optional | Page margins in inches: `top`, `right`, `bottom`, `left`. Each one left out is 1 inch. |
 
 ## Nodes

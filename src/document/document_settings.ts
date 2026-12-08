@@ -8,7 +8,7 @@
  * edited are available through getActiveDocumentSettings().
  */
 import {DocumentType} from './document_type.ts';
-import {PaperSize} from './paper_size.ts';
+import {PaperSize, resolvePaperSizeName} from './paper_size.ts';
 import type {DocumentSettingsModel, PageMarginsModel} from '../typedefs.ts';
 import type {PaperSizeModel} from './paper_size.ts';
 
@@ -29,7 +29,8 @@ const DEFAULT_MARGINS: Required<PageMarginsModel> = {top: 1, right: 1, bottom: 1
 
 /**
  * Settings of a document, with defaults for what the model leaves out:
- * pageless, Letter paper and 1 inch margins.
+ * pageless, Letter paper and 1 inch margins. A paper size not in PaperSize
+ * gives Letter too.
  */
 export class DocumentSettings {
   private readonly type: DocumentType;
@@ -47,7 +48,7 @@ export class DocumentSettings {
    */
   constructor(model?: DocumentSettingsModel) {
     this.type = model?.type ?? DocumentType.PAGELESS;
-    this.paperSizeName = model?.paperSize ?? 'Letter';
+    this.paperSizeName = resolvePaperSizeName(model?.paperSize);
     this.pageSize = PaperSize[this.paperSizeName];
     this.margins = {...DEFAULT_MARGINS, ...model?.margins};
   }

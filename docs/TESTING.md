@@ -37,6 +37,8 @@ and set `CI=1`.
 - `spec/types/` holds compile-time checks of the public types, which `npm run typecheck` compiles and nothing runs.
   The line after each `@ts-expect-error` comment must not compile.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
+- `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
+  know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).
 
 The specs are JavaScript and use the Vitest globals: `describe`, `it`, `expect`, `vi`.
 
