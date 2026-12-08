@@ -98,35 +98,6 @@ export class Font {
   }
 
   /**
-   * Reads the style and weight from CSS font declarations.
-   * @return The font variation description, such as 'i7'.
-   */
-  static parseCssVariation(css: string): string {
-    let weight = 4,
-        style = 'n',
-        m = null;
-
-    if (css) {
-      m = css.match(/(normal|oblique|italic)/i);
-
-      if (m && m[1]) {
-        style = m[1].substr(0, 1).toLowerCase();
-      }
-
-      m = css.match(/([1-9]00|normal|bold)/i);
-
-      if (m && m[1]) {
-        if (/bold/i.test(m[1])) {
-          weight = 7;
-        } else if (/[1-9]00/.test(m[1])) {
-          weight = parseInt(m[1].substr(0, 1), 10);
-        }
-      }
-    }
-    return style + weight;
-  }
-
-  /**
    * @param fontSize The CSS font-size, such as '14px'
    * @return The font as a CSS font shorthand, falling back to NOT_DEF_FONT, which draws a box for every
    *    glyph the font lacks.

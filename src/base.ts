@@ -46,12 +46,6 @@ export const GRANULARITY = {
 export type GRANULARITY = typeof GRANULARITY[keyof typeof GRANULARITY];
 
 /**
- * @param val Value to test.
- * @return Whether the value is a DOM Text node.
- */
-export const isTextNode = (val: {nodeType?: number}): boolean => val.nodeType === Node.TEXT_NODE;
-
-/**
  * Compares two objects shallowly: same keys, and values equal with ===. Keys
  * in keysToSkip are left out of the comparison.
  */

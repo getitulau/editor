@@ -2,24 +2,13 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for the helpers in src/base.ts: isTextNode,
- * isObjectEquals and measurePerformance.
+ * @fileoverview Specs for the helpers in src/base.ts: isObjectEquals and
+ * measurePerformance.
  */
-import {createElement} from '../src/utils/dom.ts';
-import {isTextNode, isObjectEquals, measurePerformance} from '../src/base.ts';
+import {isObjectEquals, measurePerformance} from '../src/base.ts';
 
 
 describe('Test common helpers and utilities', () => {
-  describe('isTextNode', () => {
-    it('should differentiate text node and element', () => {
-      let textNode = document.createTextNode('test');
-      let elementNode = createElement('a');
-
-      expect(isTextNode(textNode)).toBeTruthy();
-      expect(isTextNode(elementNode)).toBeFalsy();
-    });
-  });
-
   describe('isObjectEquals', () => {
     it('should compare two POJOs, leaving out some fields', () => {
       let pojo1 = {
