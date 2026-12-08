@@ -5,9 +5,9 @@
  * @fileoverview Decreases the indent of the selected paragraphs and list items, saving the nodes it changes for undo.
  * Run new OutdentCommand() through the command manager.
  */
-import {Document} from '../document/document.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {setFocusToEditor} from '../base.ts';
+/** @import {Document} from '../document/document.js' */
 
 export class OutdentCommand extends SimpleCommandBase {
   constructor() {

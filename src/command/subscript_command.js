@@ -6,10 +6,10 @@
  * TextStyleCommand does the work, so those commands carry the history and this one stays out of it. Run
  * new SubscriptCommand(clean) through the command manager.
  */
-import {Document} from '../document/document.js';
 import {TextStyle} from '../style/text/text_style.ts';
 import {Command} from './command.ts';
 import {TextStyleCommand} from './text_style_command.js';
+/** @import {Document} from '../document/document.js' */
 
 export class SubscriptCommand extends Command {
   /**

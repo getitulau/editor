@@ -13,17 +13,14 @@
  */
 import {ClipboardConverter} from '../utils/clipboard_converter.js';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
-import {Document} from '../document/document.js';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {ImeEvent} from './ime_event.js';
 import {InsertContentCommand} from '../command/insert_content_command.js';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
-import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from '../command/remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {Selection} from '../selection/selection.js';
-import {SelectionChangedEvent, SelectionSource} from '../selection/selection_changed_event.js';
+import {SelectionSource} from '../selection/selection_changed_event.js';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.ts';
 import {TextStyle} from '../style/text/text_style.ts';
@@ -35,6 +32,10 @@ import {ImeEventType} from './ime_event_type.ts';
 import {createDom} from '../utils/dom.ts';
 /** @import {NodeModel} from '../typedefs.ts' */
 /** @import {BrowserEvent} from '../events/browser_event.ts' */
+/** @import {Document} from '../document/document.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {Selection} from '../selection/selection.js' */
+/** @import {SelectionChangedEvent} from '../selection/selection_changed_event.js' */
 
 /**
  * CSS class of the input element.
@@ -65,7 +66,8 @@ export class TypingHandler extends Component {
     this.document_ = doc;
 
     /**
-     * @const {!Selection}
+     * @type {!Selection}
+     * @readonly
      * @private
      */
     this.selection_ = doc.getSelection();

@@ -12,7 +12,6 @@ import {dispose} from '../src/utils/disposable.ts';
 import {DocumentModel, NodeModel} from '../src/typedefs.ts';
 import {Document} from '../src/document/document.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
-import {Range} from '../src/range/range.js';
 import {KeyHandler} from '../src/events/key_handler.ts';
 
 

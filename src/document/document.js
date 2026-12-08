@@ -8,7 +8,6 @@
  */
 import {CommandManager} from '../command/command_manager.ts';
 import {Content} from '../content/content.js';
-import {DocumentContentBase} from './document_content_base.js';
 import {DocumentSettings, setActiveDocumentSettings} from './document_settings.ts';
 import {DocumentType} from './document_type.ts';
 import {Identifiers} from '../shortcuts.ts';
@@ -16,11 +15,9 @@ import {LeafNode} from '../content/leaf_node.js';
 import {ListItem} from '../content/list_item.js';
 import {List} from '../content/list.js';
 import {NodeType} from '../content/node_type.ts';
-import {Node} from '../content/node.js';
 import {PagelessDocumentContent} from './pageless_document_content.js';
 import {PaginatedDocumentContent} from './paginated_document_content.ts';
 import {Paragraph} from '../content/paragraph.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {Selection} from '../selection/selection.js';
@@ -33,6 +30,9 @@ import {createElement} from '../utils/dom.ts';
 /** @import {BranchNodeModel, DocumentModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
 /** @import {KeyHandler} from '../events/key_handler.ts' */
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
+/** @import {DocumentContentBase} from './document_content_base.js' */
+/** @import {Node} from '../content/node.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 /**
  * The edited document as a component. It builds its nodes from the document

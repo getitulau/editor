@@ -8,10 +8,10 @@ import {createElement} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {Rect} from '../../src/utils/math.ts';
 import {Content} from '../../src/content/content.js';
-import {Line} from '../../src/content/line.js';
 import {NodeOffsetInfo} from '../../src/range/node_offset_info.js';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {RangeOffset} from '../../src/range/range_offset.js';
+/** @import {Line} from '../../src/content/line.js' */
 
 
 describe('RangeOffset', () => {

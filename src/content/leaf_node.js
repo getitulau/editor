@@ -10,7 +10,6 @@
 import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.js';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
-import {Content} from './content.js';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.ts';
@@ -32,6 +31,7 @@ import {assert} from '../utils/asserts.ts';
 import {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {NodeStylesModel} from '../typedefs.ts' */
+/** @import {Content} from './content.js' */
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 

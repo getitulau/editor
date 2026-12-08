@@ -5,11 +5,11 @@
  * @fileoverview Applies a font (family, size, style and weight) to the selection, saving the selected nodes for undo.
  * Run new FontStylesCommand(fontDetails) through the command manager.
  */
-import {Document} from '../document/document.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {setFocusToEditor} from '../base.ts';
 /** @import {FontDetails} from '../fonts/font_details.ts' */
+/** @import {Document} from '../document/document.js' */
 
 export class FontStylesCommand extends SimpleCommandBase {
   /**

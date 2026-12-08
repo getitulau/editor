@@ -9,11 +9,11 @@
  */
 import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
-import {Document} from '../document/document.js';
 import {IndentCommand} from './indent_command.js';
 import {InsertTextCommand} from './insert_text_command.js';
 import {LeafNode} from '../content/leaf_node.js';
 import {OutdentCommand} from './outdent_command.js';
+/** @import {Document} from '../document/document.js' */
 
 export class TabCommand extends Command {
   /**

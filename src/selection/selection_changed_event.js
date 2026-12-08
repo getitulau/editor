@@ -5,10 +5,10 @@
  * @fileoverview The event a Selection dispatches when its range changes, and where the change came from.
  * Listen for SelectionEventType.SELECTION_CHANGED on the selection to read the new range.
  */
-import {Range} from '../range/range.js';
-import {Selection} from './selection.js';
 import {SelectionEventType} from './selection_event_type.ts';
 import {Event} from '../events/event.ts';
+/** @import {Range} from '../range/range.js' */
+/** @import {Selection} from './selection.js' */
 
 /**
  * Where a selection change came from. KEYBOARD covers every range set through

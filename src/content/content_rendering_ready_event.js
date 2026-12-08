@@ -5,9 +5,9 @@
  * @fileoverview The event a leaf node dispatches (NodeEventType.RENDERING_READY)
  * once its content has been arranged into lines and is ready to render.
  */
-import {Node} from './node.js';
 import {NodeEventType} from './node_event_type.ts';
 import {Event} from '../events/event.ts';
+/** @import {Node} from './node.js' */
 
 /**
  * A node's content is ready to render.

@@ -16,9 +16,9 @@ import {FontDetails} from '../../src/fonts/font_details.ts';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {Range} from '../../src/range/range.js';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
-import {RangeOffset} from '../../src/range/range_offset.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+/** @import {RangeOffset} from '../../src/range/range_offset.js' */
 
 
 describe('RuntimeTextStylesConfiguration', () => {

@@ -23,9 +23,7 @@ import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {ListItem} from '../../src/content/list_item.js';
 import {List} from '../../src/content/list.js';
-import {NodeRange} from '../../src/range/node_range.js';
 import {Paragraph} from '../../src/content/paragraph.js';
-import {RangeOffset} from '../../src/range/range_offset.js';
 import {Range} from '../../src/range/range.js';
 import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
@@ -36,6 +34,8 @@ import {KeyCodes} from '../../src/events/key_codes.ts';
 import {listenOnce} from '../../src/events/events.ts';
 import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEvent} from '../test_events.js';
 import {MouseButton} from '../../src/events/browser_event.ts';
+/** @import {NodeRange} from '../../src/range/node_range.js' */
+/** @import {RangeOffset} from '../../src/range/range_offset.js' */
 
 
 describe('Selection', () => {

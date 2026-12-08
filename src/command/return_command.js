@@ -8,13 +8,13 @@
  */
 import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
-import {Document} from '../document/document.js';
 import {List} from '../content/list.js';
-import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {Range} from '../range/range.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
+/** @import {Document} from '../document/document.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 export class ReturnCommand extends Command {
   constructor() {

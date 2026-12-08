@@ -5,10 +5,10 @@
  * @fileoverview One end of a Range: an offset in a leaf node, where it falls in the node's lines, and the
  * caret rectangle there. Nodes build them, as Node#getRangeOffsetForOffset does.
  */
-import {Node} from '../content/node.js';
-import {NodeOffsetInfo} from './node_offset_info.js';
 import {getBounds} from '../utils/style.ts';
-import {Rect} from '../utils/math.ts';
+/** @import {Node} from '../content/node.js' */
+/** @import {NodeOffsetInfo} from './node_offset_info.js' */
+/** @import {Rect} from '../utils/math.ts' */
 
 export class RangeOffset {
   /**

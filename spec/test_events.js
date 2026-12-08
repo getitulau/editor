@@ -5,8 +5,8 @@
  * @fileoverview Helpers that dispatch real DOM mouse and keyboard events in
  * specs.
  */
-import {Coordinate} from '../src/utils/math.ts';
 import {MouseButton} from '../src/events/browser_event.ts';
+/** @import {Coordinate} from '../src/utils/math.ts' */
 
 /**
  * Dispatches a mouse event.

@@ -6,12 +6,12 @@
  * in a document. Create one with `new Paragraph(content)` or from its JSON model
  * (`nodeType: 'paragraph'`).
  */
-import {Content} from './content.js';
 import {LeafNode} from './leaf_node.js';
-import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeType} from './node_type.ts';
-import {Node} from './node.js';
 import {createElement} from '../utils/dom.ts';
+/** @import {Content} from './content.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {Node} from './node.js' */
 
 /**
  * A paragraph of formatted text.

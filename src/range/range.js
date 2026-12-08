@@ -5,7 +5,7 @@
  * @fileoverview A range of a document, from one RangeOffset to another: whole nodes and parts of text. The
  * selection holds one; nodes build its offsets.
  */
-import {RangeOffset} from './range_offset.js';
+/** @import {RangeOffset} from './range_offset.js' */
 
 export class Range {
   /**

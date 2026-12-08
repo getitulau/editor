@@ -7,11 +7,11 @@
  * nodes back and restores the selection; redo selects the same range and runs execute() again.
  */
 import {Command} from './command.ts';
-import {Document} from '../document/document.js';
 import {Range} from '../range/range.js';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {assert} from '../utils/asserts.ts';
 /** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
+/** @import {Document} from '../document/document.js' */
 
 /**
  * @abstract

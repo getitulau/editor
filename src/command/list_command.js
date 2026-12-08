@@ -6,7 +6,6 @@
  * selected items back into paragraphs instead. Run new ListCommand() through the command manager.
  */
 import {BaseNodeStyle} from '../style/node/base_node_style.ts';
-import {Document} from '../document/document.js';
 import {LeafNode} from '../content/leaf_node.js';
 import {ListItem} from '../content/list_item.js';
 import {List} from '../content/list.js';
@@ -15,6 +14,7 @@ import {Range} from '../range/range.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {env} from '../env.js';
 import {setFocusToEditor} from '../base.ts';
+/** @import {Document} from '../document/document.js' */
 
 export class ListCommand extends SimpleCommandBase {
   constructor() {

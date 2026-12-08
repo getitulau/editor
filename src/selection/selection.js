@@ -9,17 +9,12 @@
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {BranchNode} from '../content/branch_node.js';
 import {Caret} from '../caret.js';
-import {Content} from '../content/content.js';
-import {Document} from '../document/document.js';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
-import {Line} from '../content/line.js';
 import {Node} from '../content/node.js';
-import {OffsetWordInfo} from '../content/types/offset_word_info.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
 import {env} from '../env.js';
@@ -28,7 +23,6 @@ import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';
 import {getBounds, getComputedStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {dispose} from '../utils/disposable.ts';
-import {Rect} from '../utils/math.ts';
 import {platform} from '../utils/user_agent.ts';
 import {EventTarget} from '../events/event_target.ts';
 import {KeyEventType} from '../events/key_handler.ts';
@@ -41,6 +35,12 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {BrowserEvent} from '../events/browser_event.ts' */
 /** @import {KeyEvent, KeyHandler} from '../events/key_handler.ts' */
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
+/** @import {Content} from '../content/content.js' */
+/** @import {Document} from '../document/document.js' */
+/** @import {Line} from '../content/line.js' */
+/** @import {OffsetWordInfo} from '../content/types/offset_word_info.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {Rect} from '../utils/math.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.

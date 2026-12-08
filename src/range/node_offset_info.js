@@ -6,8 +6,8 @@
  * for a leaf inside a branch node such as a list, the offset in the topmost branch. A RangeOffset carries
  * one; leaf and branch nodes build them.
  */
-import {Line} from '../content/line.js';
-import {Node} from '../content/node.js';
+/** @import {Line} from '../content/line.js' */
+/** @import {Node} from '../content/node.js' */
 
 export class NodeOffsetInfo {
   /**

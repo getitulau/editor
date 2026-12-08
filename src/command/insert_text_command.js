@@ -7,15 +7,15 @@
  * Run new InsertTextCommand(text) through the command manager.
  */
 import {Content} from '../content/content.js';
-import {Document} from '../document/document.js';
 import {Range} from '../range/range.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {RemoveCommand} from './remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {forEach, unsafeClone} from '../utils/object.ts';
 import {isEmptyOrWhitespace} from '../utils/string.ts';
+/** @import {Document} from '../document/document.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 export class InsertTextCommand extends SimpleCommandBase {
   /**

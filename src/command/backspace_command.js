@@ -6,12 +6,12 @@
  * otherwise it runs RemoveCommand to remove what is before the caret or the selected range.
  */
 import {Command} from './command.ts';
-import {Document} from '../document/document.js';
 import {LeafNode} from '../content/leaf_node.js';
 import {NodeStyle} from '../style/node/node_style.ts';
-import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {RemoveCommand} from './remove_command.js';
+/** @import {Document} from '../document/document.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 export class BackspaceCommand extends Command {
   constructor() {

@@ -6,7 +6,7 @@
  * the element they are rendered in. Each layout type has a subclass.
  */
 import {Disposable} from '../utils/disposable.ts';
-import {Node} from '../content/node.js';
+/** @import {Node} from '../content/node.js' */
 
 /**
  * The top-level nodes of a document and their element. Nodes added here are

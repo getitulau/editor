@@ -6,8 +6,8 @@
  * Node#getWordsInformationAroundOffset returns them: their text, their range and
  * where the offset falls in that text.
  */
-import {Content} from '../content.js';
-import {Range} from '../../range/range.js';
+/** @import {Content} from '../content.js' */
+/** @import {Range} from '../../range/range.js' */
 
 /**
  * Words around an offset in a node.

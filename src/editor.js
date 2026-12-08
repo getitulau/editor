@@ -12,7 +12,6 @@ import {Component, ComponentError} from './ui/component.ts';
 import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
 import {FontsManager} from './fonts/fonts_manager.ts';
-import {ImeEvent} from './typing/ime_event.js';
 import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.js';
 import {KeyCodes} from './events/key_codes.ts';
@@ -33,6 +32,7 @@ import {setUnselectable} from './utils/style.ts';
 /** @import {DocumentModel} from './typedefs.ts' */
 /** @import {KeyEvent} from './events/key_handler.ts' */
 /** @import {InsertTextEvent} from './typing/insert_text_event.ts' */
+/** @import {ImeEvent} from './typing/ime_event.js' */
 
 /** Keys pressed with others, such as Shift for Shift+Tab: they don't end what Escape started. */
 const MODIFIER_KEYS = [KeyCodes.SHIFT, KeyCodes.CTRL, KeyCodes.ALT, KeyCodes.META, KeyCodes.MAC_FF_META];

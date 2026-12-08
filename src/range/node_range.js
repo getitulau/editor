@@ -5,7 +5,7 @@
  * @fileoverview The selected part of one node, from one offset to another. A node keeps one while part of
  * it is selected.
  */
-import {NodeOffsetInfo} from './node_offset_info.js';
+/** @import {NodeOffsetInfo} from './node_offset_info.js' */
 
 export class NodeRange {
   /**

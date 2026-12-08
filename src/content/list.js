@@ -12,19 +12,19 @@ import {Content} from './content.js';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {LeafNode} from './leaf_node.js';
 import {ListItem} from './list_item.js';
-import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {NodeType} from './node_type.ts';
-import {Node} from './node.js';
 import {Paragraph} from './paragraph.js';
-import {Range} from '../range/range.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {env} from '../env.js';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {Component} from '../ui/component.ts' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {Node} from './node.js' */
+/** @import {Range} from '../range/range.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 /**
  * A list of items and nested lists.

@@ -26,7 +26,6 @@ import {NodeOffsetInfo} from '../range/node_offset_info.js';
 import {NodeRange} from '../range/node_range.js';
 import {Node} from './node.js';
 import {NodeEventType} from './node_event_type.ts';
-import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.js';
 import {Range} from '../range/range.js';
 import {env} from '../env.js';

@@ -8,19 +8,19 @@
  * nodes made of other nodes (List).
  */
 import {Component} from '../ui/component.ts';
-import {Content} from './content.js';
-import {NodeOffsetInfo} from '../range/node_offset_info.js';
-import {NodeRange} from '../range/node_range.js';
 import {NodeEventType} from './node_event_type.ts';
-import {OffsetWordInfo} from './types/offset_word_info.js';
-import {Range} from '../range/range.js';
-import {RangeOffset} from '../range/range_offset.js';
 import {createElement} from '../utils/dom.ts';
 /** @import {NodeModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
 /** @import {NodeType} from './node_type.ts' */
 /** @import {TextStyle} from '../style/text/text_style.ts' */
 /** @import {DIRECTIONS, GRANULARITY} from '../base.ts' */
+/** @import {Content} from './content.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {NodeRange} from '../range/node_range.js' */
+/** @import {OffsetWordInfo} from './types/offset_word_info.js' */
+/** @import {Range} from '../range/range.js' */
+/** @import {RangeOffset} from '../range/range_offset.js' */
 
 /**
  * A document node.
