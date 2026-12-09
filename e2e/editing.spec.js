@@ -500,6 +500,49 @@ test.describe('formatting', () => {
     expect(style).toBe('italic 300');
   });
 
+  test('makes pasted text in a variation it can\'t read italic at weight 400', async ({page}) => {
+    // The style, weight and family of the pasted word.
+    const style = () => page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Pasted'));
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent.includes('Pasted')) {
+          const {fontStyle, fontWeight, fontFamily} = getComputedStyle(node.parentElement);
+          return `${fontStyle} ${fontWeight} ${fontFamily}`;
+        }
+      }
+      return null;
+    });
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    // A paste of the editor's own nodes keeps their fonts.
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData('application/vnd.itulau-document-slice', JSON.stringify([{
+        'nodeType': 'paragraph',
+        'content': {
+          'text': 'Pasted',
+          'styles': {
+            'font': [{'variation': 'Liberation Mono:n7:extra', 'size': 12, 'offsets': [{'start': 0, 'end': 6}]}],
+          },
+        },
+      }]));
+      data.setData('text/plain', 'Pasted');
+      document.querySelector('.itulau-input').dispatchEvent(
+          new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    });
+    expect(await style()).toMatch(/^normal 400 "?Liberation Mono/);
+
+    for (let i = 0; i < 'Pasted'.length; i++) {
+      await page.keyboard.press('Shift+ArrowLeft');
+    }
+    const italic = page.getByRole('button', {name: 'Italic', exact: true});
+    await italic.click();
+
+    await expect(italic).toHaveAttribute('aria-pressed', 'true');
+    expect(await style()).toMatch(/^italic 400 "?Liberation Mono/);
+  });
+
   test('names a weight the font family lacks, kept from the family before', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     for (let i = 0; i < 4; i++) {

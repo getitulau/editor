@@ -37,7 +37,7 @@ let instance: FontsManager | undefined;
 
 export class FontsManager {
   /** Fonts by font variation description. */
-  private readonly fontsCache: Record<string, Font> = {};
+  private readonly fontsCache = new Map<string, Font>();
 
   /** The fonts to use. */
   private readonly fontsMap: FontsMap;
@@ -68,17 +68,17 @@ export class FontsManager {
   }
 
   /**
-   * @param fontVariationDescription Font variation description, such as 'Liberation Sans:n4'. See
-   *    https://github.com/typekit/fvd.
+   * @param fontVariationDescription Font variation description, such as 'Liberation Sans:n4': the family, then
+   *    everything after the first colon as the variation. See https://github.com/typekit/fvd.
    * @return The font it describes, created once and cached.
    */
   getFontFromVariationDescription(fontVariationDescription: string): Font {
-    let font = this.fontsCache[fontVariationDescription];
+    let font = this.fontsCache.get(fontVariationDescription);
 
     if (font === undefined) {
-      let groups = fontVariationDescription.split(':');
-      font = new Font(groups[0], groups[1]);
-      this.fontsCache[fontVariationDescription] = font;
+      const [name, ...variation] = fontVariationDescription.split(':');
+      font = new Font(name, variation.join(':'));
+      this.fontsCache.set(fontVariationDescription, font);
     }
 
     return font;

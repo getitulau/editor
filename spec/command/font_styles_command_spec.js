@@ -289,7 +289,8 @@ describe('FontStylesCommand', () => {
     }
 
     // The editor sets such text in normal 400, so italic keeps that weight.
-    const UNREADABLE_VARIATIONS = ['Liberation Sans:I7', 'Liberation Sans:x7', 'Liberation Sans'];
+    const UNREADABLE_VARIATIONS =
+        ['Liberation Sans:I7', 'Liberation Sans:x7', 'Liberation Sans:n7:extra', 'Liberation Sans'];
 
     it('should make a selected range in a variation it can\'t read italic at weight 400', async () => {
       for (const variation of UNREADABLE_VARIATIONS) {
@@ -322,6 +323,22 @@ describe('FontStylesCommand', () => {
         const typed = paragraph.toModel().content.styles['font'].find((font) =>
             font['offsets'].some((offset) => offset['start'] <= 11 && offset['end'] >= 14));
         expect(typed['variation'], variation).toBe('Liberation Sans:i4');
+      }
+    });
+
+    it('should set and format text in a family named as a property every object has', async () => {
+      for (const family of ['constructor', '__proto__']) {
+        const paragraph = renderParagraphIn(family);
+        const commandManager = doc.getCommandManager();
+        doc.getSelection().setAndUpdateSelection(
+            new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(11)));
+
+        commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+        await waitFor(() => !commandManager.executionInProgress());
+
+        const italic = paragraph.toModel().content.styles['font'].find((font) =>
+            font['offsets'].some((offset) => offset['start'] === 6 && offset['end'] === 11));
+        expect(italic['variation'], family).toBe(`${family}:i4`);
       }
     });
   });
