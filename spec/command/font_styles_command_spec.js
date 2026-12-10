@@ -11,8 +11,11 @@ import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.js';
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {Range} from '../../src/range/range.js';
+import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
+import {TextStyle} from '../../src/style/text/text_style.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 
@@ -269,23 +272,37 @@ describe('FontStylesCommand', () => {
     });
 
     /**
-     * Renders 'Lorem ipsum dolor sit amet' set in one font variation, in place of the test paragraph.
-     * @return {!Paragraph}
+     * Renders nodes in place of the test paragraph.
+     * @param {!Array<!NodeModel>} nodes
      */
-    function renderParagraphIn(variation) {
+    function renderNodes(nodes) {
       dispose(doc);
       removeChildren(fakeEditorContainer);
-      documentModel.content = [Object.assign(new NodeModel, {
-        'nodeType': 'paragraph',
-        'content': {
-          'text': 'Lorem ipsum dolor sit amet',
-          'styles': {'font': [{'variation': variation, 'size': 12, 'offsets': [{'start': 0, 'end': 26}]}]},
-        },
-      })];
+      documentModel.content = nodes;
       keyHandler = new KeyHandler(document);
       doc = new Document(keyHandler, documentModel);
       doc.render(fakeEditorContainer);
+    }
+
+    /**
+     * Renders 'Lorem ipsum dolor sit amet' set in fonts, in place of the test paragraph.
+     * @param {!Array<!Object>} fonts Font ranges that cover the text.
+     * @return {!Paragraph}
+     */
+    function renderParagraphInFonts(fonts) {
+      renderNodes([Object.assign(new NodeModel, {
+        'nodeType': 'paragraph',
+        'content': {'text': 'Lorem ipsum dolor sit amet', 'styles': {'font': fonts}},
+      })]);
       return doc.getNodeAt(0);
+    }
+
+    /**
+     * Renders 'Lorem ipsum dolor sit amet' set in one font variation at size 12, in place of the test paragraph.
+     * @return {!Paragraph}
+     */
+    function renderParagraphIn(variation) {
+      return renderParagraphInFonts([{'variation': variation, 'size': 12, 'offsets': [{'start': 0, 'end': 26}]}]);
     }
 
     // The editor sets such text in normal 400, so italic keeps that weight.
@@ -340,6 +357,115 @@ describe('FontStylesCommand', () => {
             font['offsets'].some((offset) => offset['start'] === 6 && offset['end'] === 11));
         expect(italic['variation'], family).toBe(`${family}:i4`);
       }
+    });
+
+    it('should report the font the selected text takes after a change, for the text typed over it', async () => {
+      /**
+       * Makes 'ipsum dolor' italic in 'Lorem ipsum dolor sit amet', set in Roboto:n3 at size 12 up to the 'm' of
+       * 'ipsum' and in another font from there.
+       * @param {!Object} font The other font.
+       * @return {!Promise<!Array<?Object>>} The font of the selection, as each font change reported it.
+       */
+      const makeItalic = async (font) => {
+        const paragraph = renderParagraphInFonts([
+          {'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 10}]},
+          {...font, 'offsets': [{'start': 10, 'end': 26}]},
+        ]);
+        const commandManager = doc.getCommandManager();
+        const configuration = doc.getRuntimeTextStylesConfiguration();
+        const type = RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE;
+        const reported = [];
+        const listener = () => reported.push(configuration.getTextStyleConfiguration(TextStyle.FONT));
+        doc.getSelection().setAndUpdateSelection(
+            new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(17)));
+
+        listen(configuration, type, listener);
+        try {
+          commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+          await waitFor(() => !commandManager.executionInProgress());
+        } finally {
+          unlisten(configuration, type, listener);
+        }
+        return reported;
+      };
+
+      // Two families stay two fonts, and so do a size saved as a number and as a string.
+      expect(await makeItalic({'variation': 'Liberation Sans:n4', 'size': 12})).toEqual([null]);
+      expect(await makeItalic({'variation': 'Roboto:i3', 'size': '12'})).toEqual([null]);
+      expect(await makeItalic({'variation': 'Roboto:i3', 'size': 12}))
+          .toEqual([{'variation': 'Roboto:i3', 'size': 12}]);
+
+      // The space before the selection is in Roboto:n3, so text typed over it is italic only in the reported font.
+      const commandManager = doc.getCommandManager();
+      commandManager.executeCommand(new InsertTextCommand('x'));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      const typed = doc.getNodeAt(0).toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] <= 6 && offset['end'] >= 7));
+      expect([typed['variation'], typed['size']]).toEqual(['Roboto:i3', 12]);
+    });
+
+    it('should leave an empty paragraph the selection ends at out of the font it reports after a change', async () => {
+      renderNodes([
+        Object.assign(new NodeModel, {'nodeType': 'paragraph', 'content': {'text': 'abc',
+          'styles': {'font': [{'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]}]}}}),
+        Object.assign(new NodeModel, {'nodeType': 'paragraph', 'content': {'text': '', 'styles': {},
+          'defaultStyles': {'font': {'variation': 'Liberation Sans:n4', 'size': 12}}}}),
+      ]);
+      const commandManager = doc.getCommandManager();
+      doc.getSelection().setAndUpdateSelection(
+          new Range(doc.getNodeAt(0).getRangeOffsetForOffset(1), doc.getNodeAt(1).getRangeOffsetForOffset(0)));
+
+      commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getRuntimeTextStylesConfiguration().getTextStyleConfiguration(TextStyle.FONT))
+          .toEqual({'variation': 'Roboto:i3', 'size': 12});
+
+      // The 'a' before the selection is in Roboto:n3, so text typed over it is italic only in the reported font.
+      commandManager.executeCommand(new InsertTextCommand('x'));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      const typed = doc.getNodeAt(0).toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] <= 1 && offset['end'] >= 2));
+      expect([typed['variation'], typed['size']]).toEqual(['Roboto:i3', 12]);
+    });
+
+    it('should count an empty paragraph inside the selection or at its start in the font it reports after a change',
+        async () => {
+      const text = () => Object.assign(new NodeModel, {'nodeType': 'paragraph', 'content': {'text': 'abc',
+        'styles': {'font': [{'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]}]}}});
+      const empty = () => Object.assign(new NodeModel, {'nodeType': 'paragraph', 'content': {'text': '', 'styles': {},
+        'defaultStyles': {'font': {'variation': 'Liberation Sans:n4', 'size': 12}}}});
+
+      for (const nodes of [[text(), empty(), text()], [empty(), text()]]) {
+        renderNodes(nodes);
+        const commandManager = doc.getCommandManager();
+        doc.getSelection().setAndUpdateSelection(new Range(
+            doc.getNodeAt(0).getRangeOffsetForOffset(0), doc.getNodeAt(nodes.length - 1).getRangeOffsetForOffset(3)));
+
+        commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+        await waitFor(() => !commandManager.executionInProgress());
+        // The empty paragraph is in another family.
+        expect(doc.getRuntimeTextStylesConfiguration().getTextStyleConfiguration(TextStyle.FONT)).toBeNull();
+      }
+    });
+
+    it('should compare the fonts of a selection that ends at the start of an empty list', async () => {
+      renderNodes([
+        Object.assign(new NodeModel, {'nodeType': 'paragraph', 'content': {'text': 'abcdef', 'styles': {'font': [
+          {'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]},
+          {'variation': 'Liberation Sans:n4', 'size': 12, 'offsets': [{'start': 3, 'end': 6}]},
+        ]}}}),
+        Object.assign(new NodeModel, {'nodeType': 'list', 'childNodes': [{'nodeType': 'list-item',
+          'content': {'text': '', 'styles': {}, 'defaultStyles': {'font': {'variation': 'Roboto:n3', 'size': 12}}}}]}),
+      ]);
+      const commandManager = doc.getCommandManager();
+      doc.getSelection().setAndUpdateSelection(
+          new Range(doc.getNodeAt(0).getRangeOffsetForOffset(0), doc.getNodeAt(1).getRangeOffsetForOffset(0)));
+
+      commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, 'italic')));
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getRuntimeTextStylesConfiguration().getTextStyleConfiguration(TextStyle.FONT)).toBeNull();
     });
   });
 });

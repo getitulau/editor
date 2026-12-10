@@ -11,12 +11,13 @@ import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.js';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
+import {LeafNode} from '../content/leaf_node.js';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {env} from '../env.js';
 import {getCharsCount} from '../i18n/uchar.ts';
-import {forEach, unsafeClone} from '../utils/object.ts';
+import {equals, forEach, unsafeClone} from '../utils/object.ts';
 import {EventTarget} from '../events/event_target.ts';
 import {listen} from '../events/events.ts';
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
@@ -125,10 +126,33 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
    * @param {!FontDetails} fontDetails
    */
   setFontStyleConfiguration(fontDetails) {
-    this.setTextStyleConfigurationInternal_(TextStyle.FONT, {}, fontDetails);
+    const fontStyle = env['textStyles'][TextStyle.FONT];
+    // The font the change gives the selection: undefined before its first run, null once two runs differ.
+    let selectedFont;
+    let selectedFontBeforeLast;
+    const preProcessStyle = (configuration, currentInlineStyle, content, data) => {
+      const font = fontStyle.preProcessStyle(configuration, currentInlineStyle, content, data);
+      selectedFontBeforeLast = selectedFont;
+      if (selectedFont === undefined) {
+        selectedFont = font;
+      } else if (selectedFont !== null && !equals(selectedFont, font)) {
+        selectedFont = null;
+      }
+      return font;
+    };
+    this.selection_.updateContentStyle(TextStyle.FONT, {}, preProcessStyle, fontDetails, fontStyle);
+    // An empty paragraph the selection ends in isn't selected, as when the selection is read, and its default font
+    // came last. A list the selection ends at the start of gives no font.
+    const bottomNode = this.selection_.getRangeOffsetsInfo()?.bottomOffset.getNodeOffsetInfo().getRootNode();
+    if (bottomNode instanceof LeafNode && !bottomNode.hasContent()) {
+      selectedFont = selectedFontBeforeLast;
+    }
 
     let fontStyleConfiguration = this.textStylesConfigurationsMap_[TextStyle.FONT];
-    if (fontStyleConfiguration) {
+    if (selectedFont !== undefined) {
+      this.textStylesConfigurationsMap_[TextStyle.FONT] = selectedFont;
+    } else if (fontStyleConfiguration) {
+      // A caret, or a selection without text: the font of the text typed next.
       const font = FontsManager.getInstance().getFontFromVariationDescription(fontStyleConfiguration['variation']);
       fontStyleConfiguration['variation'] = font.toVariationDescription(fontDetails);
       fontStyleConfiguration['size'] = fontDetails.fontSize || fontStyleConfiguration['size'];

@@ -500,6 +500,35 @@ test.describe('formatting', () => {
     expect(style).toBe('italic 300');
   });
 
+  test('types italic over normal and italic text made italic', async ({page}) => {
+    const italic = page.getByRole('button', {name: 'Italic', exact: true});
+    await clickAt(page, 'Labs: 30%', 6);
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    await italic.click();
+    // 'bs: 30': normal, then italic, after a normal 'a'.
+    await clickAt(page, 'Labs: 30%', 2);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Shift+ArrowRight');
+    }
+    await italic.click();
+    await page.keyboard.type('x');
+
+    const style = await page.evaluate(() => {
+      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
+        element.textContent.includes('Lax%'));
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent.includes('x')) {
+          return getComputedStyle(node.parentElement).fontStyle;
+        }
+      }
+      return null;
+    });
+    expect(style).toBe('italic');
+  });
+
   test('makes pasted text in a variation it can\'t read italic at weight 400', async ({page}) => {
     // The style, weight and family of the pasted word.
     const style = () => page.evaluate(() => {
