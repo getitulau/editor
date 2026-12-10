@@ -89,14 +89,20 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
   }
 
   /**
-   * Applies a text style to the selection.
+   * Applies a text style to the selection, then dispatches TEXT_STYLE_CONFIGURATION_CHANGE. Font details given
+   * with the font style apply as setFontStyleConfiguration() applies them, in place of the configuration, and
+   * dispatch its FONT_CONFIGURATION_CHANGE first.
    * @param {!TextStyle} textStyle
    * @param {!Object} configuration The style's configuration.
-   * @param {!Object=} opt_data Data for the style's preProcessStyle.
+   * @param {!Object=} opt_data Data for the style's preProcessStyle: font details for the font style.
    */
   setTextStyleConfiguration(textStyle, configuration, opt_data) {
-    this.setTextStyleConfigurationInternal_(textStyle, configuration, opt_data);
-    this.textStylesConfigurationsMap_[textStyle] = configuration;
+    if (textStyle === TextStyle.FONT && opt_data) {
+      this.setFontStyleConfiguration(/** @type {!FontDetails} */(opt_data));
+    } else {
+      this.setTextStyleConfigurationInternal_(textStyle, configuration, opt_data);
+      this.textStylesConfigurationsMap_[textStyle] = configuration;
+    }
     this.dispatchEvent(RuntimeTextStylesConfigurationEventType.TEXT_STYLE_CONFIGURATION_CHANGE);
   }
 
@@ -123,7 +129,7 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
 
   /**
    * Applies font details to the selection. Details left unset keep their current values.
-   * @param {!FontDetails} fontDetails
+   * @param {!FontDetails} fontDetails Made by the FontDetails constructor, which checks its details.
    */
   setFontStyleConfiguration(fontDetails) {
     const fontStyle = env['textStyles'][TextStyle.FONT];

@@ -359,6 +359,57 @@ describe('FontStylesCommand', () => {
       }
     });
 
+    it('should keep the text\'s style or weight in place of one it can\'t read', async () => {
+      const cases = [['italic', 'bold', 'Roboto:i3'], ['Italic', '700', 'Roboto:n7']];
+      for (const [style, weight, expected] of cases) {
+        const paragraph = renderParagraphIn('Roboto:n3');
+        const commandManager = doc.getCommandManager();
+        doc.getSelection().setAndUpdateSelection(
+            new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(11)));
+
+        commandManager.executeCommand(new FontStylesCommand(new FontDetails(null, null, style, weight)));
+        await waitFor(() => !commandManager.executionInProgress());
+
+        const changed = paragraph.toModel().content.styles['font'].find((font) =>
+            font['offsets'].some((offset) => offset['start'] === 6 && offset['end'] === 11));
+        expect(changed['variation'], `${style} ${weight}`).toBe(expected);
+      }
+    });
+
+    it('should report the font the selected text takes after font details given with the font style', async () => {
+      const paragraph = renderParagraphInFonts([
+        {'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 10}]},
+        {'variation': 'Roboto:i3', 'size': 12, 'offsets': [{'start': 10, 'end': 26}]},
+      ]);
+      const commandManager = doc.getCommandManager();
+      const configuration = doc.getRuntimeTextStylesConfiguration();
+      const types = [RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
+        RuntimeTextStylesConfigurationEventType.TEXT_STYLE_CONFIGURATION_CHANGE];
+      const reported = [];
+      const listener = (e) => reported.push([e.type, configuration.getTextStyleConfiguration(TextStyle.FONT)]);
+      doc.getSelection().setAndUpdateSelection(
+          new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(17)));
+
+      types.forEach((type) => listen(configuration, type, listener));
+      try {
+        configuration.setTextStyleConfiguration(
+            TextStyle.FONT, {'variation': 'Roboto:i3', 'size': 12}, new FontDetails(null, null, 'italic'));
+      } finally {
+        types.forEach((type) => unlisten(configuration, type, listener));
+      }
+
+      const italic = {'variation': 'Roboto:i3', 'size': 12};
+      expect(reported).toEqual([[types[0], italic], [types[1], italic]]);
+
+      // The space before the selection is in Roboto:n3, so text typed over it is italic only in the reported font.
+      commandManager.executeCommand(new InsertTextCommand('x'));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      const typed = doc.getNodeAt(0).toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] <= 6 && offset['end'] >= 7));
+      expect([typed['variation'], typed['size']]).toEqual(['Roboto:i3', 12]);
+    });
+
     it('should report the font the selected text takes after a change, for the text typed over it', async () => {
       /**
        * Makes 'ipsum dolor' italic in 'Lorem ipsum dolor sit amet', set in Roboto:n3 at size 12 up to the 'm' of

@@ -13,7 +13,8 @@ import {setFocusToEditor} from '../base.ts';
 
 export class FontStylesCommand extends SimpleCommandBase {
   /**
-   * @param {!FontDetails} fontDetails
+   * @param {!FontDetails} fontDetails The font to apply, made by the FontDetails constructor, which checks its
+   *     details. The command keeps it, not a copy, so it must not change after.
    */
   constructor(fontDetails) {
     super();

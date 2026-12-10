@@ -7,11 +7,15 @@
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {FontDetails} from '../../src/fonts/font_details.ts';
+import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {Range} from '../../src/range/range.js';
+import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {TextStyleCommand} from '../../src/command/text_style_command.js';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 
@@ -226,6 +230,69 @@ describe('TextStyleCommand', () => {
       await waitFor(() => !commandManager.executionInProgress());
       const textStyles = doc.getNodeAt(0).getContentAt(28, 56).getTextStyles();
       expect(textStyles.hasOwnProperty('backgroundColor')).toBe(false);
+    });
+
+    it('should apply the font details given with the font style to the selected text', async () => {
+      const commandManager = doc.getCommandManager();
+      const paragraph = doc.getNodeAt(0);
+      doc.getSelection().setAndUpdateSelection(
+          new Range(paragraph.getRangeOffsetForOffset(6), paragraph.getRangeOffsetForOffset(11)));
+
+      commandManager.executeCommand(new TextStyleCommand(TextStyle.FONT, {},
+          new FontDetails(null, '14', 'oblique', 'bold')));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      // The text there is in Liberation Sans:i7, and FontDetails reads no weight from 'bold', so the weight stays.
+      const changed = paragraph.toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] === 6 && offset['end'] === 11));
+      expect([changed['variation'], changed['size']]).toEqual(['Liberation Sans:o7', 14]);
+    });
+
+    it('should set the font details given with the font style for the text typed at the caret', async () => {
+      const commandManager = doc.getCommandManager();
+      const paragraph = doc.getNodeAt(0);
+      const caret = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(20));
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+
+      commandManager.executeCommand(new TextStyleCommand(TextStyle.FONT, {},
+          new FontDetails(null, '14', 'oblique', 'bold')));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      const reported = doc.getRuntimeTextStylesConfiguration().getFontStyleConfiguration();
+      expect([reported.fontStyle, reported.fontSize]).toEqual(['oblique', 14]);
+
+      commandManager.executeCommand(new InsertTextCommand('x'));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      // The text there is in Liberation Sans:i7.
+      const typed = paragraph.toModel().content.styles['font'].find((font) =>
+          font['offsets'].some((offset) => offset['start'] <= 20 && offset['end'] >= 21));
+      expect([typed['variation'], typed['size']]).toEqual(['Liberation Sans:o7', 14]);
+    });
+
+    it('should tell the listeners of the font and of the text styles about font details set at the caret', async () => {
+      const commandManager = doc.getCommandManager();
+      const paragraph = doc.getNodeAt(0);
+      const caret = /** @type {!RangeOffset} */(paragraph.getRangeOffsetForOffset(20));
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const configuration = doc.getRuntimeTextStylesConfiguration();
+      const types = [RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
+        RuntimeTextStylesConfigurationEventType.TEXT_STYLE_CONFIGURATION_CHANGE];
+      const reported = [];
+      const listener = (e) => {
+        const font = configuration.getFontStyleConfiguration();
+        reported.push([e.type, font.fontStyle, font.fontSize]);
+      };
+
+      types.forEach((type) => listen(configuration, type, listener));
+      try {
+        commandManager.executeCommand(new TextStyleCommand(TextStyle.FONT, {}, new FontDetails(null, 14, 'oblique')));
+        await waitFor(() => !commandManager.executionInProgress());
+      } finally {
+        types.forEach((type) => unlisten(configuration, type, listener));
+      }
+
+      expect(reported).toEqual([[types[0], 'oblique', 14], [types[1], 'oblique', 14]]);
     });
   });
 });
