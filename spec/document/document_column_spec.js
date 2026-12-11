@@ -198,6 +198,21 @@ describe('DocumentColumn', () => {
     expect(top).toBeCloseTo(topOf(150), 0);
   });
 
+  it('moves the nodes below a change without pages, without placing their lines again', async () => {
+    await render();
+    const place = vi.spyOn(DocumentColumn.prototype, 'place');
+
+    doc.getNodeAt(0).appendText(Content.createFromModel(sansText(` ${LOREM}`)));
+    await Promise.resolve();
+
+    expect(place.mock.calls.length).toBeLessThanOrEqual(doc.getNodeAt(0).getChildCount());
+    const node = doc.getNodeAt(150);
+    node.getRangeOffsetForOffset(0);
+    const top = node.getElement().getBoundingClientRect().top - column().getBoundingClientRect().top;
+    expect(top).toBeCloseTo(topOf(150), 0);
+    expect(column().getBoundingClientRect().height).toBeCloseTo(topOf(200), 0);
+  });
+
   it('lays out a change before code reads the page of a line', async () => {
     await render('pages');
     const content = doc.getDocumentContent();
@@ -254,6 +269,25 @@ describe('DocumentColumn', () => {
     await Promise.resolve();
 
     expect(scroller.scrollTop).toBeGreaterThan(scrollTop);
+    expect(offset()).toBeCloseTo(before, 0);
+  });
+
+  it('keeps the text at the top of the view in place when it changes after the nodes above it moved', async () => {
+    await render();
+    const node = doc.getNodeAt(100);
+    const offset = () => node.getElement().getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    // The top of the view is in the first line of the node.
+    scroller.scrollTop = topOf(100);
+    scroller.dispatchEvent(new Event('scroll'));
+    scroller.scrollTop += offset() + 5;
+    scroller.dispatchEvent(new Event('scroll'));
+    const before = offset();
+
+    doc.getNodeAt(0).appendText(Content.createFromModel(sansText(` ${LOREM}`)));
+    await Promise.resolve();
+    node.appendText(Content.createFromModel(sansText(` ${LOREM}`)));
+    await Promise.resolve();
+
     expect(offset()).toBeCloseTo(before, 0);
   });
 

@@ -56,7 +56,9 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
   gets the top margin that moves it there, over the page frames. Nodes are never split across pages, so the
   selection and the caret work as they do without pages.
 - **One pass per change.** A change is laid out once it is done, so a change to every node costs one pass: from
-  the first node that changed to the first line after the last one that lands where it was.
+  the first node that changed to the first line after the last one that lands where it was. Without pages, the
+  nodes after the last one that changed keep their lines where they are in them and only move, so the pass moves
+  them without placing their lines again.
 - **Pages stack vertically.** Selection, hit testing and scrolling assume one vertical column. Side-by-side pages
   would come later, as a view over the layout.
 

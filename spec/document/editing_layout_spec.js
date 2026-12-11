@@ -18,7 +18,6 @@ import {InsertContentCommand} from '../../src/command/insert_content_command.js'
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {JustifyCommand} from '../../src/command/justify_command.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';
-import {Line} from '../../src/content/line.js';
 import {ListCommand} from '../../src/command/list_command.js';
 import {OutdentCommand} from '../../src/command/outdent_command.js';
 import {Range} from '../../src/range/range.js';
@@ -55,15 +54,6 @@ function sansText(text, size = 12) {
     styles: length ? {font: [{variation: 'Liberation Sans:n4', size, offsets: [{start: 0, end: length}]}]} : {},
     defaultStyles: {font: {variation: 'Liberation Sans:n4', size}},
   };
-}
-
-/** @return {!Array<!Line>} The lines of a node and of the nodes inside it, in order. */
-function linesOf(node) {
-  const lines = [];
-  node.forEachChild((child) => {
-    lines.push(...(child instanceof Line ? [child] : linesOf(child)));
-  });
-  return lines;
 }
 
 /**
@@ -121,20 +111,20 @@ describe('Layout after editing', () => {
     const columnTop = column.columnElement.getBoundingClientRect().top;
     const lines = [];
     for (let i = 0; i < target.getNodeCount(); i++) {
-      for (const line of linesOf(target.getNodeAt(i))) {
-        // The column's placements are private to TypeScript only.
+      // The column's members are private to TypeScript only.
+      for (const [line, top] of column.linesInColumn(i)) {
         const placed = column.placements.get(line);
         const text = line.getContent().getText();
         if (!placed) {
           lines.push(`unplaced ${text}`);
           continue;
         }
-        lines.push(`${Math.round(placed.top * 2) / 2} p${placed.page} ${text}`);
+        lines.push(`${Math.round(top * 2) / 2} p${placed.page} ${text}`);
         const element = line.getElement();
         if (element.isConnected) {
-          const top = element.getBoundingClientRect().top - columnTop;
-          if (Math.abs(top - placed.top) > 0.5) {
-            lines.push(`renders at ${top}, not ${placed.top}: ${text}`);
+          const rendered = element.getBoundingClientRect().top - columnTop;
+          if (Math.abs(rendered - top) > 0.5) {
+            lines.push(`renders at ${rendered}, not ${top}: ${text}`);
           }
         }
       }

@@ -76,6 +76,10 @@ export class DocumentColumn extends Component {
 
   private readonly settings: DocumentSettings;
   private readonly options: ColumnOptions;
+  /**
+   * Where layout last placed each line. Without pages, the lines of a node that only moved keep the tops they were
+   * placed at: linesInColumn() gives where they are.
+   */
   private readonly placements = new WeakMap<Line, PlacedLine>();
   /** Top and bottom of each top-level node in the column, by index. */
   private readonly tops: number[] = [];
@@ -304,16 +308,65 @@ export class DocumentColumn extends Component {
   }
 
   /**
-   * Places the lines of the nodes that changed and of the nodes after them, in one pass. It stops
-   * at the first line past the last changed node that would start where it did: every line from
-   * there on keeps its place.
+   * Lays out the changes since the last pass, in one pass from the first node that changed: the
+   * nodes that changed get their lines placed again, and the nodes after them follow until one
+   * stands where it was. Every node from there on keeps its place.
    */
   private layOut(): void {
     this.layoutPending = false;
     const count = this.getChildCount();
+    const {first, last} = this.takeChanges();
+
+    // The nodes above the first change keep their places, so the pass starts at the bottom of the
+    // node just above it. If that node isn't placed yet, it has no bottom, and the pass starts at the
+    // top of the column.
+    let start = first;
+    let top = first > 0 && first < count ? this.bottoms[first - 1] : 0;
+    if (Number.isNaN(top)) {
+      start = 0;
+      top = 0;
+    }
+
+    const frame = this.getFrame();
+    for (let i = start; i < count; i++) {
+      const pastChanges = i > last;
+      if (!frame && pastChanges && !Number.isNaN(this.bottoms[i])) {
+        // Without pages, a node below the changes keeps its lines where they are in it, and moves
+        // down or up by as much as the nodes above it grew or shrank: only its top and bottom change.
+        // Once one is where it was, so is every node after it.
+        if (this.tops[i] === top) {
+          break;
+        }
+        this.bottoms[i] += top - this.tops[i];
+        this.tops[i] = top;
+        top = this.bottoms[i];
+        continue;
+      }
+      const bottom = this.placeLines(i, top, frame, pastChanges);
+      if (bottom === null) {
+        break;
+      }
+      top = bottom;
+    }
+
+    if (this.options.pages) {
+      this.setPageCount(this.getLastPage() + 1);
+    }
+    // Nodes may have come near the view or left it.
+    this.windowUpdatePending = true;
+  }
+
+  /**
+   * Finds the nodes that changed since the last pass, and forgets them.
+   * @return The index of the first and of the last of them; first is the node count and last -1
+   *     when none changed.
+   */
+  private takeChanges(): {first: number, last: number} {
+    const count = this.getChildCount();
     let first = count;
     let last = -1;
     if (this.changed.size > 0) {
+      // The changes are a set of nodes, so one scan of the nodes in order finds the first and the last.
       for (let i = 0; i < count; i++) {
         if (this.changed.has(this.getChildAt(i) as Component)) {
           first = Math.min(first, i);
@@ -322,41 +375,34 @@ export class DocumentColumn extends Component {
       }
       this.changed.clear();
     }
-    let top = 0;
-    if (first > 0 && first < count) {
-      top = this.bottoms[first - 1];
-      if (Number.isNaN(top)) {
-        // A node before is not placed yet: place everything.
-        first = 0;
-        top = 0;
-      }
-    }
+    return {first, last};
+  }
 
-    const frame = this.getFrame();
-    let settled = false;
-    for (let i = first; i < count && !settled; i++) {
-      // A node whose first line moved has a new top even when the lines after settle.
-      this.tops[i] = top;
-      for (const line of linesOf(this.getChildAt(i))) {
-        const height = this.heightOf(line);
-        const placed = this.placements.get(line);
-        if (i > last && placed && placed.naturalTop === top && placed.height === height) {
-          settled = true;
-          break;
-        }
-        const placement = frame ? placeLine(top, height, frame) : {page: 0, top, spaceBefore: 0};
-        this.place(line, {...placement, naturalTop: top, height});
-        top = placement.top + height;
+  /**
+   * Places the lines of a node one after another from a top, each on the page it falls on.
+   * @param pastChanges Whether the node comes after the last one that changed, so its lines are as
+   *     they were.
+   * @return The bottom of the node, where the next one starts; null when the pass ends in it.
+   */
+  private placeLines(index: number, top: number, frame: PageFrame | null, pastChanges: boolean): number | null {
+    // The node's top follows its first line, even when the pass ends further down in it.
+    this.tops[index] = top;
+    for (const line of linesOf(this.getChildAt(index))) {
+      const height = this.heightOf(line);
+      const placed = this.placements.get(line);
+      // Past the changes, a line placed from the same top with the same height lands where it did,
+      // and so does every line after it: the pass ends. On pages, this happens once a page break
+      // takes up the shift.
+      if (frame && pastChanges && placed && placed.naturalTop === top && placed.height === height) {
+        return null;
       }
-      if (!settled) {
-        this.bottoms[i] = top;
-      }
+      // On pages, a line that doesn't fit on the rest of its page moves to the top of the next one.
+      const placement = frame ? placeLine(top, height, frame) : {page: 0, top, spaceBefore: 0};
+      this.place(line, {...placement, naturalTop: top, height});
+      top = placement.top + height;
     }
-
-    if (this.options.pages) {
-      this.setPageCount(this.getLastPage() + 1);
-    }
-    this.windowUpdatePending = true;
+    this.bottoms[index] = top;
+    return top;
   }
 
   private handleRenderingReady(e: ContentRenderingReadyEvent): void {
@@ -515,11 +561,10 @@ export class DocumentColumn extends Component {
     for (let index = first; index < Math.min(first + 2, this.getChildCount()); index++) {
       const node = this.getChildAt(index) as Component;
       let offset = 0;
-      for (const line of linesOf(node)) {
-        const placed = this.placements.get(line);
-        if (placed && placed.top + placed.height > top) {
-          const anchor = {node, index, offset, distance: placed.top - top};
-          if (placed.top >= top) {
+      for (const [line, lineTop, height] of this.linesInColumn(index)) {
+        if (lineTop + height > top) {
+          const anchor = {node, index, offset, distance: lineTop - top};
+          if (lineTop >= top) {
             return anchor;
           }
           cut ??= anchor;
@@ -537,28 +582,54 @@ export class DocumentColumn extends Component {
     if (!anchor || !this.scroller) {
       return;
     }
-    // A change can replace the node, as undo does: the node in its place then stands for it.
-    const count = this.getChildCount();
-    const node = anchor.node.getParent() === this ? anchor.node :
-        count > 0 ? this.getChildAt(Math.min(anchor.index, count - 1)) as Component : null;
+    // The anchor's node is usually still at its index. Nodes added or removed above it move it, and it
+    // is looked up then. A change can also replace it, as undo does: the node now at its index then
+    // stands for it.
+    let index = Math.min(anchor.index, this.getChildCount() - 1);
+    if (anchor.node.getParent() === this && this.getChildAt(index) !== anchor.node) {
+      index = this.indexOfChild(anchor.node);
+    }
+    if (index < 0) {
+      return;
+    }
     let offset = 0;
-    let placed: PlacedLine | undefined;
-    for (const line of node ? linesOf(node) : []) {
-      placed = this.placements.get(line);
+    let top = NaN;
+    for (const [line, lineTop] of this.linesInColumn(index)) {
+      top = lineTop;
       const length = line.getContent().getLength();
       if (offset + length > anchor.offset) {
         break;
       }
       offset += length;
     }
-    if (!placed) {
+    if (Number.isNaN(top)) {
       return;
     }
-    const moved = placed.top - anchor.distance - this.viewTop;
+    const moved = top - anchor.distance - this.viewTop;
     if (Math.abs(moved) >= 0.5) {
       this.scroller.scrollTop += moved;
       this.viewTop += moved;
       this.windowUpdatePending = true;
+    }
+  }
+
+  /**
+   * The lines of a top-level node, each with its top in the column and its height, from where layout
+   * placed it; NaN for a line not placed. Without pages, lines follow one another from the top of
+   * their node.
+   */
+  private *linesInColumn(index: number): Generator<[Line, number, number]> {
+    let top = this.tops[index];
+    for (const line of linesOf(this.getChildAt(index))) {
+      const placed = this.placements.get(line);
+      // On pages, a line's top takes in the space that moves it to the next page, so it comes from its
+      // placement. Without pages, the placement can be from before the node last moved, so the top
+      // comes from the node's. A line not placed yet has no top, and without pages neither have the
+      // lines after it.
+      const lineTop = !placed ? NaN : this.options.pages ? placed.top : top;
+      const height = placed?.height ?? NaN;
+      yield [line, lineTop, height];
+      top = lineTop + height;
     }
   }
 

@@ -3,8 +3,8 @@
 
 /**
  * @fileoverview Interface tests of how the view follows the caret: it stays while the caret moves inside it, and
- * scrolls only as far as it takes to keep the caret a line inside its top and bottom edges. On a document of ten
- * copies of the syllabus, on pages and in the flow layout.
+ * scrolls only as far as it takes to keep the caret a line inside its top and bottom edges, and the text that Enter
+ * moves down stays in place. On a document of ten copies of the syllabus, on pages and in the flow layout.
  */
 import {expect, test} from '@playwright/test';
 import {open} from './helpers.js';
@@ -49,23 +49,48 @@ async function pressTimes(page, key, times) {
   }
 }
 
+/** Scrolls the view and waits until the column puts the lines in view into the DOM. */
+async function scrollTo(page, top) {
+  await page.evaluate((scrollTop) => {
+    document.getElementById('itulau-viewport').scrollTop = scrollTop;
+  }, top);
+  await page.waitForFunction(() => {
+    const view = document.getElementById('itulau-viewport').getBoundingClientRect();
+    return [...document.querySelectorAll('.itulau-line')].some((line) => {
+      const box = line.getBoundingClientRect();
+      return box.top > view.top + 300 && box.bottom < view.bottom;
+    });
+  });
+}
+
+/**
+ * @return {!Promise<string>} The first line in view that overlaps the line before it or, in the flow layout,
+ *     stands apart from it; '' when each line follows the one before.
+ */
+function lineOutOfPlace(page, layout) {
+  return page.evaluate((flow) => {
+    const view = document.getElementById('itulau-viewport').getBoundingClientRect();
+    const lines = [...document.querySelectorAll('.itulau-line')]
+        .map((line) => ({text: line.textContent, box: line.getBoundingClientRect()}))
+        .filter(({box}) => box.bottom > view.top && box.top < view.bottom)
+        .sort((a, b) => a.box.top - b.box.top);
+    for (let i = 1; i < lines.length; i++) {
+      const gap = lines[i].box.top - lines[i - 1].box.bottom;
+      if (gap < -0.5 || (flow && gap > 0.5)) {
+        return `${gap}px before "${lines[i].text.slice(0, 40)}"`;
+      }
+    }
+    return '';
+  }, layout === 'flow');
+}
+
 for (const layout of ['pages', 'flow']) {
   test.describe(`the view, ${layout === 'pages' ? 'on pages' : 'in the flow layout'}`, () => {
     let errors;
 
     test.beforeEach(async ({page}) => {
       errors = await open(page, `?copies=10${layout === 'flow' ? '&layout=flow' : ''}`);
-      await page.evaluate((top) => {
-        document.getElementById('itulau-viewport').scrollTop = top;
-      }, START);
-      // The column puts the lines in view into the DOM after the scroll.
-      await page.waitForFunction(() => {
-        const view = document.getElementById('itulau-viewport').getBoundingClientRect();
-        return [...document.querySelectorAll('.itulau-line')].some((line) => {
-          const box = line.getBoundingClientRect();
-          return box.top > view.top + 300 && box.bottom < view.bottom;
-        });
-      });
+      await scrollTo(page, START);
     });
 
     test.afterEach(() => {
@@ -144,6 +169,20 @@ for (const layout of ['pages', 'flow']) {
       await page.keyboard.type('Typing here keeps the view where it is. ');
 
       expect((await viewState(page)).scrollTop).toBe(START);
+    });
+
+    test('keeps the text below Enter in place, and stays while typing in it', async ({page}) => {
+      await clickLine(page, 300);
+      await pressTimes(page, 'Enter', 3);
+      const top = START + 3000;
+      await scrollTo(page, top);
+      expect(await lineOutOfPlace(page, layout)).toBe('');
+
+      await clickLine(page, 300);
+      await page.keyboard.type('Typing here keeps the view where it is. ');
+
+      expect((await viewState(page)).scrollTop).toBe(top);
+      expect(await lineOutOfPlace(page, layout)).toBe('');
     });
 
     test('follows Enter at its bottom a line at a time', async ({page}) => {
