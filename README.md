@@ -102,7 +102,7 @@ npm ci
 | `npm run build` | Type-checks, then builds the library: `dist/editor.js`, the React entry point `dist/react.js` and the interface's compiled styles `dist/ui.css` |
 | `npm run build:site` | Builds the example site into `example/dist` |
 | `npm run preview:site` | Serves the built example site |
-| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pasting, selecting all, formatting and scrolling on long documents, in Chrome. `-- --copies 1,10,55` sets the sizes, `--runs 3` the runs, and `--url name=http://...` compares sites already running, such as a build of an earlier revision. See [Testing](docs/TESTING.md). |
+| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pressing Enter, typing until a line wraps, pasting, selecting all, formatting and scrolling on long documents, in Chrome. `-- --copies 1,10,55` sets the sizes, `--runs 3` the runs, `--layout flow` opens the documents in the flow layout, and `--url name=http://...` compares sites already running, such as a build of an earlier revision. See [Testing](docs/TESTING.md). |
 
 ---
 

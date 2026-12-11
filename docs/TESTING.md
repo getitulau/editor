@@ -22,7 +22,7 @@ that's the installed Google Chrome; on CI (with `CI` set), Playwright's Chromium
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
 | `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
-| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pasting, selecting all, formatting and scrolling on 1, 10 and 55 copies of the syllabus (`?doc=syllabus`). `-- --copies 1,500,1000 --runs 3` sets the sizes and runs; `--url name=http://...` (once or more) compares sites already running, such as a build of an earlier revision. |
+| `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pressing Enter, typing until a line wraps, pasting, selecting all, formatting and scrolling on 1, 10 and 55 copies of the syllabus (`?doc=syllabus`). `-- --copies 1,500,1000 --runs 3` sets the sizes and runs, `--layout flow` opens the documents in the flow layout, and `--url name=http://...` (once or more) compares sites already running, such as a build of an earlier revision. |
 
 The first local run needs Google Chrome installed. For Chromium instead, run `npx playwright install chromium`
 and set `CI=1`.

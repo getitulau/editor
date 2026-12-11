@@ -3,12 +3,13 @@
 
 /**
  * @fileoverview Times the editor on long documents, in Chrome through Playwright. For each site and document size
- * it opens the example, then types, selects all, makes everything bold, pastes paragraphs in the middle and
- * scrolls, and reports the main thread's busy time for each, from Chrome's own task metrics, as the median of a
- * few runs. By default it builds the example site and serves it on a free port while it runs; pass sites with
+ * it opens the example; then, in a paragraph in the middle, it types, presses Enter, types until a line wraps and
+ * pastes paragraphs; then it selects all, makes everything bold and scrolls. It reports the main thread's busy time
+ * for each, from Chrome's own task metrics, as the median of a few runs. `--layout flow` opens the documents in the
+ * flow layout. By default it builds the example site and serves it on a free port while it runs; pass sites with
  * `--url name=http://...` instead to compare them, such as a build of an earlier revision.
  *
- *     npm run bench -- [--copies 1,10,55] [--runs 3] [--url name=http://host:port/ ...]
+ *     npm run bench -- [--copies 1,10,55] [--runs 3] [--layout pages|flow] [--url name=http://host:port/ ...]
  */
 import {chromium} from 'playwright';
 import {build, preview} from 'vite';
@@ -17,6 +18,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const copiesList = option('--copies', '1,10,55').split(',').map(Number);
 const runs = Number(option('--runs', '3'));
+const layout = option('--layout', 'pages');
 const sites = args.flatMap((arg, i) => args[i - 1] === '--url' ? [arg.split(/=(.*)/s).slice(0, 2)] : []);
 let server = null;
 if (sites.length === 0) {
@@ -27,6 +29,9 @@ if (sites.length === 0) {
 
 const PASTE_PARAGRAPHS = 200;
 const TYPED = 'The quick brown fox jumps over the lazy dog. ';
+const ENTERS = 10;
+/** Keys typed one at a time until a line wraps. */
+const WRAPPING = 'lorem ipsum ';
 
 /** Waits until the change and the frames it causes are done. */
 const settle = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -48,22 +53,29 @@ async function measure(page, cdp, action) {
   return await busy(cdp) - before;
 }
 
-/** Clicks a line near the middle of the document. */
-async function clickMiddle(page) {
+/**
+ * Clicks a line of a paragraph near the middle of the document, near the line's start or, with `atEnd`, at the end
+ * of the paragraph's last line. The paragraph's element becomes `window.benchParagraph`.
+ */
+async function clickMiddle(page, atEnd = false) {
   await page.evaluate(() => {
     const viewport = document.getElementById('itulau-viewport');
     viewport.scrollTop = viewport.scrollHeight / 2;
   });
   await settle(page);
-  const point = await page.evaluate(() => {
+  const point = await page.evaluate((end) => {
     const view = document.getElementById('itulau-viewport').getBoundingClientRect();
-    const line = [...document.querySelectorAll('.itulau-line')].find((element) => {
-      const box = element.getBoundingClientRect();
-      return box.top > view.top + 100 && box.bottom < view.bottom - 100 && element.textContent.length > 30;
-    });
+    const line = [...document.querySelectorAll('.itulau-paragraph')]
+        .map((paragraph) => [...paragraph.querySelectorAll('.itulau-line')])
+        .flatMap((lines) => end ? lines.slice(-1) : lines)
+        .find((element) => {
+          const box = element.getBoundingClientRect();
+          return box.top > view.top + 100 && box.bottom < view.bottom - 100 && element.textContent.length > 30;
+        });
+    window.benchParagraph = line.closest('.itulau-paragraph');
     const box = line.getBoundingClientRect();
-    return {x: box.left + 40, y: box.top + box.height / 2};
-  });
+    return {x: end ? box.right - 1 : box.left + 40, y: box.top + box.height / 2};
+  }, atEnd);
   await page.mouse.click(point.x, point.y);
 }
 
@@ -77,16 +89,39 @@ async function runOnce(browser, url, copies) {
   const result = {};
 
   const start = Date.now();
-  await page.goto(`${url}?doc=syllabus&copies=${copies}`);
+  await page.goto(`${url}?doc=syllabus&copies=${copies}${layout === 'flow' ? '&layout=flow' : ''}`);
   await page.waitForFunction(() => /word/.test(document.querySelector('footer')?.textContent ?? ''), null,
       {timeout: 300000});
   await settle(page);
   result['open (wall)'] = Date.now() - start;
   result.open = await busy(cdp);
-  result.pages = Number((await page.textContent('footer')).match(/of ([\d,]+)/)?.[1].replace(/,/g, ''));
+  const pages = (await page.textContent('footer')).match(/of ([\d,]+)/)?.[1];
+  if (pages) {
+    result.pages = Number(pages.replace(/,/g, ''));
+  }
 
   await clickMiddle(page);
   result['type, per key'] = await measure(page, cdp, () => page.keyboard.type(TYPED)) / TYPED.length;
+
+  await clickMiddle(page);
+  result['Enter, per key'] = await measure(page, cdp, async () => {
+    for (let i = 0; i < ENTERS; i++) {
+      await page.keyboard.press('Enter');
+    }
+  }) / ENTERS;
+
+  await clickMiddle(page, true);
+  const lineCount = () => page.evaluate(() => window.benchParagraph.querySelectorAll('.itulau-line').length);
+  const lines = await lineCount();
+  for (let i = 0; !('key that wraps a line' in result); i++) {
+    if (i === 200) {
+      throw new Error(`No line wrapped in 200 keys, on ${copies} copies in the ${layout} layout`);
+    }
+    const time = await measure(page, cdp, () => page.keyboard.type(WRAPPING[i % WRAPPING.length]));
+    if (await lineCount() > lines) {
+      result['key that wraps a line'] = time;
+    }
+  }
 
   await clickMiddle(page);
   const text = Array.from({length: PASTE_PARAGRAPHS}, (_, i) =>
@@ -147,7 +182,8 @@ for (const copies of copiesList) {
       table[key][name] = key === 'pages' || key === 'errors' ? value : Number(value.toFixed(1));
     }
   }
-  const what = `${copies} ${copies === 1 ? 'copy' : 'copies'} of the syllabus`;
+  const what = `${copies} ${copies === 1 ? 'copy' : 'copies'} of the syllabus, ` +
+      `${layout === 'flow' ? 'in the flow layout' : 'on pages'}`;
   console.log(`\n${what} (ms of main-thread work, median of ${runs})`);
   console.table(table);
 }
