@@ -306,6 +306,19 @@ test.describe('the toolbar', () => {
 });
 
 test.describe('history and the clipboard', () => {
+  test('undoes underline across a backward selection without duplicating paragraphs', async ({page}) => {
+    const before = await texts(page);
+    const underline = page.getByRole('button', {name: 'Underline', exact: true});
+    await clickAt(page, 'Cells, membranes', 3);
+    await page.keyboard.press('Shift+ArrowUp');
+    await underline.click();
+    await expect(underline).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(underline).toHaveAttribute('aria-pressed', 'false');
+    expect(await texts(page)).toEqual(before);
+  });
+
   test('undo takes typing back and redo puts it again', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.type('abc');

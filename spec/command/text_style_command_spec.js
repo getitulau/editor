@@ -192,6 +192,31 @@ describe('TextStyleCommand', () => {
     removeChildren(fakeEditorContainer);
   });
 
+  it('undoes underline across a backward selection without duplicating paragraphs', async () => {
+    const paragraphs = ['alpha', 'beta', 'gamma'];
+    paragraphs.forEach((text, index) => {
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: {text, styles: {font: [font]}}}), index);
+    });
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(
+        doc.getNodeAt(1).getRangeOffsetForOffset(2), doc.getNodeAt(0).getRangeOffsetForOffset(1)));
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new TextStyleCommand(TextStyle.UNDERLINE, {}));
+    await waitFor(() => !manager.executionInProgress());
+    expect(doc.getNodeAt(0).toModel().content.styles.underline).toEqual([{offsets: [{start: 1, end: 5}]}]);
+
+    manager.undo();
+    await waitFor(() => !manager.executionInProgress());
+    expect(paragraphs.map((_, i) => doc.getNodeAt(i).getContent().getText())).toEqual(paragraphs);
+    expect(selection.toPlainText()).toBe('lpha\nbe');
+    expect(doc.getNodeAt(0).toModel().content.styles.underline).toBeUndefined();
+
+    manager.redo();
+    await waitFor(() => !manager.executionInProgress());
+    expect(doc.getNodeAt(1).toModel().content.styles.underline).toEqual([{offsets: [{start: 0, end: 2}]}]);
+  });
+
   describe('test execute', () => {
     it('should apply strikethrough style in selection', async () => {
       const commandManager = doc.getCommandManager();

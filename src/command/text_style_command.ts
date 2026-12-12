@@ -45,19 +45,17 @@ export class TextStyleCommand extends SimpleCommandBase {
   override execute(document: Document): boolean {
     const selection = document.getSelection();
     const range = selection.getSelectionRange()!;
-    const startRangeOffset = range.getStartRangeOffset();
-    const endRangeOffset = range.getEndRangeOffset();
-    const startNodeIndex = document.indexOfNode(startRangeOffset.getNodeOffsetInfo().getRootNode());
-    const endNodeIndex = document.indexOfNode(endRangeOffset.getNodeOffsetInfo().getRootNode());
 
-    selection.forEachNodeInSelection((node) => {
+    // Undo replaces the saved nodes in document order, even when the selection runs backwards.
+    selection.forEachNodeInSelection((node, index, start, end) => {
+      if (this.modelsToUndo_.length === 0) {
+        this.undoIndex_ = index;
+        this.undoStartNodeOffset_ = start;
+      }
+      this.undoEndNodeOffset_ = end;
       this.modelsToUndo_.push(node.toModel());
     });
-
-    this.undoIndex_ = startNodeIndex;
-    this.undoStartNodeOffset_ = startRangeOffset.getNodeOffsetInfo().getRootNodeOffset();
-    this.undoEndNodeOffset_ = endRangeOffset.getNodeOffsetInfo().getRootNodeOffset();
-    this.nodesToRemove_ = endNodeIndex - startNodeIndex + 1;
+    this.nodesToRemove_ = this.modelsToUndo_.length;
 
     if (this.configuration !== null) {
       this.runtimeTextStylesConfiguration.setTextStyleConfiguration(this.textStyle, this.configuration, this.data);
