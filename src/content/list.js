@@ -33,7 +33,7 @@ import {createElement} from '../utils/dom.ts';
 export class List extends BranchNode {
   /**
    * @param {!Array<!List|!ListItem>=} opt_items The list's items and nested lists.
-   * @param {?NodeStylesModel=} opt_nodeStyles The list's own styles, such as its indent.
+   * @param {?Partial<NodeStylesModel>=} opt_nodeStyles The list's own styles, such as its indent.
    */
   constructor(opt_items, opt_nodeStyles) {
     super(opt_items, opt_nodeStyles);

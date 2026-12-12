@@ -22,13 +22,13 @@ export {PaginatedDocumentContent} from './document/paginated_document_content.ts
 export {List} from './content/list.js';
 export {Range} from './range/range.js';
 
-export {FontStylesCommand} from './command/font_styles_command.js';
+export {FontStylesCommand} from './command/font_styles_command.ts';
 export {IndentCommand} from './command/indent_command.js';
-export {JustifyCommand} from './command/justify_command.js';
-export {ListCommand} from './command/list_command.js';
+export {JustifyCommand} from './command/justify_command.ts';
+export {ListCommand} from './command/list_command.ts';
 export {OutdentCommand} from './command/outdent_command.js';
-export {SubscriptCommand} from './command/subscript_command.js';
-export {SuperscriptCommand} from './command/superscript_command.js';
+export {SubscriptCommand} from './command/subscript_command.ts';
+export {SuperscriptCommand} from './command/superscript_command.ts';
 export {TextStyleCommand} from './command/text_style_command.js';
 
 export {NodeStyle} from './style/node/node_style.ts';

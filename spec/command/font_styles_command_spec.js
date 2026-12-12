@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/font_styles_command.js.
+ * @fileoverview Unit tests for src/command/font_styles_command.ts.
  */
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
-import {FontStylesCommand} from '../../src/command/font_styles_command.js';
+import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.js';
 import {Range} from '../../src/range/range.js';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';

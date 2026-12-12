@@ -43,7 +43,7 @@ import {NumberRange} from '../utils/math.ts';
 export class BranchNode extends Node {
   /**
    * @param {!Array<!BranchNode|!Node>=} opt_nodes The child nodes.
-   * @param {?NodeStylesModel=} opt_nodeStyles The node's own styles, such as its indent.
+   * @param {?Partial<NodeStylesModel>=} opt_nodeStyles The node's own styles, such as its indent.
    */
   constructor(opt_nodes, opt_nodeStyles) {
     super();
@@ -57,7 +57,7 @@ export class BranchNode extends Node {
 
     /**
      * The node's own styles.
-     * @type {?NodeStylesModel|undefined}
+     * @type {?Partial<NodeStylesModel>|undefined}
      * @private
      */
     this.nodeStyles_ = opt_nodeStyles;

@@ -9,33 +9,30 @@
 import {TextStyle} from '../style/text/text_style.ts';
 import {Command} from './command.ts';
 import {TextStyleCommand} from './text_style_command.js';
-/** @import {Document} from '../document/document.js' */
+import type {Document} from '../document/document.js';
 
 export class SubscriptCommand extends Command {
+  /** Whether to remove subscript instead of setting it. */
+  private readonly clean: boolean;
+
   /**
-   * @param {boolean=} opt_clean Whether to remove subscript instead of setting it
+   * @param opt_clean Whether to remove subscript instead of setting it
    */
   constructor(opt_clean = false) {
     super();
 
-    /**
-     * Whether to remove subscript instead of setting it.
-     * @const {boolean}
-     * @private
-     */
-    this.clean_ = opt_clean;
+    this.clean = opt_clean;
   }
 
   /**
    * Queues the text style commands that do the work: removing superscript as part of setting subscript.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Always false: the queued commands carry the history.
-   * @override
+   * @param document Editor document instance
+   * @return Always false: the queued commands carry the history.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const commandManager = document.getCommandManager();
 
-    if (this.clean_) {
+    if (this.clean) {
       commandManager.executeCommand(new TextStyleCommand(TextStyle.SUBSCRIPT, null));
     } else {
       commandManager.executeCommand(new TextStyleCommand(TextStyle.SUPERSCRIPT, null), true);
@@ -47,15 +44,13 @@ export class SubscriptCommand extends Command {
 
   /**
    * Never called: the command stays out of the history.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  undo(document) {}
+  override undo(document: Document): void {}
 
   /**
    * Never called: the command stays out of the history.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  redo(document) {}
+  override redo(document: Document): void {}
 }

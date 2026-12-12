@@ -8,52 +8,50 @@
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.js';
 import {setFocusToEditor} from '../base.ts';
-/** @import {FontDetails} from '../fonts/font_details.ts' */
-/** @import {Document} from '../document/document.js' */
+import type {Node} from '../content/node.js';
+import type {Document} from '../document/document.js';
+import type {FontDetails} from '../fonts/font_details.ts';
 
 export class FontStylesCommand extends SimpleCommandBase {
+  /** Font to apply. */
+  private readonly fontDetails: FontDetails;
+
+  private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
+
   /**
-   * @param {!FontDetails} fontDetails The font to apply, made by the FontDetails constructor, which checks its
+   * @param fontDetails The font to apply, made by the FontDetails constructor, which checks its
    *     details. The command keeps it, not a copy, so it must not change after.
    */
-  constructor(fontDetails) {
+  constructor(fontDetails: FontDetails) {
     super();
 
-    /**
-     * Font to apply.
-     * @const {!FontDetails}
-     */
-    this.fontDetails_ = fontDetails;
-
-    /**
-     * @const {!RuntimeTextStylesConfiguration}
-     * @private
-     */
-    this.runtimeTextStylesConfiguration_ = RuntimeTextStylesConfiguration.getInstance();
+    this.fontDetails = fontDetails;
+    this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
   }
 
   /**
    * Applies the font if a detail it sets differs from the selection's.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Whether the font was applied.
-   * @override
+   * @param document Editor document instance
+   * @return Whether the font was applied.
    */
-  execute(document) {
-    const runtimeTextStylesConfiguration = this.runtimeTextStylesConfiguration_;
-    const newFontDetails = this.fontDetails_;
-    const currentSelectionFontDetails =
-        /** @type {!FontDetails} */(runtimeTextStylesConfiguration.getFontStyleConfiguration());
+  override execute(document: Document): boolean {
+    const runtimeTextStylesConfiguration = this.runtimeTextStylesConfiguration;
+    const newFontDetails = this.fontDetails;
+    const currentSelectionFontDetails = runtimeTextStylesConfiguration.getFontStyleConfiguration();
     let result = false;
 
-    const differs = (value, current) => value != null && value !== current;
+    const differs = (value: string | number | null, current: string | number | null) =>
+        value != null && value !== current;
     if (!currentSelectionFontDetails ||
         differs(newFontDetails.fontName, currentSelectionFontDetails.fontName) ||
         differs(newFontDetails.fontSize, currentSelectionFontDetails.fontSize) ||
         differs(newFontDetails.fontStyle, currentSelectionFontDetails.fontStyle) ||
         differs(newFontDetails.fontWeight, currentSelectionFontDetails.fontWeight)) {
       const selection = document.getSelection();
-      let firstNodeIndex, startNodeOffset, endNodeOffset;
-      selection.forEachNodeInSelection((node, nodeIndex, start, end) => {
+      let firstNodeIndex: number | undefined;
+      let startNodeOffset: number | undefined;
+      let endNodeOffset: number | undefined;
+      selection.forEachNodeInSelection((node: Node, nodeIndex: number, start: number, end: number) => {
         if (firstNodeIndex === undefined) {
           firstNodeIndex = nodeIndex;
           startNodeOffset = start;

@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/list_command.js.
+ * @fileoverview Unit tests for src/command/list_command.ts.
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
-import {ListCommand} from '../../src/command/list_command.js';
+import {ListCommand} from '../../src/command/list_command.ts';
 import {List} from '../../src/content/list.js';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {Range} from '../../src/range/range.js';

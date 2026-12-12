@@ -32,6 +32,7 @@ import {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {NodeStylesModel} from '../typedefs.ts' */
 /** @import {Content} from './content.js' */
+/** @import {NodeType} from './node_type.ts' */
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 
@@ -994,6 +995,7 @@ export class LeafNode extends Node {
 
   /**
    * Subclasses implement it.
+   * @return {!NodeType}
    * @override
    */
   getNodeType() {
@@ -1002,6 +1004,8 @@ export class LeafNode extends Node {
 
   /**
    * Subclasses implement it.
+   * @param {!NodeOffsetInfo} nodeOffsetInfo
+   * @return {!Node}
    * @override
    */
   split(nodeOffsetInfo) {

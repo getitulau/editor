@@ -22,10 +22,10 @@ export class SimpleCommandBase extends Command {
 
     /**
      * Index of the first changed node, where undo puts the saved nodes back.
-     * @type {?number}
+     * @type {?number|undefined}
      * @protected
      */
-    this.undoIndex_;
+    this.undoIndex_ = undefined;
 
     /**
      * Offset of the selection start in the first changed node.
@@ -50,7 +50,8 @@ export class SimpleCommandBase extends Command {
 
     /**
      * Models of the changed nodes as they were before the change.
-     * @const {!Array<!NodeModel>}
+     * @type {!Array<!NodeModel>}
+     * @readonly
      * @protected
      */
     this.modelsToUndo_ = [];
