@@ -771,6 +771,31 @@ describe('IndentCommand', () => {
     removeChildren(fakeEditorContainer);
   });
 
+  it('undoes indent across a paragraph too narrow to indent further', async () => {
+    const limit = doc.getDocumentSettings().getContentWidthPixel() - 80;
+    const paragraphs = [['alpha', 0], ['beta', limit], ['gamma', 0]];
+    paragraphs.forEach(([text, indent], index) => {
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      const content = {text, nodeStyles: {indent}, styles: {font: [font]}};
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content}), index);
+    });
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(
+        doc.getNodeAt(0).getRangeOffsetForOffset(1), doc.getNodeAt(2).getRangeOffsetForOffset(2)));
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new IndentCommand());
+    await waitFor(() => !manager.executionInProgress());
+    expect(paragraphs.map((_, i) => doc.getNodeAt(i).getNodeStyles().indent)).toEqual([50, limit, 50]);
+
+    manager.undo();
+    await waitFor(() => !manager.executionInProgress());
+    expect(paragraphs.map((_, i) => {
+      const node = doc.getNodeAt(i);
+      return [node.getContent().getText(), node.getNodeStyles().indent];
+    })).toEqual(paragraphs);
+    expect(selection.toPlainText()).toBe('lpha\nbeta\nga');
+  });
+
   describe('test execute', () => {
     it('should increase indent for leaf and branch nodes in selection', async () => {
       const leadNode = doc.getNodeAt(0);

@@ -180,6 +180,25 @@ test.describe('paragraphs and lists', () => {
     expect(await texts(page)).toContain('Quizzes: 20%');
   });
 
+  test('undoes outdent across paragraphs with different indents', async ({page}) => {
+    const before = await texts(page);
+    const first = page.locator('.itulau-paragraph', {hasText: 'Weeks 1–5'});
+    const second = page.locator('.itulau-paragraph', {hasText: 'Cells, membranes'});
+    await clickAt(page, 'Cells, membranes', 0);
+    await page.keyboard.press('Tab');
+    await expect(second).toHaveCSS('margin-left', '50px');
+
+    await clickAt(page, 'Weeks 1–5', 1);
+    await clickAt(page, 'Cells, membranes', 2, {shift: true});
+    await page.keyboard.press('Shift+Tab');
+    await expect(second).toHaveCSS('margin-left', '0px');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(before);
+    await expect(first).toHaveCSS('margin-left', '0px');
+    await expect(second).toHaveCSS('margin-left', '50px');
+  });
+
   test('the toolbar turns paragraphs into a list and back', async ({page}) => {
     const items = await page.locator('.itulau-list-item').count();
     await clickAt(page, 'Students must follow', 0);

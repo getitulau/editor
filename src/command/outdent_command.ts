@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Decreases the indent of the selected paragraphs and list items, saving the nodes it changes for undo.
- * Run new OutdentCommand() through the command manager.
+ * @fileoverview Decreases the indent of the selected paragraphs and list items. Undo replaces one continuous
+ * range, including nodes that kept their indent. Run new OutdentCommand() through the command manager.
  */
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
@@ -20,22 +20,23 @@ export class OutdentCommand extends SimpleCommandBase {
     let firstNodeIndex: number | undefined;
     let startNodeOffset: number | undefined;
     let endNodeOffset: number | undefined;
+    let changed = false;
 
     selection.forEachNodeInSelection((node, nodeIndex, start, end) => {
-      const nodeModel = node.toModel();
-
       if (firstNodeIndex === undefined) {
         firstNodeIndex = nodeIndex;
         startNodeOffset = start;
       }
       endNodeOffset = end;
+      this.modelsToUndo_.push(node.toModel());
 
       if (node.decreaseIndent(start, end)) {
-        this.modelsToUndo_.push(nodeModel);
+        changed = true;
       }
     });
 
-    if (this.modelsToUndo_.length === 0) {
+    if (!changed) {
+      this.modelsToUndo_.length = 0;
       setFocusToEditor();
       return false;
     }

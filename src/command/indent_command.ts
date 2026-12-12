@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Increases the indent of the selected paragraphs and list items, saving the nodes it changes for undo.
- * Run new IndentCommand() through the command manager.
+ * @fileoverview Increases the indent of the selected paragraphs and list items. Undo replaces one continuous
+ * range, including nodes that kept their indent. Run new IndentCommand() through the command manager.
  */
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
@@ -20,22 +20,23 @@ export class IndentCommand extends SimpleCommandBase {
     let firstNodeIndex: number | undefined;
     let startNodeOffset: number | undefined;
     let endNodeOffset: number | undefined;
+    let changed = false;
 
     selection.forEachNodeInSelection((node, nodeIndex, start, end) => {
-      const originModel = node.toModel();
-      endNodeOffset = end;
-
       if (firstNodeIndex === undefined) {
         firstNodeIndex = nodeIndex;
         startNodeOffset = start;
       }
+      endNodeOffset = end;
+      this.modelsToUndo_.push(node.toModel());
 
       if (node.increaseIndent(start, end)) {
-        this.modelsToUndo_.push(originModel);
+        changed = true;
       }
     });
 
-    if (this.modelsToUndo_.length === 0) {
+    if (!changed) {
+      this.modelsToUndo_.length = 0;
       setFocusToEditor();
       return false;
     }

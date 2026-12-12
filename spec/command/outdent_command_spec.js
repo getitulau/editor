@@ -770,6 +770,35 @@ describe('OutdentCommand', () => {
     removeChildren(fakeEditorContainer);
   });
 
+  it('undoes outdent when the first selected paragraph has no indent', async () => {
+    const paragraphs = [['alpha', 0], ['beta', 30], ['gamma', 0]];
+    paragraphs.forEach(([text, indent], index) => {
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      const content = {text, nodeStyles: {indent}, styles: {font: [font]}};
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content}), index);
+    });
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(
+        doc.getNodeAt(0).getRangeOffsetForOffset(1), doc.getNodeAt(1).getRangeOffsetForOffset(2)));
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new OutdentCommand());
+    await waitFor(() => !manager.executionInProgress());
+    expect(doc.getNodeAt(1).getNodeStyles().indent).toBe(0);
+
+    // A second outdent can't move either paragraph and mustn't add another undo step.
+    manager.executeCommand(new OutdentCommand());
+    await waitFor(() => !manager.executionInProgress());
+    expect(manager.undoStack()).toHaveLength(1);
+
+    manager.undo();
+    await waitFor(() => !manager.executionInProgress());
+    expect(paragraphs.map((_, i) => {
+      const node = doc.getNodeAt(i);
+      return [node.getContent().getText(), node.getNodeStyles().indent];
+    })).toEqual(paragraphs);
+    expect(selection.toPlainText()).toBe('lpha\nbe');
+  });
+
   describe('test execute', () => {
     it('should increase indent for leaf and branch nodes in selection', async () => {
       const leadNode = doc.getNodeAt(0);
