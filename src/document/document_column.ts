@@ -681,8 +681,7 @@ export class DocumentColumn extends Component {
    * the height of the nodes between them.
    */
   private reconcile(wanted: Set<Component>): void {
-    const column = this.columnElement;
-    if (!column) {
+    if (!this.columnElement) {
       return;
     }
     const order = [...wanted]
@@ -699,34 +698,41 @@ export class DocumentColumn extends Component {
     const total = this.bottoms.length > 0 ? this.bottoms[this.bottoms.length - 1] : 0;
     gaps.push(Math.max(0, (Number.isNaN(total) ? y : total) - y));
 
-    const sameNodes = nodes.length === this.attached.length && nodes.every((node, i) => node === this.attached[i]);
-    while (this.spacers.length < gaps.length) {
-      this.spacers.push(this.createSpacer());
+    // Nodes that stay keep their elements where they are: an element taken out and put back is
+    // styled and laid out again, with all its lines. What's left of the wanted nodes once those in
+    // the column are taken out are the ones coming in.
+    const entered = new Set(nodes);
+    for (const node of [...this.attached]) {
+      if (!entered.delete(node)) {
+        this.detach(node);
+      }
     }
-    this.spacers.length = gaps.length;
-    // Spacers take their heights first: drawing a selection measures the page, and a column shorter
-    // than the document would cut the scroll position short.
+    // Nodes out of the DOM leave the content of their lines unbuilt: it is built before they go in.
+    for (const node of entered) {
+      (node as Node).showContent();
+    }
+    // The nodes left in the column are in document order, as the wanted ones are, so where the two
+    // lists first differ the wanted node is new. It goes in with a spacer of its own, before the
+    // spacer of the node after it or the last spacer.
+    nodes.forEach((node, i) => {
+      if (this.attached[i] !== node) {
+        const spacer = this.createSpacer();
+        this.spacers[i].before(spacer, node.getElement() as Element);
+        this.spacers.splice(i, 0, spacer);
+        this.attached.splice(i, 0, node);
+      }
+    });
+    // Spacers take their heights before anything measures the page: a column shorter than the
+    // document would cut the scroll position short.
     gaps.forEach((gap, i) => {
       const height = `${gap}px`;
       if (this.spacers[i].style.height !== height) {
         this.spacers[i].style.height = height;
       }
     });
-    if (!sameNodes) {
-      const children: globalThis.Node[] = [];
-      nodes.forEach((node, i) => children.push(this.spacers[i], node.getElement() as Element));
-      children.push(this.spacers[gaps.length - 1]);
-      const entered = nodes.filter((node) => !this.attached.includes(node));
-      // Nodes out of the DOM leave the content of their lines unbuilt: it is built before they go in.
-      for (const node of entered) {
-        (node as Node).showContent();
-      }
-      column.replaceChildren(...children);
-      this.attached = nodes;
-      // Selections drawn out of the document have no line widths: draw them again.
-      for (const node of entered) {
-        (node as Node).refreshSelection();
-      }
+    // Selections drawn out of the document have no line widths: draw them again.
+    for (const node of entered) {
+      (node as Node).refreshSelection();
     }
   }
 

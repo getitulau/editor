@@ -70,6 +70,8 @@ pages do.
 
 - Lines of a node out of the DOM keep their content but leave its HTML unbuilt until the node comes in
   (`showContent()`).
+- When nodes come in or go out, the nodes that stay keep their elements where they are: an element taken out and
+  put back is styled and laid out again, with all its lines.
 - Code that reads the geometry of a node or its lines calls `node.requestAttach()` first: an element out of the
   document measures as zero, and lines not laid out yet stand where they were.
 - Code outside the engine that reads the DOM, such as a spec, waits until a change is done

@@ -149,6 +149,30 @@ describe('DocumentColumn', () => {
     expect(column().getBoundingClientRect().height).toBeCloseTo(topOf(200), 0);
   });
 
+  it('leaves the nodes in the DOM in place when a node comes in among them', async () => {
+    await render();
+    const staying = [0, 1, 2, 3, 4].map((i) => doc.getNodeAt(i).getElement());
+    const removed = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => removed.push(...record.removedNodes));
+    });
+    observer.observe(column(), {childList: true});
+
+    doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: sansText(LOREM)}), 2);
+    await Promise.resolve();
+    observer.takeRecords().forEach((record) => removed.push(...record.removedNodes));
+    observer.disconnect();
+
+    expect(isAttached(2)).toBe(true);
+    // An element taken out and put back is styled and laid out again, with all its lines.
+    expect(staying.filter((element) => removed.includes(element)).length).toBe(0);
+    const children = [...column().children];
+    children.forEach((child, i) => {
+      expect(child.classList.contains('itulau-column-spacer')).toBe(i % 2 === 0);
+    });
+    expect(children.indexOf(doc.getNodeAt(2).getElement())).toBe(children.indexOf(staying[1]) + 2);
+  });
+
   it('keeps a spacer between the nodes in the DOM when one is removed', async () => {
     await render();
     expect(isAttached(2)).toBe(true);
