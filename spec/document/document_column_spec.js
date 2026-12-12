@@ -296,6 +296,28 @@ describe('DocumentColumn', () => {
     expect(offset()).toBeCloseTo(before, 0);
   });
 
+  it('keeps the second of two empty list items in place when the paragraph above grows', async () => {
+    await render();
+    const list = doc.nodeFromModel({
+      nodeType: 'list',
+      childNodes: ['one', '', '', 'two'].map(text => ({nodeType: 'list-item', content: sansText(text)})),
+    });
+    doc.insertNodeAt(list, 1);
+    await Promise.resolve();
+
+    const item = list.getChildNodeAt(2).getElement();
+    const offset = () => item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    // Cut through the preceding line so this item is the first line that starts in view.
+    scroller.scrollTop = offset() - 4;
+    scroller.dispatchEvent(new Event('scroll'));
+    const before = offset();
+
+    doc.getNodeAt(0).appendText(Content.createFromModel(sansText(` ${LOREM}`)));
+    await Promise.resolve();
+
+    expect(offset()).toBeCloseTo(before, 0);
+  });
+
   it('keeps the text at the top of the view in place when it changes after the nodes above it moved', async () => {
     await render();
     const node = doc.getNodeAt(100);

@@ -57,7 +57,7 @@ interface Anchor {
   /** The top-level node with the first line in view, and its index, for a change that replaces it. */
   readonly node: Component;
   readonly index: number;
-  /** Where that line starts in the text of the node. */
+  /** Where that line starts in the node, counting the separators between list items. */
   readonly offset: number;
   /** How far below the top of the view the line starts; less than 0 when it starts above. */
   readonly distance: number;
@@ -560,8 +560,7 @@ export class DocumentColumn extends Component {
     // The line after the cut one is in the same node or in the next one.
     for (let index = first; index < Math.min(first + 2, this.getChildCount()); index++) {
       const node = this.getChildAt(index) as Component;
-      let offset = 0;
-      for (const [line, lineTop, height] of this.linesInColumn(index)) {
+      for (const [, lineTop, height, offset] of this.linesInColumn(index)) {
         if (lineTop + height > top) {
           const anchor = {node, index, offset, distance: lineTop - top};
           if (lineTop >= top) {
@@ -569,7 +568,6 @@ export class DocumentColumn extends Component {
           }
           cut ??= anchor;
         }
-        offset += line.getContent().getLength();
       }
     }
     return cut;
@@ -592,15 +590,13 @@ export class DocumentColumn extends Component {
     if (index < 0) {
       return;
     }
-    let offset = 0;
+    // An empty item has no characters to match. If the text rewraps, the saved offset can fall inside a line.
     let top = NaN;
-    for (const [line, lineTop] of this.linesInColumn(index)) {
-      top = lineTop;
-      const length = line.getContent().getLength();
-      if (offset + length > anchor.offset) {
+    for (const [, lineTop, , offset] of this.linesInColumn(index)) {
+      if (offset > anchor.offset) {
         break;
       }
-      offset += length;
+      top = lineTop;
     }
     if (Number.isNaN(top)) {
       return;
@@ -614,13 +610,13 @@ export class DocumentColumn extends Component {
   }
 
   /**
-   * The lines of a top-level node, each with its top in the column and its height, from where layout
-   * placed it; NaN for a line not placed. Without pages, lines follow one another from the top of
+   * The lines of a top-level node, each with its top in the column, height and start offset in the node.
+   * An unplaced line has NaN for its top and height. Without pages, lines follow one another from the top of
    * their node.
    */
-  private *linesInColumn(index: number): Generator<[Line, number, number]> {
+  private *linesInColumn(index: number): Generator<[line: Line, top: number, height: number, offset: number]> {
     let top = this.tops[index];
-    for (const line of linesOf(this.getChildAt(index))) {
+    for (const [line, offset] of linesWithOffsets(this.getChildAt(index), 0)) {
       const placed = this.placements.get(line);
       // On pages, a line's top takes in the space that moves it to the next page, so it comes from its
       // placement. Without pages, the placement can be from before the node last moved, so the top
@@ -628,7 +624,7 @@ export class DocumentColumn extends Component {
       // lines after it.
       const lineTop = !placed ? NaN : this.options.pages ? placed.top : top;
       const height = placed?.height ?? NaN;
-      yield [line, lineTop, height];
+      yield [line, lineTop, height, offset];
       top = lineTop + height;
     }
   }
@@ -809,7 +805,7 @@ function* linesOf(node: Component | null): Generator<Line> {
  * The lines of a node, in order, with the node offset where each starts. A branch node counts one offset between
  * its children.
  */
-function* linesWithOffsets(node: Component, start: number): Generator<[Line, number]> {
+function* linesWithOffsets(node: Component | null, start: number): Generator<[Line, number]> {
   let offset = start;
   if (node instanceof LeafNode) {
     for (let i = 0; i < node.getChildCount(); i++) {

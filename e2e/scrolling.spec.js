@@ -7,7 +7,7 @@
  * moves down stays in place. On a document of ten copies of the syllabus, on pages and in the flow layout.
  */
 import {expect, test} from '@playwright/test';
-import {open} from './helpers.js';
+import {clickAt, open} from './helpers.js';
 
 /** Where the document is scrolled to before each test: the middle of the second page. */
 const START = 1500;
@@ -169,6 +169,23 @@ for (const layout of ['pages', 'flow']) {
       await page.keyboard.type('Typing here keeps the view where it is. ');
 
       expect((await viewState(page)).scrollTop).toBe(START);
+    });
+
+    test('stays while typing below an empty list item at the top of the view', async ({page}) => {
+      await scrollTo(page, 0);
+      await clickAt(page, 'Explain how cells');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.itulau-list-item .itulau-zwsp')).toHaveCount(1);
+
+      const {scrollTop, caretTop} = await viewState(page);
+      await scrollTo(page, scrollTop + caretTop - 4);
+      await clickAt(page, 'Cells, membranes');
+      const before = await viewState(page);
+      await page.keyboard.type('x');
+
+      await expect(page.locator('.itulau-paragraph', {hasText: 'xCells, membranes'})).toHaveCount(1);
+      expect((await viewState(page)).scrollTop).toBe(before.scrollTop);
     });
 
     test('keeps the text below Enter in place, and stays while typing in it', async ({page}) => {
