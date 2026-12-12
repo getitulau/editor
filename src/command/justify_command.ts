@@ -10,10 +10,11 @@ import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.js';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {TextAlign} from '../typedefs.ts';
+import {RuntimeTextStylesConfigurationEventType} from '../text/runtime_text_styles_configuration_event_type.ts';
 import {setFocusToEditor} from '../base.ts';
 import {assert} from '../utils/asserts.ts';
 import type {Document} from '../document/document.js';
+import type {TextAlign} from '../typedefs.ts';
 
 /** The node style this command sets. */
 const NODE_STYLE_NAME = NodeStyle.TEXT_ALIGN;
@@ -24,8 +25,8 @@ export class JustifyCommand extends Command {
 
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
 
-  /** Alignment before the change, restored by undo. */
-  declare private prevTextAlign?: TextAlign | null;
+  /** The alignment of each selected paragraph and list item before the change, in document order. */
+  private readonly previousAlignments: Array<TextAlign | null> = [];
 
   /** Index of the first selected node. */
   declare protected startUndoIndex_?: number | null;
@@ -58,13 +59,14 @@ export class JustifyCommand extends Command {
     let result = false;
 
     if (currentTextAlign !== textAlign) {
-      const range = document.getSelection().getSelectionRange()!;
+      const selection = document.getSelection();
+      const range = selection.getSelectionRange()!;
       const startNodeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
       const endNodeOffsetInfo = range.getEndRangeOffset().getNodeOffsetInfo();
       result = true;
 
-      // TODO: Default to the alignment of the text direction once right-to-left text is supported.
-      this.prevTextAlign = currentTextAlign || TextAlign.LEFT;
+      this.previousAlignments.length = 0;
+      selection.forEachLeafInSelection(node => this.previousAlignments.push(node.getNodeStyles().textAlign));
       this.startUndoIndex_ = document.indexOfNode(startNodeOffsetInfo.getRootNode());
       this.endUndoIndex_ = document.indexOfNode(endNodeOffsetInfo.getRootNode());
       this.undoStartNodeOffset_ = startNodeOffsetInfo.getRootNodeOffset();
@@ -78,16 +80,23 @@ export class JustifyCommand extends Command {
   }
 
   /**
-   * Selects the same range and restores the previous alignment.
+   * Selects the same range and restores each paragraph's and list item's alignment.
    * @param document Editor document instance
    */
   override undo(document: Document): void {
-    const prevTextAlign = this.prevTextAlign;
-    assert(prevTextAlign != null);
-
-    if (this.restoreSelection(document)) {
-      this.runtimeTextStylesConfiguration.setNodeStyleConfiguration(NODE_STYLE_NAME, prevTextAlign!);
+    const range = this.getSavedRange(document);
+    if (!range) {
+      return;
     }
+
+    const selection = document.getSelection();
+    // Draw the selection only after its alignments are back, so listeners see the restored styles.
+    selection.setSelectionRange(range, SelectionScroll.RESTORE);
+    let index = 0;
+    selection.forEachLeafInSelection(node => node.applyNodeStyle(NODE_STYLE_NAME, this.previousAlignments[index++]));
+    selection.refreshSelectionRange(true);
+    this.runtimeTextStylesConfiguration.dispatchEvent(
+        RuntimeTextStylesConfigurationEventType.NODE_STYLE_CONFIGURATION_CHANGE);
   }
 
   /**
@@ -95,13 +104,14 @@ export class JustifyCommand extends Command {
    * @param document Editor document instance
    */
   override redo(document: Document): void {
-    if (this.restoreSelection(document)) {
-      this.disposeUndo();
+    const range = this.getSavedRange(document);
+    if (range) {
+      document.getSelection().setAndUpdateSelection(range, SelectionScroll.RESTORE);
       this.execute(document);
     }
   }
 
-  private restoreSelection(document: Document): boolean {
+  private getSavedRange(document: Document): Range | null {
     const startUndoIndex = this.startUndoIndex_;
     const endUndoIndex = this.endUndoIndex_;
     const undoStartNodeOffset = this.undoStartNodeOffset_;
@@ -116,20 +126,6 @@ export class JustifyCommand extends Command {
     const endNode = document.getNodeAt(endUndoIndex!);
     const startRangeOffset = startNode?.getRangeOffsetForOffset(undoStartNodeOffset!);
     const endRangeOffset = endNode?.getRangeOffsetForOffset(undoEndNodeOffset!);
-    if (startRangeOffset && endRangeOffset) {
-      document.getSelection().setAndUpdateSelection(
-          new Range(startRangeOffset, endRangeOffset), SelectionScroll.RESTORE);
-      return true;
-    }
-    return false;
-  }
-
-  /** Clears the saved undo state. */
-  private disposeUndo(): void {
-    this.prevTextAlign = null;
-    this.startUndoIndex_ = null;
-    this.endUndoIndex_ = null;
-    this.undoStartNodeOffset_ = null;
-    this.undoEndNodeOffset_ = null;
+    return startRangeOffset && endRangeOffset ? new Range(startRangeOffset, endRangeOffset) : null;
   }
 }

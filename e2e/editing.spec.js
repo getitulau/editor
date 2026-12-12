@@ -471,6 +471,29 @@ test.describe('formatting', () => {
     expect(await texts(page)).toContain('Labs: 30%');
   });
 
+  test('undo restores the different alignments of two paragraphs centered together', async ({page}) => {
+    // Lines use flex alignment. Justified lines leave justify-content at its default.
+    const first = page.locator('.itulau-line-content', {hasText: 'Weeks 1–5'});
+    const second = page.locator('.itulau-line-content', {hasText: 'Cells, membranes'});
+    const right = /^(flex|flow)-end$/;
+    await clickAt(page, 'Weeks 1–5', 1);
+    await page.getByRole('button', {name: 'Justify', exact: true}).click();
+    await clickAt(page, 'Cells, membranes', 2);
+    await page.getByRole('button', {name: 'Align right', exact: true}).click();
+    await expect(first).toHaveCSS('justify-content', 'normal');
+    await expect(second).toHaveCSS('justify-content', right);
+
+    await clickAt(page, 'Weeks 1–5', 1);
+    await clickAt(page, 'Cells, membranes', 2, {shift: true});
+    await page.getByRole('button', {name: 'Center', exact: true}).click();
+    await expect(first).toHaveCSS('justify-content', 'center');
+    await expect(second).toHaveCSS('justify-content', 'center');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(first).toHaveCSS('justify-content', 'normal');
+    await expect(second).toHaveCSS('justify-content', right);
+  });
+
   test('justifies a paragraph from the toolbar, stretching its wrapped lines to the right edge', async ({page}) => {
     // How far the text of each line that wraps stops short of the line's right edge, keyed by the line's start, with
     // runs of spaces as one: justified text widens each space with a span of several.

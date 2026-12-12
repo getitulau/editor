@@ -8,6 +8,8 @@ import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {JustifyCommand} from '../../src/command/justify_command.ts';
+import {NodeStyle} from '../../src/style/node/node_style.ts';
+import {Range} from '../../src/range/range.js';
 import {TextAlign} from '../../src/typedefs.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
@@ -201,6 +203,55 @@ describe('JustifyCommand', () => {
   });
 
   describe('test undo', () => {
+    function content(text, textAlign) {
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      return {text, nodeStyles: {textAlign}, styles: {font: [font]}};
+    }
+
+    it('restores both paragraph alignments and centers the paragraphs again on redo', async () => {
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: content('alpha', TextAlign.JUSTIFY)}), 0);
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: content('beta', TextAlign.RIGHT)}), 1);
+      const alignments = () => [0, 1].map(i => doc.getNodeAt(i).getNodeStyles().textAlign);
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(
+          doc.getNodeAt(0).getRangeOffsetForOffset(1), doc.getNodeAt(1).getRangeOffsetForOffset(2)));
+      const manager = doc.getCommandManager();
+      manager.executeCommand(new JustifyCommand(TextAlign.CENTER));
+      await waitFor(() => !manager.executionInProgress());
+      expect(alignments()).toEqual([TextAlign.CENTER, TextAlign.CENTER]);
+
+      manager.undo();
+      await waitFor(() => !manager.executionInProgress());
+      expect(alignments()).toEqual([TextAlign.JUSTIFY, TextAlign.RIGHT]);
+      expect(selection.toPlainText()).toBe('lpha\nbe');
+      expect(doc.getRuntimeTextStylesConfiguration().getNodeStyleConfiguration(NodeStyle.TEXT_ALIGN)).toBeNull();
+
+      manager.redo();
+      await waitFor(() => !manager.executionInProgress());
+      expect(alignments()).toEqual([TextAlign.CENTER, TextAlign.CENTER]);
+    });
+
+    it('restores the individual alignments of list items selected backwards', async () => {
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'list', childNodes: [
+        {nodeType: 'list-item', content: content('alpha', TextAlign.JUSTIFY)},
+        {nodeType: 'list-item', content: content('beta', TextAlign.RIGHT)},
+        {nodeType: 'list-item', content: content('gamma', TextAlign.LEFT)},
+      ]}), 0);
+      const alignments = () => [0, 1, 2].map(i => doc.getNodeAt(0).getChildNodeAt(i).getNodeStyles().textAlign);
+      const selection = doc.getSelection();
+      const list = doc.getNodeAt(0);
+      selection.setAndUpdateSelection(new Range(list.getRangeOffsetForOffset(8), list.getRangeOffsetForOffset(1)));
+      const manager = doc.getCommandManager();
+      manager.executeCommand(new JustifyCommand(TextAlign.CENTER));
+      await waitFor(() => !manager.executionInProgress());
+      expect(alignments()).toEqual([TextAlign.CENTER, TextAlign.CENTER, TextAlign.LEFT]);
+
+      manager.undo();
+      await waitFor(() => !manager.executionInProgress());
+      expect(alignments()).toEqual([TextAlign.JUSTIFY, TextAlign.RIGHT, TextAlign.LEFT]);
+      expect(selection.getRangeOffsetsInfo().isReversed).toBe(true);
+    });
+
     it('should revert text align configuration', async () => {
       const commandManager = doc.getCommandManager();
       const firstNode = doc.getNodeAt(0);

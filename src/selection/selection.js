@@ -1897,4 +1897,22 @@ export class Selection extends EventTarget {
       }
     }
   }
+
+  /**
+   * Visits each paragraph and list item the selection touches in document order, including empty items
+   * and items in nested lists. A collapsed selection visits the leaf containing the caret.
+   * @param {(node: LeafNode) => void} callback
+   */
+  forEachLeafInSelection(callback) {
+    /** @type {(node: Node, start: number, end: number) => void} */
+    const visit = (node, start, end) => {
+      if (node instanceof LeafNode) {
+        callback(node);
+      } else if (node instanceof BranchNode) {
+        node.forEachChildInOffset(visit, true, start, end);
+      }
+    };
+
+    this.forEachNodeInSelection((node, index, start, end) => visit(node, start, end));
+  }
 }

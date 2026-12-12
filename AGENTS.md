@@ -127,7 +127,7 @@ Update this section whenever the commands change.
 - `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
   port 15110. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port; `--url` compares sites and
   `--layout flow` opens the flow layout.
-- Baseline: 512 specs in 52 files, and 94 interface test runs (76 tests; the scrolling ones run again in a
+- Baseline: 514 specs in 52 files, and 95 interface test runs (77 tests; the scrolling ones run again in a
   1076×700 window), all passing. `npm run test:coverage` reports how much of
   the engine the specs run (88% of statements); the interface tests cover `src/react/`.
 - `.github/workflows/ci.yml` runs the typecheck, the specs, the build and the interface tests on every push to `main`
