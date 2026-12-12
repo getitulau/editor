@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/insert_text_command.js.
+ * @fileoverview Unit tests for src/command/insert_text_command.ts.
  */
-import {InsertTextCommand} from '../../src/command/insert_text_command.js';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';

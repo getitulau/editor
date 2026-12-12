@@ -198,8 +198,10 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
   }
 
   /**
-   * @param {boolean=} opt_skipEmptyConfiguration Leave out the styles the selection doesn't have.
-   * @return {!Object<string, ?Object>} Configuration of each text style at the selection.
+   * @template {boolean} SkipEmpty
+   * @param {SkipEmpty=} opt_skipEmptyConfiguration Leave out the styles the selection doesn't have.
+   * @return {Record<string, SkipEmpty extends true ? object : object | null>} Configuration of each text style
+   *     at the selection.
    */
   getTextStyleConfigurationMap(opt_skipEmptyConfiguration) {
     let textStylesConfigurationMap = this.textStylesConfigurationsMap_;

@@ -8,7 +8,7 @@
  */
 import {TextStyle} from '../style/text/text_style.ts';
 import {Command} from './command.ts';
-import {TextStyleCommand} from './text_style_command.js';
+import {TextStyleCommand} from './text_style_command.ts';
 import type {Document} from '../document/document.js';
 
 export class SubscriptCommand extends Command {

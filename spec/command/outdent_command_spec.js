@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/outdent_command.js.
+ * @fileoverview Unit tests for src/command/outdent_command.ts.
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
-import {OutdentCommand} from '../../src/command/outdent_command.js';
+import {OutdentCommand} from '../../src/command/outdent_command.ts';
 import {Range} from '../../src/range/range.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';

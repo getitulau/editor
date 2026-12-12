@@ -10,7 +10,7 @@
 import {Component} from '../ui/component.ts';
 import {NodeEventType} from './node_event_type.ts';
 import {createElement} from '../utils/dom.ts';
-/** @import {NodeModel, NodeStylesModel} from '../typedefs.ts' */
+/** @import {BranchNodeModel, LeafNodeModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
 /** @import {NodeType} from './node_type.ts' */
 /** @import {TextStyle} from '../style/text/text_style.ts' */
@@ -337,7 +337,7 @@ export class Node extends Component {
   /**
    * Gets the node's JSON model.
    * @param {boolean=} selectedContentOnly Whether to include only the selected content.
-   * @return {!NodeModel}
+   * @return {!BranchNodeModel|!LeafNodeModel}
    * @abstract
    */
   toModel(selectedContentOnly) {}

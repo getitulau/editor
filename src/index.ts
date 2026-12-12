@@ -23,13 +23,13 @@ export {List} from './content/list.js';
 export {Range} from './range/range.js';
 
 export {FontStylesCommand} from './command/font_styles_command.ts';
-export {IndentCommand} from './command/indent_command.js';
+export {IndentCommand} from './command/indent_command.ts';
 export {JustifyCommand} from './command/justify_command.ts';
 export {ListCommand} from './command/list_command.ts';
-export {OutdentCommand} from './command/outdent_command.js';
+export {OutdentCommand} from './command/outdent_command.ts';
 export {SubscriptCommand} from './command/subscript_command.ts';
 export {SuperscriptCommand} from './command/superscript_command.ts';
-export {TextStyleCommand} from './command/text_style_command.js';
+export {TextStyleCommand} from './command/text_style_command.ts';
 
 export {NodeStyle} from './style/node/node_style.ts';
 export {TextStyle} from './style/text/text_style.ts';

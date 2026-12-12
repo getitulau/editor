@@ -6,7 +6,7 @@
  * Run new FontStylesCommand(fontDetails) through the command manager.
  */
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {SimpleCommandBase} from './simple_command_base.js';
+import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
 import type {Node} from '../content/node.js';
 import type {Document} from '../document/document.js';

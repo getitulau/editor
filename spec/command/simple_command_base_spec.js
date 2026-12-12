@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/simple_command_base.js.
+ * @fileoverview Unit tests for src/command/simple_command_base.ts.
  */
-import {InsertTextCommand} from '../../src/command/insert_text_command.js';
-import {SimpleCommandBase} from '../../src/command/simple_command_base.js';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
+import {SimpleCommandBase} from '../../src/command/simple_command_base.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';

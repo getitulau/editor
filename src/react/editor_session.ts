@@ -367,7 +367,7 @@ export class EditorSession {
         paperSize: paperName,
         margins: document.getDocumentSettings().getMargins(),
       },
-      // toModel() is typed as returning the base NodeModel, which doesn't say what kind of node it is.
+      // A top-level leaf is always a paragraph. The return type of toModel() also includes list items.
       content: content as DocumentModel['content'],
     };
 

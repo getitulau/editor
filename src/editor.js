@@ -13,7 +13,7 @@ import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
 import {FontsManager} from './fonts/fonts_manager.ts';
 import {ImeEventType} from './typing/ime_event_type.ts';
-import {InsertTextCommand} from './command/insert_text_command.js';
+import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
 import {Range} from './range/range.js';

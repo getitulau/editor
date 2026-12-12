@@ -2,16 +2,16 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/text_style_command.js.
+ * @fileoverview Unit tests for src/command/text_style_command.ts.
  */
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
-import {InsertTextCommand} from '../../src/command/insert_text_command.js';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {Range} from '../../src/range/range.js';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
-import {TextStyleCommand} from '../../src/command/text_style_command.js';
+import {TextStyleCommand} from '../../src/command/text_style_command.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';

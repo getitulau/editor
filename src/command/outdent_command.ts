@@ -5,24 +5,21 @@
  * @fileoverview Decreases the indent of the selected paragraphs and list items, saving the nodes it changes for undo.
  * Run new OutdentCommand() through the command manager.
  */
-import {SimpleCommandBase} from './simple_command_base.js';
+import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
-/** @import {Document} from '../document/document.js' */
+import type {Document} from '../document/document.js';
 
 export class OutdentCommand extends SimpleCommandBase {
-  constructor() {
-    super();
-  }
-
   /**
    * Decreases the indent of each selected node that can take the change.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Whether any node changed.
-   * @override
+   * @param document Editor document instance
+   * @return Whether any node changed.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const selection = document.getSelection();
-    let firstNodeIndex, startNodeOffset, endNodeOffset;
+    let firstNodeIndex: number | undefined;
+    let startNodeOffset: number | undefined;
+    let endNodeOffset: number | undefined;
 
     selection.forEachNodeInSelection((node, nodeIndex, start, end) => {
       const nodeModel = node.toModel();

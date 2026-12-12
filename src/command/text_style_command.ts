@@ -7,56 +7,44 @@
  * new TextStyleCommand(TextStyle.UNDERLINE, {}) through the command manager.
  */
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {SimpleCommandBase} from './simple_command_base.js';
+import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
-/** @import {TextStyle} from '../style/text/text_style.ts' */
-/** @import {Document} from '../document/document.js' */
+import type {Document} from '../document/document.js';
+import type {TextStyle} from '../style/text/text_style.ts';
 
 export class TextStyleCommand extends SimpleCommandBase {
+  private readonly textStyle: TextStyle;
+
+  /** Configuration to apply, or null to remove the style. */
+  private readonly configuration: object | null;
+
+  /** Data passed to the text style's preprocessor. */
+  private readonly data: object | undefined;
+
+  private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
+
   /**
-   * @param {!TextStyle} textStyle Text style to apply
-   * @param {?Object} configuration Its configuration, or null to remove the style from the selection
-   * @param {!Object=} opt_data Data passed to the text style's preprocessor
+   * @param textStyle Text style to apply
+   * @param configuration Its configuration, or null to remove the style from the selection
+   * @param opt_data Data passed to the text style's preprocessor
    */
-  constructor(textStyle, configuration, opt_data) {
+  constructor(textStyle: TextStyle, configuration: object | null, opt_data?: object) {
     super();
 
-    /**
-     * @const {!TextStyle}
-     * @private
-     */
-    this.textStyle_ = textStyle;
-
-    /**
-     * Configuration to apply, or null to remove the style.
-     * @const {?Object}
-     * @private
-     */
-    this.configuration_ = configuration;
-
-    /**
-     * Data passed to the text style's preprocessor.
-     * @const {!Object|undefined}
-     * @private
-     */
-    this.data_ = opt_data;
-
-    /**
-     * @const {!RuntimeTextStylesConfiguration}
-     * @private
-     */
-    this.runtimeTextStylesConfiguration_ = RuntimeTextStylesConfiguration.getInstance();
+    this.textStyle = textStyle;
+    this.configuration = configuration;
+    this.data = opt_data;
+    this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
   }
 
   /**
    * Applies or removes the style, saving the selected nodes for undo.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Whether the selection wasn't collapsed, so that the command goes into the history.
-   * @override
+   * @param document Editor document instance
+   * @return Whether the selection wasn't collapsed, so that the command goes into the history.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const selection = document.getSelection();
-    const range = selection.getSelectionRange();
+    const range = selection.getSelectionRange()!;
     const startRangeOffset = range.getStartRangeOffset();
     const endRangeOffset = range.getEndRangeOffset();
     const startNodeIndex = document.indexOfNode(startRangeOffset.getNodeOffsetInfo().getRootNode());
@@ -71,10 +59,10 @@ export class TextStyleCommand extends SimpleCommandBase {
     this.undoEndNodeOffset_ = endRangeOffset.getNodeOffsetInfo().getRootNodeOffset();
     this.nodesToRemove_ = endNodeIndex - startNodeIndex + 1;
 
-    if (this.configuration_ !== null) {
-      this.runtimeTextStylesConfiguration_.setTextStyleConfiguration(this.textStyle_, this.configuration_, this.data_);
+    if (this.configuration !== null) {
+      this.runtimeTextStylesConfiguration.setTextStyleConfiguration(this.textStyle, this.configuration, this.data);
     } else {
-      this.runtimeTextStylesConfiguration_.clearTextStyleConfiguration(this.textStyle_);
+      this.runtimeTextStylesConfiguration.clearTextStyleConfiguration(this.textStyle);
     }
 
     setFocusToEditor();

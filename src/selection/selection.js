@@ -1879,7 +1879,7 @@ export class Selection extends EventTarget {
    * Calls a function for each top-level node the selection touches, in document order, with the node,
    * its index, the selected start and end offsets in it, and the document. The node indexes are computed
    * once, before the first call, so a callback that adds or removes nodes shifts the rest.
-   * @param {function(!Node, number, number, number, !Document): void} callback
+   * @param {(node: Node, index: number, start: number, end: number, document: Document) => void} callback
    */
   forEachNodeInSelection(callback) {
     const range = this.range_;
