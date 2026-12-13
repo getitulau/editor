@@ -1287,7 +1287,33 @@ describe('Selection', () => {
       expect(selection.getTextStyles()).toEqual(expectedResult);
     });
 
-    it('should return styles when the selection starts at the end of a node', () => {
+    it('reads only the next paragraph when the selection starts at the end of a paragraph', () => {
+      const first = doc.getNodeAt(0);
+      const start = first.getRangeOffsetForOffset(first.getLength());
+      const end = doc.getNodeAt(1).getRangeOffsetForOffset(3);
+      selection.setAndUpdateSelection(new Range(start, end));
+
+      const {styles, fontDetails} = selection.getTextStyles();
+      expect(styles.font).toEqual({variation: 'liberation sans:n4', size: '10'});
+      expect(fontDetails).toEqual(new FontDetails('liberation sans', 10, 'normal', '400'));
+    });
+
+    it('reads the font set on a backward selection up to the end of the preceding paragraph', () => {
+      const first = doc.getNodeAt(0);
+      const start = doc.getNodeAt(1).getRangeOffsetForOffset(3);
+      const end = first.getRangeOffsetForOffset(first.getLength());
+      selection.setAndUpdateSelection(new Range(start, end));
+      const configuration = doc.getRuntimeTextStylesConfiguration();
+      configuration.setFontStyleConfiguration(new FontDetails(null, null, 'italic'));
+
+      const {styles, fontDetails} = selection.getTextStyles();
+      expect(configuration.getTextStyleConfiguration(TextStyle.FONT))
+          .toEqual({variation: 'liberation sans:i4', size: '10'});
+      expect(styles.font).toEqual(configuration.getTextStyleConfiguration(TextStyle.FONT));
+      expect(fontDetails).toEqual(configuration.getFontStyleConfiguration());
+    });
+
+    it('reads the styles of the preceding character when only the paragraph break is selected', () => {
       let startNode = doc.getNodeAt(0);
       let endNode = doc.getNodeAt(1);
       let startRangeOffset =
@@ -1305,6 +1331,18 @@ describe('Selection', () => {
       selection.setAndUpdateSelection(range);
 
       expect(selection.getTextStyles()).toEqual(expectedResult);
+    });
+
+    it('uses the preceding character for breaks across an empty list item', () => {
+      const empty = new Content('', {}, null, {font: {variation: 'liberation sans:n4', size: 10}});
+      const list = new List([new ListItem(empty), new ListItem(getTestContent())]);
+      doc.insertNodeAt(list, 1);
+      const first = doc.getNodeAt(0);
+      const end = first.getRangeOffsetForOffset(first.getLength());
+      // Offset 1 starts the second item. Only the paragraph break and the item separator are selected.
+      selection.setAndUpdateSelection(new Range(list.getRangeOffsetForOffset(1), end));
+
+      expect(selection.getTextStyles().styles.font).toEqual({variation: 'roboto:n7', size: '12'});
     });
 
     it('should return default styles for empty content (collapsed)', () => {

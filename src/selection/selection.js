@@ -1583,8 +1583,10 @@ export class Selection extends EventTarget {
 
   /**
    * Reads the text styles of the selection. A style is null when the selected text has it in more than
-   * one configuration, and so is any detail of fontDetails that differs across the selected text. A
-   * collapsed selection reads the styles of the character before the caret.
+   * one configuration, and so is any detail of fontDetails that differs across the selected text.
+   * A caret takes the preceding character's styles, or the first character's at the start of a node.
+   * In an empty node it takes the node's default styles. A selection of just a paragraph break reads
+   * the same styles as a caret at the end of the first paragraph.
    * @return {{
    *    styles: !Object<string, ?Object>,
    *    fontDetails: !FontDetails
@@ -1602,31 +1604,13 @@ export class Selection extends EventTarget {
     if (range !== null) {
       /** @type {!FontDetails} */
       let fontStylesDetails;
-      let startRangeOffset = range.getStartRangeOffset();
+
+      // A range needs the caret rule only if it contributes no styles of its own. Otherwise the
+      // preceding character could make a selection in a single font look mixed.
+      let caretOffset;
 
       if (range.isCollapsed()) {
-        let nodeInOffset = startRangeOffset.getNode();
-        let nodeOffset = startRangeOffset.getNodeOffsetInfo().getNodeOffset();
-
-        if (nodeInOffset.hasContent()) {
-          /** @type {!Content} */
-          let contentInOffset = nodeInOffset.getContentAt(Math.max(nodeOffset - 1, 0), Math.max(nodeOffset, 1));
-          selectionTextConfiguration = contentInOffset.getDefaultStyles();
-        } else {
-          // A copy: the styles at the caret change as the user picks styles for the next text, and an empty
-          // node's default styles are its own.
-          selectionTextConfiguration = unsafeClone(nodeInOffset.getContent().getDefaultStyles());
-        }
-
-        for (let key in defaultTextConfiguration) {
-          if (!selectionTextConfiguration.hasOwnProperty(key)) {
-            selectionTextConfiguration[key] = null;
-          }
-        }
-
-        let fontConf = selectionTextConfiguration['font'];
-        let font = fontsManager.getFontFromVariationDescription(fontConf['variation']);
-        fontStylesDetails = font.getFontDetails(fontConf['size']);
+        caretOffset = range.getStartRangeOffset();
       } else {
         const stylesMap = new Map();
         const stylesSetToNull = new Set();
@@ -1654,18 +1638,15 @@ export class Selection extends EventTarget {
           loopEndOffset =
               i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : loopNode.getLength();
 
-          if (loopStartOffset === loopEndOffset) {
-            if (loopStartOffset !== 0) {
-              // The selection starts at the end of this node: read the last character's styles.
-              loopStartOffset--;
-            } else if (i === bottomNodeIndex) {
-              // The selection ends at the start of this node, so none of it is selected.
-              continue;
-            }
+          // Starting at the end of a node or ending at its start selects none of its text.
+          // An empty paragraph still contributes its default styles if the selection continues past it.
+          if (loopStartOffset === loopEndOffset && (loopStartOffset !== 0 || i === bottomNodeIndex)) {
+            continue;
           }
 
           loopNodeContent = loopNode.getContentAt(loopStartOffset, loopEndOffset);
           if (loopNode.hasContent()) {
+            // A separator between list items takes up an offset but contributes no text.
             if (!loopNodeContent.hasContent()) {
               continue;
             }
@@ -1760,6 +1741,37 @@ export class Selection extends EventTarget {
 
           selectionTextConfiguration = defaultTextConfiguration;
         }
+
+        // Mixed styles have entries with null values. Only breaks leave the map empty.
+        // Typing replaces those breaks at the top of the range, even for a backward selection.
+        if (stylesMap.size === 0) {
+          caretOffset = topOffset;
+        }
+      }
+
+      if (caretOffset) {
+        let nodeInOffset = caretOffset.getNode();
+        let nodeOffset = caretOffset.getNodeOffsetInfo().getNodeOffset();
+
+        if (nodeInOffset.hasContent()) {
+          /** @type {!Content} */
+          let contentInOffset = nodeInOffset.getContentAt(Math.max(nodeOffset - 1, 0), Math.max(nodeOffset, 1));
+          selectionTextConfiguration = contentInOffset.getDefaultStyles();
+        } else {
+          // A copy: the styles at the caret change as the user picks styles for the next text, and an empty
+          // node's default styles are its own.
+          selectionTextConfiguration = unsafeClone(nodeInOffset.getContent().getDefaultStyles());
+        }
+
+        for (let key in defaultTextConfiguration) {
+          if (!selectionTextConfiguration.hasOwnProperty(key)) {
+            selectionTextConfiguration[key] = null;
+          }
+        }
+
+        let fontConf = selectionTextConfiguration['font'];
+        let font = fontsManager.getFontFromVariationDescription(fontConf['variation']);
+        fontStylesDetails = font.getFontDetails(fontConf['size']);
       }
 
       return {

@@ -641,6 +641,21 @@ test.describe('formatting', () => {
     await expect(weight).toContainText('Extra Light');
   });
 
+  test('uses the paragraph size when selecting from the end of a heading into the paragraph', async ({page}) => {
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await clickAt(page, 'Course description');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(field).toHaveValue('16');
+
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(field).toHaveValue('12');
+
+    await page.keyboard.type('x');
+    const paragraph = page.locator('.itulau-paragraph', {hasText: 'Course descriptionxhis course'});
+    await expect(paragraph.getByText('x')).toHaveCSS('font-size', '16px');
+  });
+
   test('sets the size typed in the size field', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.press('Shift+End');
