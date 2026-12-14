@@ -7,7 +7,9 @@
  * a paragraph. Run new RemoveCommand(isBackspace) through the command manager.
  */
 import {Command} from './command.ts';
+import {DIRECTIONS} from '../base.ts';
 import {List} from '../content/list.js';
+import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {Range} from '../range/range.ts';
 /** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
 /** @import {Document} from '../document/document.js' */
@@ -38,6 +40,13 @@ export class RemoveCommand extends Command {
      * @private
      */
     this.isBackspace_ = isBackspace;
+
+    /**
+     * Whether the next edit needs the precise offset where the selected text started.
+     * @type {boolean}
+     * @private
+     */
+    this.forReplacement_ = false;
 
     /**
      * Index where undo puts the saved nodes back.
@@ -94,6 +103,13 @@ export class RemoveCommand extends Command {
      * @private
      */
     this.undoSelectionType_;
+  }
+
+  /** @return {!RemoveCommand} A removal that leaves the insertion point between the surrounding code points. */
+  static forReplacement() {
+    const command = new RemoveCommand();
+    command.forReplacement_ = true;
+    return command;
   }
 
   /**
@@ -240,7 +256,7 @@ export class RemoveCommand extends Command {
 
     if (!range.isCollapsed() ||
         !this.isBackspace_ ||
-        rangeOffsetInfo.getLineOffset() !== 0 ||
+        rangeOffsetInfo.getNodeOffset() !== 0 ||
         !(activeNode instanceof List)) {
       return false;
     }
@@ -367,7 +383,8 @@ export class RemoveCommand extends Command {
   }
 
   /**
-   * Backspace inside a node: removes the character before the caret.
+   * Backspace removes the last code point so a vowel mark can be corrected on its own.
+   * An emoji sequence goes as a whole.
    * @param {!Document} document Editor document instance
    * @param {!Range=} opt_range Range to use instead of the selection
    * @return {boolean}
@@ -385,12 +402,17 @@ export class RemoveCommand extends Command {
     const rangeOffsetInfo = rangeOffset.getNodeOffsetInfo();
     const rangeNodeOffset = rangeOffsetInfo.getRootNodeOffset();
     const activeNode = rangeOffsetInfo.getRootNode();
-    const newRangeNodeOffset = rangeNodeOffset - 1;
 
     // At the start of the document, or of a node that can't join the one above, nothing goes.
     if (rangeNodeOffset === 0) {
       return false;
     }
+
+    const content = rangeOffsetInfo.getNode().getContent();
+    const end = rangeOffsetInfo.getNodeOffset();
+    const start = content.getGraphemeBoundary(end - 1, DIRECTIONS.BACKWARD);
+    const length = start < end - 1 && isEmojiSequence(content.getTextAt(start, end)) ? end - start : 1;
+    const newRangeNodeOffset = rangeNodeOffset - length;
 
     this.undoIndex_ = document.indexOfNode(activeNode);
     this.modelsToUndo_.push(activeNode.toModel());
@@ -410,7 +432,7 @@ export class RemoveCommand extends Command {
   }
 
   /**
-   * Delete inside a node: removes the character after the caret.
+   * Delete inside a node removes the whole grapheme after the caret.
    * @param {!Document} document Editor document instance
    * @param {!Range=} opt_range Range to use instead of the selection
    * @return {boolean}
@@ -441,7 +463,11 @@ export class RemoveCommand extends Command {
     this.undoSelectionType_ = SelectionType.COLLAPSED_START;
     this.nodesToRemove_ = 1;
 
-    activeNode.removeAt(rangeNodeOffset, rangeNodeOffset + 1, range);
+    // The grapheme belongs to the leaf. In a list the removal offset also counts earlier items and breaks.
+    const content = rangeOffsetInfo.getNode().getContent();
+    const start = rangeOffsetInfo.getNodeOffset();
+    const length = content.getGraphemeBoundary(start + 1) - start;
+    activeNode.removeAt(rangeNodeOffset, rangeNodeOffset + length, range);
 
     const newRangeOffset = activeNode.getRangeOffsetForOffset(rangeNodeOffset);
     if (newRangeOffset) {
@@ -521,7 +547,12 @@ export class RemoveCommand extends Command {
 
     const newRangeOffset = topNode.getRangeOffsetForOffset(newRangeNodeOffset);
     if (newRangeOffset) {
-      selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+      const caret = new Range(newRangeOffset, newRangeOffset);
+      if (this.forReplacement_) {
+        selection.setSelectionForEdit(caret, true);
+      } else {
+        selection.setAndUpdateSelection(caret, true);
+      }
     }
 
     return true;

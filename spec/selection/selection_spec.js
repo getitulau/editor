@@ -216,6 +216,17 @@ describe('Selection', () => {
   });
 
   describe('test .setAndUpdateSelection', () => {
+    it('expands a backward selection to whole graphemes without reversing it', () => {
+      const paragraph = new Paragraph(new Content('x🇺🇦і\u0308y', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 6}]}],
+      }));
+      doc.insertNodeAt(paragraph, 0);
+      selection.setAndUpdateSelection(new Range(
+          paragraph.getRangeOffsetForOffset(4), paragraph.getRangeOffsetForOffset(2)));
+      expect(selection.toPlainText()).toBe('🇺🇦і\u0308');
+      expect(selection.getRangeOffsetsInfo().isReversed).toBe(true);
+    });
+
     it('should update caret position', () => {
       let firstNode = doc.getNodeAt(0);
       let rangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
@@ -629,7 +640,7 @@ describe('Selection', () => {
         expect(newStartRange.getNodeOffsetInfo().getNodeOffset()).toEqual(0);
       });
 
-      it('should move caret to the end of the line on Mac', () => {
+      it('moves to the end of the line on Mac when the break is inside a word', () => {
         const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
@@ -652,9 +663,12 @@ describe('Selection', () => {
         const endRange = newRange.getEndRangeOffset();
         const startOffsetInfo = startRange.getNodeOffsetInfo();
         const endOffsetInfo = endRange.getNodeOffsetInfo();
-        const lineEndOffset = startOffsetInfo.getLine().getContent().getLength() - 1;
+        const firstLine = rangeOffset.getNodeOffsetInfo().getLine();
+        const lineEndOffset = firstLine.getContent().getLength();
 
-        expect(startRange.equalTo(endRange));
+        expect(firstLine.getContent().getText()).not.toMatch(/\s$/);
+        expect(startRange.equalTo(endRange)).toBe(true);
+        expect(startOffsetInfo.getLine()).toBe(firstLine);
         expect(startOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
         expect(endOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
 

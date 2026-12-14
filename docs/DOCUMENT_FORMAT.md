@@ -73,6 +73,10 @@ of it. Empty text needs a `font` in `defaultStyles` instead, such as
 `offsets` are ranges of characters, `{"start": 0, "end": 5}`, with `end` excluded. They count Unicode code points, not
 UTF-16 units, so a character outside the Basic Multilingual Plane, such as 𐐀 or an emoji, counts as one.
 
+One visible character (a grapheme) can take several code points. For example, the Ukrainian letter ї takes one
+code point as U+0457 and two when written as і followed by U+0308. The editor preserves either spelling.
+The caret steps over both forms in one move.
+
 ### Text styles
 
 | Name | Configuration | Meaning |

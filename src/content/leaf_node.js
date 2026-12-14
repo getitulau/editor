@@ -422,13 +422,13 @@ export class LeafNode extends Node {
         'supported.');
 
     if (length > 0 && offset >= 0 && offset <= length) {
+      const content = this.getContent();
       switch (granularity) {
         case GRANULARITY.CHAR:
-          offset += direction === DIRECTIONS.BACKWARD ? -1 : 1;
+          offset = content.getGraphemeBoundary(offset + (direction === DIRECTIONS.BACKWARD ? -1 : 1), direction);
           break;
 
         case GRANULARITY.WORD:
-          const content = this.getContent();
           const wordsMap = content.getWordsWidthsMap(WORDS_SEPARATOR);
           const wordsCount = wordsMap.length;
           const lastWordIndex = wordsCount - 1;

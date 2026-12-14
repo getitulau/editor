@@ -64,6 +64,99 @@ test.describe('the caret', () => {
   });
 });
 
+test.describe('graphemes', () => {
+  test('steps over a decomposed letter and selects a whole emoji with Shift', async ({page}) => {
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('і\u0308👩🏽‍💻');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Delete');
+    expect(await texts(page)).toContain('і\u0308Labs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('і\u0308👩🏽‍💻Labs: 30%');
+  });
+
+  test('Backspace removes an emoji or the last mark, Delete removes the whole next letter', async ({page}) => {
+    await clickAt(page, 'Explain how cells');
+    await page.keyboard.insertText('e\u0301🇺🇦і\u0308');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Backspace');
+    expect(await texts(page)).toContain('e\u0301і\u0308Explain how cells are organized and how they divide.');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Delete');
+    expect(await texts(page)).toContain('eExplain how cells are organized and how they divide.');
+  });
+
+  test('keeps the caret after an emoji when an edit joins two characters', async ({page}) => {
+    await clickAt(page, 'Cells, membranes');
+    await page.keyboard.insertText('👩💻');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.insertText('\u200d');
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('👩‍💻!Cells, membranes and energy. The readings are chapters 1 to 5.');
+  });
+
+  test('dragging across the middle of a flag selects the entire flag', async ({page}) => {
+    const flag = '🇺🇦';
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText(flag);
+    const left = await pointAt(page, flag, 0);
+    const right = await pointAt(page, flag, flag.length);
+    const width = right.x - left.x;
+    await page.mouse.move(left.x + width / 3, left.y);
+    await page.mouse.down();
+    await page.mouse.move(right.x - width / 3, left.y, {steps: 4});
+    await page.mouse.up();
+    await page.keyboard.press('Delete');
+    expect(await texts(page)).toContain('Labs: 30%');
+  });
+
+  test('completing a composition replaces only the text actually inserted', async ({page}) => {
+    await clickAt(page, 'Cells, membranes');
+    const session = await page.context().newCDPSession(page);
+    const text = '\u2764\ufe0f';
+    await session.send('Input.imeSetComposition', {text, selectionStart: text.length, selectionEnd: text.length});
+    await session.send('Input.insertText', {text});
+    await session.detach();
+    expect(await texts(page)).toContain('❤Cells, membranes and energy. The readings are chapters 1 to 5.');
+  });
+
+  test('replaces text between two regional indicators at its original position, including on redo', async ({page}) => {
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('🇺x🇦');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('🇺!🇦Labs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('🇺🇦Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toContain('🇺!🇦Labs: 30%');
+  });
+
+  test('wraps a long word between graphemes and moves to the end of the first line', async ({page}) => {
+    await clickAt(page, 'Cells, membranes');
+    await page.keyboard.press('Shift+End');
+    const family = '👨‍👩‍👧‍👦';
+    const text = family.repeat(40);
+    await page.keyboard.insertText(text);
+    const lines = await page.locator('.itulau-paragraph').filter({hasText: family}).locator('.itulau-line')
+        .allTextContents();
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join('')).toBe(text);
+    for (const line of lines) {
+      expect(line.length % family.length).toBe(0);
+    }
+    await clickAt(page, family);
+    await page.keyboard.press('End');
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain(lines[0] + '!' + lines.slice(1).join(''));
+  });
+});
+
 test.describe('selecting', () => {
   test('with Shift and the arrows, then typing over it', async ({page}) => {
     await clickAt(page, 'Final exam: 30%', 0);

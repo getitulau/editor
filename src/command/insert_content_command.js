@@ -76,7 +76,7 @@ export class InsertContentCommand extends Command {
     // Remove the selection with a RemoveCommand chained to a new InsertContentCommand, which carry the history.
     if (!selection.getSelectionRange().isCollapsed()) {
       const commandManager = document.getCommandManager();
-      commandManager.executeCommand(new RemoveCommand(false), true);
+      commandManager.executeCommand(RemoveCommand.forReplacement(), true);
       commandManager.executeCommand(new InsertContentCommand(content));
       return false;
     }
@@ -219,7 +219,7 @@ export class InsertContentCommand extends Command {
       const node = document.getNodeAt(undoIndex);
 
       const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(undoOffset));
-      document.getSelection().setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+      document.getSelection().setSelectionForEdit(new Range(newRangeOffset, newRangeOffset), true);
 
       this.disposeUndo_();
       this.execute(document);

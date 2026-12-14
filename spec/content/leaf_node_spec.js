@@ -2031,6 +2031,37 @@ describe('LeafNode', () => {
   });
 
   describe('test .getRangeOffsetAround(...) method', () => {
+    it('moves by grapheme while keeping offsets in code points', () => {
+      const leaf = new LeafNodeWrapper(new Content('і\u0308👩🏽‍💻Z', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 7}]}],
+      }));
+      leaf.render(fakeParentElement);
+      const step = (offset, direction) =>
+        leaf.getRangeOffsetAround(offset, direction, GRANULARITY.CHAR).getNodeOffsetInfo().getNodeOffset();
+
+      expect(step(0, DIRECTIONS.FORWARD)).toBe(2);
+      expect(step(2, DIRECTIONS.FORWARD)).toBe(6);
+      expect(step(6, DIRECTIONS.BACKWARD)).toBe(2);
+      expect(step(2, DIRECTIONS.BACKWARD)).toBe(0);
+      dispose(leaf);
+    });
+
+    it('keeps a keycap whole when moving by word or selecting the separator under the mouse', () => {
+      const leaf = new LeafNodeWrapper(new Content('a#\u20e3b', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 4}]}],
+      }));
+      leaf.render(fakeParentElement);
+      const step = (offset, direction) =>
+        leaf.getRangeOffsetAround(offset, direction, GRANULARITY.WORD).getNodeOffsetInfo().getNodeOffset();
+
+      expect(step(1, DIRECTIONS.FORWARD)).toBe(3);
+      expect(step(3, DIRECTIONS.BACKWARD)).toBe(1);
+      const word = leaf.getWordRangeOffsetFromOffset(2);
+      expect(word.getStartRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(1);
+      expect(word.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(3);
+      dispose(leaf);
+    });
+
     it('should return char left to offset', () => {
       const text = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '
           + 'Integer in urna pharetra, ultrices justo quis, molestie massa. '

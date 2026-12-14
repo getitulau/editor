@@ -39,6 +39,53 @@ describe('Content', () => {
     });
   });
 
+  describe('graphemes', () => {
+    it('gives a mark without a base its own line even if its width is zero', () => {
+      const content = new Content('\u0301', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 1}]}],
+      });
+      expect(content.fragmentText(200).map((line) => line.getText())).toEqual(['\u0301']);
+    });
+
+    it('uses the midpoint of a flag even when its two code points have different styles', () => {
+      const content = new Content('🇺🇦', {
+        font: [
+          {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 1}]},
+          {variation: 'Liberation Sans:n4', size: 16, offsets: [{start: 1, end: 2}]},
+        ],
+      });
+      const width = content.getOffsetWidth(0);
+      expect(content.getOffsetByX(width * 0.4)).toBe(0);
+      expect(content.getOffsetByX(width * 0.6)).toBe(2);
+    });
+
+    it('wraps between whole flags, even when one flag exceeds the line width', () => {
+      const content = new Content('🇺🇦🇨🇦', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 4}]}],
+      });
+      const width = content.getOffsetWidth(0, 2);
+      for (const limit of [width * 1.6, width * 0.4]) {
+        expect(content.fragmentText(limit).map((line) => line.getText())).toEqual(['🇺🇦', '🇨🇦']);
+      }
+    });
+
+    it('counts the final space of a split word once when fitting the next word', () => {
+      const content = new Content('xxxx z', {
+        font: [{variation: 'Liberation Mono:n4', size: 12, offsets: [{start: 0, end: 6}]}],
+      });
+      const lines = content.fragmentText(3.5 * content.getOffsetWidth(0, 1));
+      expect(lines.map((line) => line.getText())).toEqual(['xxx', 'x z']);
+    });
+
+    it('keeps a combining mark with the space it follows at a word break', () => {
+      const content = new Content('a \u0301bb', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 5}]}],
+      });
+      const lines = content.fragmentText(content.getOffsetWidth(0) - 1);
+      expect(lines.map((line) => line.getText())).toEqual(['a \u0301', 'bb']);
+    });
+  });
+
   describe('getHeight', () => {
     beforeAll(async () => {
       await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));

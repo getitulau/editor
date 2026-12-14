@@ -61,7 +61,7 @@ export class ReturnCommand extends Command {
     // Remove the selection with a RemoveCommand chained to a new ReturnCommand, which carry the history.
     if (!range.isCollapsed()) {
       const commandManager = document.getCommandManager();
-      commandManager.executeCommand(new RemoveCommand(false), true);
+      commandManager.executeCommand(RemoveCommand.forReplacement(), true);
       commandManager.executeCommand(new ReturnCommand());
       return false;
     }
@@ -154,7 +154,7 @@ export class ReturnCommand extends Command {
       const node = document.getNodeAt(undoIndex);
 
       const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(undoOffset));
-      document.getSelection().setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
+      document.getSelection().setSelectionForEdit(new Range(newRangeOffset, newRangeOffset), true);
 
       this.disposeUndo_();
       this.execute(document);

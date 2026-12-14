@@ -295,7 +295,7 @@ export class Editor extends Component {
 
       if (!range.isCollapsed()) {
         // The composition's previous text is removed outside the undo history.
-        commandManager.executeCommand(new RemoveCommand(), false, true);
+        commandManager.executeCommand(e.text ? RemoveCommand.forReplacement() : new RemoveCommand(), false, true);
       }
     } else {
       console.warn('ImeEvent.rangeToReplace is not correct');

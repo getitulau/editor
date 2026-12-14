@@ -18,6 +18,7 @@
  */
 import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
+import {DIRECTIONS} from '../base.ts';
 import {
   NodeContentModel,
   ContentTextStyleConfigurations,
@@ -26,6 +27,7 @@ import {
 } from '../typedefs.ts';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
 import {TextStyle} from '../style/text/text_style.ts';
+import {graphemeInteriors} from '../i18n/graphemes.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
 import {env} from '../env.ts';
 import {createElement} from '../utils/dom.ts';
@@ -129,6 +131,13 @@ export class Content {
      * @private
      */
     this.offsetToIndexMap_ = null;
+
+    /**
+     * Offsets that split a grapheme. Style changes leave these boundaries intact.
+     * @type {?ReadonlySet<number>}
+     * @private
+     */
+    this.graphemeInteriors_ = null;
 
     /**
      * The text styles: for each style name, its configurations with the ranges they cover.
@@ -488,6 +497,22 @@ export class Content {
   }
 
   /**
+   * @param {number} offset A position between code points.
+   * @param {!DIRECTIONS=} direction Which edge to take if the offset splits a grapheme.
+   * @return {number} The offset itself at a boundary, or the edge in that direction.
+   */
+  getGraphemeBoundary(offset, direction = DIRECTIONS.FORWARD) {
+    if (offset <= 0 || offset >= this.getLength()) {
+      return offset;
+    }
+    this.graphemeInteriors_ ??= graphemeInteriors(this.text_);
+    while (this.graphemeInteriors_.has(offset)) {
+      offset += direction === DIRECTIONS.BACKWARD ? -1 : 1;
+    }
+    return offset;
+  }
+
+  /**
    * @return {boolean} Whether there is any text.
    */
   hasContent() {
@@ -582,7 +607,7 @@ export class Content {
 
   /**
    * Breaks the text into lines that fit a width: at the whitespace after a word, or between the
-   * characters of a word too wide for a line. Each line but the last gets the extra width that
+   * graphemes of a word too wide for a line. Each line but the last gets the extra width that
    * justification spreads over it. Cached by width.
    * @param {number} maxWidth The width of a line, in pixels.
    * @return {!Array<!Content>} One Content per line.
@@ -614,10 +639,10 @@ export class Content {
       }
 
       if (loopContentWidth + word.widthWithoutLeadingWhitespace >= maxWidth) {
-        // A word wider than a line breaks between characters.
+        // A word wider than a line breaks between graphemes.
         if (word.widthWithoutLeadingWhitespace >= maxWidth) {
           // End the line before it.
-          if (loopContentWidth) {
+          if (loopLineStartOffset < word.startOffset) {
             contentMatrix.push({
               startOffset: loopLineStartOffset,
               endOffset: wordsWidthsMap[i - 1].endOffset,
@@ -625,31 +650,22 @@ export class Content {
             });
           }
 
-          let charsMap = word.charsMap;
-          let loopWidth = 0;
-          let loopWordTotalWidth = 0;
-          let loopWordStartOffset = word.startOffset;
-
-          for (let j = 0, cl = charsMap.length; j < cl; j++) {
-            loopWidth = charsMap[j];
-
-            if (loopWidth + loopWordTotalWidth > maxWidth) {
-              let loopEndOffset = word.startOffset + j;
-              contentMatrix.push({
-                startOffset: loopWordStartOffset,
-                endOffset: loopEndOffset,
-                justifyOffset: 0
-              });
-              loopWordStartOffset = loopEndOffset;
-              loopWordTotalWidth = loopWidth;
-            } else {
-              loopWordTotalWidth += loopWidth;
+          loopLineStartOffset = word.startOffset;
+          loopContentWidth = 0;
+          for (let start = word.startOffset; start < word.endOffset;) {
+            const end = this.getGraphemeBoundary(start + 1);
+            let width = 0;
+            for (let offset = start; offset < end; offset++) {
+              width += word.charsMap[offset - word.startOffset];
             }
-
-            if (j + 1 === cl && loopWordTotalWidth > 0) {
-              loopLineStartOffset = loopWordStartOffset;
-              loopContentWidth = loopWordTotalWidth + loopWidth;
+            // A single grapheme wider than the line still belongs on it.
+            if (start > loopLineStartOffset && loopContentWidth + width > maxWidth) {
+              contentMatrix.push({startOffset: loopLineStartOffset, endOffset: start, justifyOffset: 0});
+              loopLineStartOffset = start;
+              loopContentWidth = 0;
             }
+            loopContentWidth += width;
+            start = end;
           }
         } else {
           if (loopLineStartOffset === word.startOffset) {
@@ -678,7 +694,8 @@ export class Content {
         loopContentWidth += word.width;
       }
 
-      if (i + 1 === l && loopContentWidth > 0) {
+      // A combining mark without a base can occupy a line even though it has no width.
+      if (i + 1 === l && loopLineStartOffset !== -1) {
         contentMatrix.push({
           startOffset: loopLineStartOffset,
           endOffset: word.endOffset,
@@ -724,19 +741,26 @@ export class Content {
         opt_separator ? this.text_.split(opt_separator).filter((item) => item.length > 0) : this.getWords();
     const charsSizeMap = this.getCharsSizeMap();
     const wordsWidthsMap = [];
-    let loopStartOffset;
-    let loopEndOffsetWithoutLeadingWhitespace;
+    let splitOffset = 0;
+    let endOffset = 0;
 
-    for (let i = 0, endOffset = 0, l = wordList.length; i < l; i++) {
-      const text = wordList[i];
+    for (const part of wordList) {
+      // A separator can carry a mark, as in a keycap starting with '#'. Keep the mark with its base.
+      const loopStartOffset = endOffset;
+      const splitStart = splitOffset;
+      splitOffset += getCharsCount(part);
+      endOffset = this.getGraphemeBoundary(splitOffset);
+      if (loopStartOffset === endOffset) {
+        continue;
+      }
+      const text = loopStartOffset === splitStart && endOffset === splitOffset ?
+          part : this.getTextAt(loopStartOffset, endOffset);
       const loopCharsMap = [];
       let loopWidth = 0;
       let loopCharWidth = 0;
       let widthWithLeadingWhitespace = 0;
       let widthWithoutLeadingWhitespace = 0;
-      loopStartOffset = endOffset;
-      loopEndOffsetWithoutLeadingWhitespace = loopStartOffset + getCharsCount(text.trim());
-      endOffset = loopStartOffset + getCharsCount(text);
+      const loopEndOffsetWithoutLeadingWhitespace = loopStartOffset + getCharsCount(text.trim());
 
       for (let j = loopStartOffset, k = j + 1; j < endOffset; j++, k++) {
         loopCharWidth = charsSizeMap[j].width;
@@ -750,10 +774,6 @@ export class Content {
         if (k === loopEndOffsetWithoutLeadingWhitespace) {
           widthWithoutLeadingWhitespace = loopWidth;
         }
-      }
-
-      if (widthWithLeadingWhitespace === 0) {
-        throw new Error('The word width cannot be calculated correctly. Document could be corrupted.');
       }
 
       if (opt_skipSpaces && isEmptyOrWhitespace(text)) {
@@ -1012,6 +1032,7 @@ export class Content {
     insertArrayAt(this.textCodePoints_, content.getTextCodePoints(), offset);
 
     this.offsetToIndexMap_ = null;
+    this.graphemeInteriors_ = null;
 
     // Split a style range the insertion falls inside, and shift the ranges after it.
     for (let textStyle in componentTextStyles) {
@@ -1262,6 +1283,7 @@ export class Content {
     this.textCodePoints_.splice(startOffset, opt_endOffset - startOffset);
 
     this.offsetToIndexMap_ = null;
+    this.graphemeInteriors_ = null;
 
     // Text cut from the start sets new default styles.
     if (startOffset === 0 && this.hasContent()) {
@@ -1402,6 +1424,7 @@ export class Content {
     this.textCodePoints_.splice(startOffset, opt_endOffset - startOffset);
 
     this.offsetToIndexMap_ = null;
+    this.graphemeInteriors_ = null;
 
     // Text removed from the start sets new default styles.
     if (startOffset === 0 && this.hasContent()) {
@@ -1482,7 +1505,7 @@ export class Content {
   }
 
   /**
-   * Gets the offset nearest to an x position: past the middle of a character, the offset after it.
+   * Gets the offset nearest to an x position, using the midpoint of the whole grapheme even across styles.
    * @param {number} x Horizontal position.
    * @param {number=} opt_xOffset The x position where the text starts; 0 by default.
    * @return {number}
@@ -1492,40 +1515,25 @@ export class Content {
       return 0;
     }
 
-    const fontWidthCalculator = this.fontWidthCalculator_;
-    const textCodePoints = this.textCodePoints_;
+    const sizes = this.getCharsSizeMap();
     const spaceExtraWidth = this.getSpaceExtraWidth();
     let totalWidth = opt_xOffset ?? 0;
-    let lineOffset, loopFont, loopCharWidth;
-
-    this.forEachTextConfigurationSegment_((configurations, start, end) => {
-      loopFont = configurations.configuration.get(TextStyle.FONT);
-
+    for (let start = 0; start < sizes.length;) {
+      const end = this.getGraphemeBoundary(start + 1);
+      let width = 0;
       for (let i = start; i < end; i++) {
-        const textPoint = textCodePoints[i];
-        loopCharWidth =
-            fontWidthCalculator.getCharSizeByCharCode(
-                textPoint,
-                loopFont['variation'],
-                loopFont['size'],
-                configurations.widthCallback,
-                configurations.widthCallbackStyle).width;
-
-        if (textPoint === KeyCodes.SPACE) {
-          loopCharWidth += spaceExtraWidth;
-        }
-
-        if (x <= totalWidth + loopCharWidth) {
-          const charMiddle = totalWidth + (loopCharWidth / 2);
-          lineOffset = x >= charMiddle ? i + 1 : i;
-          return false;
-        } else {
-          totalWidth += loopCharWidth;
+        width += sizes[i].width;
+        if (this.textCodePoints_[i] === KeyCodes.SPACE) {
+          width += spaceExtraWidth;
         }
       }
-    });
-
-    return lineOffset === undefined ? textCodePoints.length : lineOffset;
+      if (x <= totalWidth + width) {
+        return x >= totalWidth + width / 2 ? end : start;
+      }
+      totalWidth += width;
+      start = end;
+    }
+    return this.getLength();
   }
 
   /**

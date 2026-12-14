@@ -93,7 +93,7 @@ export abstract class SimpleCommandBase extends Command {
       const endRangeOffset = endNode.getRangeOffsetForOffset(this.undoEndNodeOffset_!);
 
       if (startRangeOffset && endRangeOffset) {
-        document.getSelection().setAndUpdateSelection(
+        document.getSelection().setSelectionForEdit(
             new Range(startRangeOffset, endRangeOffset), SelectionScroll.RESTORE);
 
         this.disposeUndo();

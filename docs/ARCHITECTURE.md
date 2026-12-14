@@ -19,10 +19,9 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 1. **Model.** `Document` turns the [JSON model](DOCUMENT_FORMAT.md) into nodes (`nodeFromModel`).
 2. **Nodes and content.** A leaf node (`Paragraph`, `ListItem`) holds a `Content`: its text, as Unicode code
    points, and the text styles over ranges of it. A branch node (`List`) holds other nodes.
-3. **Lines.** A leaf node breaks its content into `Line`s. Line breaks come from text measurement, the widths of
-   characters in their fonts (`FontWidthCalculator`, `CharSizeProvider`), so they match the rendered lines
-   exactly. A line renders its runs of text as HTML, maps offsets to x positions and back, and draws its part of
-   the selection.
+3. **Lines.** A leaf node breaks its content into `Line`s. It wraps at whitespace and breaks a word wider than
+   the line between graphemes. A single grapheme wider than the line stays intact. A line renders its runs of
+   text as HTML, maps offsets to x positions and back, and draws its part of the selection.
 4. **Column.** `DocumentColumn` places the top-level nodes in one column, with or without pages. On pages,
    `pagination.ts` decides where each line goes.
 5. **View.** Only the nodes near the view are in the DOM.
@@ -42,7 +41,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | `src/typing/`, `src/internal_clipboard.ts`     | The hidden input: typing, input methods, copy, cut and paste.                                                                                                                                    |
 | `src/fonts/`                                   | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them.                                                                                                           |
 | `src/events/`, `src/ui/`                       | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`).                                                                                                  |
-| `src/i18n/`                                    | Unicode helpers: code points and surrogate pairs.                                                                                                                                                |
+| `src/i18n/`                                    | Unicode helpers for code points, surrogate pairs and grapheme boundaries.                                                                                                                        |
 | `src/utils/`                                   | Small helpers: arrays, objects, strings, the DOM, geometry, user agent.                                                                                                                          |
 | `src/react/`                                   | The ready-made editor for React: `EditorSession`, which connects React to the editor, the hooks, and the components. See [Integration](INTEGRATION.md#the-react-component).                      |
 | `src/styles/`                                  | The stylesheets; see [Styles](#styles).                                                                                                                                                          |
@@ -81,6 +80,13 @@ pages do.
 
 ## Input and the selection
 
+- The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag
+  emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
+  A click in the first half of a grapheme goes before it. A click in the second half goes after it.
+- Delete removes the next grapheme. Backspace removes one code point, so a typist can correct a vowel mark
+  without retyping the letter. Flags, keycaps, emoji with skin tones and joined emoji go in one Backspace.
+- A replacement keeps the exact insertion point between removal and insertion. The two sides can briefly
+  form a single grapheme, so moving the caret to its edge would put the replacement in the wrong place.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.
@@ -114,6 +120,9 @@ manager with `getCommandManager()` on the document.
   Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto.
   They are the defaults and what the specs measure with.
 - Every font falls back to Adobe NotDef, which draws a visible box for any character no other font has.
+- `FontWidthCalculator` implements `CharSizeProvider` and measures each code point separately.
+  The editor adds those widths to place the caret and break lines. The result can differ from what the
+  browser draws for a letter with marks or a joined emoji.
 - Text is measured in a span under `<body>`, so inherited text properties on `html` and `body` reach the
   measurement. `styles/page.css` sets them.
 

@@ -24,7 +24,6 @@ import {SelectionSource} from '../selection/selection_changed_event.js';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.ts';
 import {TextStyle} from '../style/text/text_style.ts';
-import {getCharsCount} from '../i18n/uchar.ts';
 import {NumberRange} from '../utils/math.ts';
 import {IS_CHROME} from '../utils/user_agent.ts';
 import {Component} from '../ui/component.ts';
@@ -147,8 +146,8 @@ export class TypingHandler extends Component {
    * @return {string} The text typed since the input was last cleaned.
    */
   getTypedText() {
-    const innerText = this.getElement().innerText;
-    return innerText.substring(0, innerText.length - 1);
+    // WebKit's innerText is empty when the only input before the placeholder is a joiner.
+    return this.getElement().textContent.slice(0, -1);
   }
 
   /**
@@ -202,7 +201,7 @@ export class TypingHandler extends Component {
       case ImeEventType.START:
         const selection = this.selection_;
         if (!selection.getSelectionRange().isCollapsed()) {
-          this.document_.getCommandManager().executeCommand(new RemoveCommand(), true);
+          this.document_.getCommandManager().executeCommand(RemoveCommand.forReplacement(), true);
         }
         this.imeStartRangeOffset_ = selection.getRangeOffsetsInfo().topOffset;
         this.applyInputStyleFromSelection_();
@@ -351,7 +350,6 @@ export class TypingHandler extends Component {
     const doc = this.document_;
     const startImeRangeOffset = this.imeStartRangeOffset_;
     const inputText = this.getTypedText();
-    const inputTextCharsCount = getCharsCount(inputText);
     const prevContentLength = this.imePrevContentLength_;
 
     const startRangeInfo = startImeRangeOffset.getNodeOffsetInfo();
@@ -364,12 +362,13 @@ export class TypingHandler extends Component {
         newEndOffset
     );
 
-    this.imePrevContentLength_ = inputTextCharsCount;
-
     const imeSelection = this.getActiveImeSelection_();
 
+    // Variation selectors in the input have no offset in the document.
+    const content = this.runtimeTextStylesConfiguration_.getContentForText(inputText);
+    this.imePrevContentLength_ = content.getLength();
+
     // While composing, the text is underlined, the word the input method works on more thickly.
-    let content = this.runtimeTextStylesConfiguration_.getContentForText(inputText);
     if (this.isImeActive()) {
       content.addTextStyle(TextStyle.IME, {});
 

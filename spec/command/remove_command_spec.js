@@ -5,6 +5,7 @@
  * @fileoverview Unit tests for src/command/remove_command.js.
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
+import {Content} from '../../src/content/content.js';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {List} from '../../src/content/list.js';
@@ -770,6 +771,78 @@ describe('RemoveCommand', () => {
   afterEach(() => {
     dispose(doc);
     removeChildren(fakeEditorContainer);
+  });
+
+  describe('graphemes', () => {
+    function placeCaret(text, offset) {
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: Array.from(text).length}]};
+      const node = doc.nodeFromModel({nodeType: 'paragraph', content: {text, styles: {font: [font]}}});
+      doc.insertNodeAt(node, 0);
+      const caret = node.getRangeOffsetForOffset(offset);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      return node;
+    }
+
+    it('removes one mark at a time with Backspace', () => {
+      for (const [text, base] of [
+        ['ב\u05bc\u05b7', 'ב\u05bc'], ['ك\u064e', 'ك'], ['і\u0308', 'і'], ['e\u0301', 'e'], ['1\u0308', '1'],
+      ]) {
+        const node = placeCaret(text + '!', text.length);
+        new RemoveCommand(true).execute(doc);
+        expect(node.getContent().getText()).toBe(base + '!');
+      }
+    });
+
+    it('removes an emoji sequence in one Backspace', () => {
+      for (const emoji of ['🇺🇦', '👍🏽', '👨‍👩‍👧‍👦', '1\u20e3']) {
+        const node = placeCaret('a' + emoji + 'b', 1 + Array.from(emoji).length);
+        new RemoveCommand(true).execute(doc);
+        expect(node.getContent().getText()).toBe('ab');
+      }
+    });
+
+    it('deletes the entire following grapheme without losing the caret position on undo or redo', () => {
+      const node = placeCaret('aі\u0308👩🏽‍💻b', 1);
+      const command = new RemoveCommand();
+      command.execute(doc);
+      expect(node.getContent().getText()).toBe('a👩🏽‍💻b');
+      command.undo(doc);
+      expect(doc.getNodeAt(0).getContent().getText()).toBe('aі\u0308👩🏽‍💻b');
+      command.redo(doc);
+      expect(doc.getNodeAt(0).getContent().getText()).toBe('a👩🏽‍💻b');
+      new RemoveCommand().execute(doc);
+      expect(doc.getNodeAt(0).getContent().getText()).toBe('ab');
+    });
+
+    it('uses the list item offset for the grapheme and the list offset for removal', () => {
+      const list = doc.getNodeAt(1);
+      const item = list.getChildNodeAt(1).getChildNodeAt(0);
+      const text = item.getContent().getText();
+      const offset = list.getChildNodeAt(0).getLength() + 1;
+      item.insertContentAt(new Content('🇺🇦', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 2}]}],
+      }), 0);
+      const caret = list.getRangeOffsetForOffset(offset);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      new RemoveCommand().execute(doc);
+      expect(item.getContent().getText()).toBe(text);
+    });
+
+    it('backspaces over a flag at a wrap without turning the list item into a paragraph', () => {
+      const list = doc.getNodeAt(1);
+      const item = list.getChildNodeAt(0);
+      const flags = '🇺🇦'.repeat(100);
+      const text = item.getContent().getText();
+      item.insertContentAt(new Content(flags, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 200}]}],
+      }), 0);
+      const caret = list.getRangeOffsetForOffset(item.getChildAt(0).getContent().getLength());
+      expect(caret.getNodeOffsetInfo().getLineIndex()).toBe(1);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      new RemoveCommand(true).execute(doc);
+      expect(doc.getNodeAt(1)).toBe(list);
+      expect(item.getContent().getText()).toBe('🇺🇦'.repeat(99) + text);
+    });
   });
 
   describe('test execute', () => {

@@ -910,17 +910,15 @@ export class Selection extends EventTarget {
       const endRangeNode = currentOffsetInfo.getNode();
       const documentNode = currentOffsetInfo.getRootNode();
       const documentNodeOffset = currentOffsetInfo.getRootNodeOffset();
-      let endOffset =
-          documentNodeOffset +
-          currentOffsetInfo.getLine().getContent().getLength() -
-          currentOffsetInfo.getLineOffset();
+      const line = currentOffsetInfo.getLine().getContent();
+      let endOffset = documentNodeOffset + line.getLength() - currentOffsetInfo.getLineOffset();
 
-      // A wrapped line ends with the space it wraps after; stop before it, so the caret stays on this line.
-      if (endRangeNode.getChildCount() - 1 !== currentOffsetInfo.getLineIndex()) {
+      // Stop before a wrapping space. Inside a long word the break itself belongs to both lines.
+      if (endRangeNode.getChildCount() - 1 !== currentOffsetInfo.getLineIndex() && /\s$/.test(line.getText())) {
         endOffset -= 1;
       }
 
-      const endRangeOffset = /** @type {!RangeOffset} */(documentNode.getRangeOffsetForOffset(endOffset));
+      const endRangeOffset = /** @type {!RangeOffset} */(documentNode.getRangeOffsetForOffset(endOffset, true));
       let startRangeOffset = e.shiftKey ? range.getStartRangeOffset() : endRangeOffset;
 
       this.setAndUpdateSelection(new Range(startRangeOffset,endRangeOffset), true);
@@ -1193,9 +1191,19 @@ export class Selection extends EventTarget {
 
     this.verticalCaretX_ = null;
 
+    // An edit can join text on either side of the caret. Place it after the new grapheme.
+    // A visible selection includes both end graphemes, even when made backwards.
+    const info = this.getRangeOffsetsInfo(range);
+    const topOffset = graphemeBoundary(info.topOffset, isCollapsed ? DIRECTIONS.FORWARD : DIRECTIONS.BACKWARD);
+    const bottomOffset = info.bottomOffset === info.topOffset ?
+        topOffset : graphemeBoundary(info.bottomOffset, DIRECTIONS.FORWARD);
+    if (topOffset !== info.topOffset || bottomOffset !== info.bottomOffset) {
+      range = info.isReversed ? new Range(bottomOffset, topOffset) : new Range(topOffset, bottomOffset);
+    }
+
     // Only the nodes that leave the selection are unselected:
     // the others are selected again below and redraw only if their part changes.
-    const {bottomOffset, topOffset, bottomNodeIndex, topNodeIndex} = this.getRangeOffsetsInfo(range);
+    const {bottomNodeIndex, topNodeIndex} = info;
     this.unselectOutside_(topNodeIndex, bottomNodeIndex);
     const topNodeOffset = topOffset.getNodeOffsetInfo().getRootNodeOffset();
     const bottomNodeOffset = bottomOffset.getNodeOffsetInfo().getRootNodeOffset();
@@ -1215,6 +1223,22 @@ export class Selection extends EventTarget {
     }
 
     this.dispatchEvent(new SelectionChangedEvent(this, range, SelectionSource.KEYBOARD));
+  }
+
+  /**
+   * Removing text before an insertion can temporarily join its neighbors into one grapheme.
+   * Keep the exact insertion point in that case without drawing a caret inside the grapheme.
+   * @param {!Range} range Where the edit goes.
+   * @param {boolean|SelectionScroll} scroll How to scroll to a visible selection.
+   */
+  setSelectionForEdit(range, scroll) {
+    const info = range.getStartRangeOffset().getNodeOffsetInfo();
+    const offset = info.getNodeOffset();
+    if (range.isCollapsed() && info.getNode().getContent().getGraphemeBoundary(offset) !== offset) {
+      this.setSelectionRange(range);
+    } else {
+      this.setAndUpdateSelection(range, scroll);
+    }
   }
 
   /**
@@ -1932,4 +1956,18 @@ export class Selection extends EventTarget {
 
     this.forEachNodeInSelection((node, index, start, end) => visit(node, start, end));
   }
+}
+
+/**
+ * @param {!RangeOffset} offset A position in a paragraph or list item.
+ * @param {!DIRECTIONS} direction Which edge to use if the offset splits a grapheme.
+ * @return {!RangeOffset} The same position at a boundary, preserving its line at a wrap.
+ */
+function graphemeBoundary(offset, direction) {
+  const info = offset.getNodeOffsetInfo();
+  const boundary = info.getNode().getContent().getGraphemeBoundary(info.getNodeOffset(), direction);
+  if (boundary === info.getNodeOffset()) {
+    return offset;
+  }
+  return info.getRootNode().getRangeOffsetForOffset(info.getRootNodeOffset() + boundary - info.getNodeOffset());
 }

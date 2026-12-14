@@ -97,7 +97,7 @@ export class InsertTextCommand extends SimpleCommandBase {
       const commandManager = document.getCommandManager();
       const textStyles = this.getTextStyles();
       const removeChained = this.removeCommandChained;
-      const removeCommand = new RemoveCommand(false);
+      const removeCommand = text ? RemoveCommand.forReplacement() : new RemoveCommand();
       const insertCommand = new InsertTextCommand(content ?? text, textStyles, removeChained);
       commandManager.executeCommand(removeCommand, removeChained, this.isExcludeFromHistory());
       commandManager.executeCommand(insertCommand, this.isChainedCommand(), this.isExcludeFromHistory());
