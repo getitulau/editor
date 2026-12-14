@@ -8,7 +8,7 @@
  */
 import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectValue} from 'react-aria-components';
 import type {Key} from 'react-aria-components';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useMemo, useRef, useState} from 'react';
 import type {RefObject} from 'react';
 import {FONT_SIZES, describeWeight, getFontFamilies, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
@@ -102,16 +102,12 @@ export function FontWeightPicker() {
 export function FontSizeField() {
   const session = useEditorSession();
   const {ready, fontSize} = useFormat('ready', 'fontSize');
-  const [text, setText] = useState(fontSize ?? '');
-  const editing = useRef(false);
+  // Start the draft on focus so a change to the document selection can't
+  // deselect the digits the user is about to replace.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? fontSize ?? '';
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
-
-  useEffect(() => {
-    if (!editing.current) {
-      setText(fontSize ?? '');
-    }
-  }, [fontSize]);
 
   // The field leaves its list without a selection: a selected preset would put its text back over what is typed
   // in place of it. The list marks the current size itself.
@@ -121,26 +117,20 @@ export function FontSizeField() {
     if (value.trim() && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE && String(size) !== fontSize) {
       session.setFontSize(size);
     } else {
-      setText(fontSize ?? '');
       session.focus();
     }
   };
 
   return (
     <ComboBox className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue isDisabled={!ready}
-        items={SIZE_ITEMS} inputValue={text} onInputChange={setText} selectedKey={null}
+        items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} selectedKey={null}
         onSelectionChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>
       <div className={'iu:inline-flex iu:h-[34px] iu:items-center iu:rounded-lg iu:border iu:border-solid ' +
           'iu:border-control iu:bg-surface iu:focus-within:border-muted'}>
         <Input className={'iu:h-full iu:w-[3em] iu:rounded-l-lg iu:border-0 iu:bg-transparent iu:py-0 iu:pr-0 ' +
             'iu:pl-3 iu:tabular-nums iu:outline-none'} placeholder="–" inputMode="decimal"
-            onFocus={() => {
-              editing.current = true;
-            }}
-            onBlur={() => {
-              editing.current = false;
-              setText(fontSize ?? '');
-            }}
+            onFocus={() => setDraft(text)}
+            onBlur={() => setDraft(null)}
             onKeyDownCapture={(e) => {
               // React Aria commits a highlighted preset itself; a typed size is committed here.
               if (e.key === 'Enter' && !e.currentTarget.hasAttribute('aria-activedescendant')) {

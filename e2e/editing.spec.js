@@ -656,6 +656,27 @@ test.describe('formatting', () => {
     await expect(paragraph.getByText('x')).toHaveCSS('font-size', '16px');
   });
 
+  test('keeps the size selected for replacement as the caret enters another paragraph', async ({page}) => {
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await clickAt(page, 'Course description', 'Course description'.length);
+    await expect(field).toHaveValue('16');
+
+    // Move into the 12 pt paragraph and select the size in the same browser task. A delayed write to
+    // the field would put the cursor after the digits and turn the typed 24 into 1224.
+    await field.evaluate(async (input) => {
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true, cancelable: true,
+      }));
+      await Promise.resolve();
+      input.select();
+    });
+    await page.keyboard.insertText('24');
+    await expect(field).toHaveValue('24');
+
+    await field.blur();
+    await expect(field).toHaveValue('12');
+  });
+
   test('sets the size typed in the size field', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.press('Shift+End');
