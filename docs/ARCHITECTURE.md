@@ -29,24 +29,24 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 
 ## Folders
 
-| Folder | What it holds |
-|---|---|
-| `src/editor.js` | `Editor`, the root component. It creates the document, takes keyboard and text input, and fires `EditorEventType.READY`. |
-| `src/document/` | `Document` (the nodes, the selection and the command history), `DocumentSettings` and `PaperSize`, the two layouts (`PagelessDocumentContent`, `PaginatedDocumentContent`) and `DocumentColumn`. |
-| `src/layout/` | `pagination.ts`: places lines on pages from their heights alone. |
-| `src/content/` | The nodes (`Node`, `LeafNode`, `BranchNode`, `Paragraph`, `List`, `ListItem`), `Content`, `Line`, and characters the editor draws itself, such as tabs (`char/`). |
-| `src/style/` | Text styles (font, color, highlight, underline, strikethrough, subscript, superscript, input method) and node styles (alignment, indent, width). |
-| `src/text/` | The styles that new text takes at the caret. |
-| `src/selection/`, `src/range/`, `src/caret.js` | The selection, its ranges and offsets, the caret, the selection overlay and how the view scrolls to the selection. |
-| `src/command/` | Commands, and `CommandManager`, which runs them and keeps undo and redo. |
-| `src/typing/`, `src/internal_clipboard.ts` | The hidden input: typing, input methods, copy, cut and paste. |
-| `src/fonts/` | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them. |
-| `src/events/`, `src/ui/` | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`). |
-| `src/i18n/` | Unicode helpers: code points and surrogate pairs. |
-| `src/utils/` | Small helpers: arrays, objects, strings, the DOM, geometry, user agent. |
-| `src/react/` | The ready-made editor for React: `EditorSession`, which connects React to the editor, the hooks, and the components. See [Integration](INTEGRATION.md#the-react-component). |
-| `src/styles/` | The stylesheets; see [Styles](#styles). |
-| `src/env.ts` | The configuration: the text and node styles, the custom character renderers and the fonts. Change it before a document initializes. |
+| Folder                                         | What it holds                                                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/editor.js`                                | `Editor`, the root component. It creates the document, takes keyboard and text input, and fires `EditorEventType.READY`.                                                                         |
+| `src/document/`                                | `Document` (the nodes, the selection and the command history), `DocumentSettings` and `PaperSize`, the two layouts (`PagelessDocumentContent`, `PaginatedDocumentContent`) and `DocumentColumn`. |
+| `src/layout/`                                  | `pagination.ts`: places lines on pages from their heights alone.                                                                                                                                 |
+| `src/content/`                                 | The nodes (`Node`, `LeafNode`, `BranchNode`, `Paragraph`, `List`, `ListItem`), `Content`, `Line`, and characters the editor draws itself, such as tabs (`char/`).                                |
+| `src/style/`                                   | Text styles (font, color, highlight, underline, strikethrough, subscript, superscript, input method) and node styles (alignment, indent, width).                                                 |
+| `src/text/`                                    | The styles that new text takes at the caret.                                                                                                                                                     |
+| `src/selection/`, `src/range/`, `src/caret.js` | The selection, its ranges and offsets, the caret, the selection overlay and how the view scrolls to the selection.                                                                               |
+| `src/command/`                                 | Commands, and `CommandManager`, which runs them and keeps undo and redo.                                                                                                                         |
+| `src/typing/`, `src/internal_clipboard.ts`     | The hidden input: typing, input methods, copy, cut and paste.                                                                                                                                    |
+| `src/fonts/`                                   | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them.                                                                                                           |
+| `src/events/`, `src/ui/`                       | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`).                                                                                                  |
+| `src/i18n/`                                    | Unicode helpers: code points and surrogate pairs.                                                                                                                                                |
+| `src/utils/`                                   | Small helpers: arrays, objects, strings, the DOM, geometry, user agent.                                                                                                                          |
+| `src/react/`                                   | The ready-made editor for React: `EditorSession`, which connects React to the editor, the hooks, and the components. See [Integration](INTEGRATION.md#the-react-component).                      |
+| `src/styles/`                                  | The stylesheets; see [Styles](#styles).                                                                                                                                                          |
+| `src/env.ts`                                   | The configuration: the text and node styles, the custom character renderers and the fonts. Change it before a document initializes.                                                              |
 
 ## Layout and pages
 
@@ -124,16 +124,16 @@ breaks match on screen, in the PDF and in every browser.
 
 The stylesheets are plain CSS in `src/styles/`:
 
-| File | What it styles |
-|---|---|
-| `page.css` | The host page's defaults that text measurement depends on. |
-| `editor.css` | The editor root, which pins every inherited property that changes how text is set, and the theme variables. It imports the three files below. |
-| `layout.css` | The flow layout and the page layout: pages, frames and the column. |
-| `content.css` | Lines, runs, characters the editor draws, and lists. |
-| `interaction.css` | The caret, the selection and the hidden input. |
-| `fonts.css` | The bundled document fonts. |
-| `ui.css` | The React interface around the editor, styled with Tailwind CSS: this file is Tailwind's input, which the build compiles into `dist/ui.css`. |
-| `ui-fonts.css` | The interface's own font, Atkinson Hyperlegible Mono; its text is set in Atkinson Hyperlegible Next, a document font. |
+| File              | What it styles                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.css`        | The host page's defaults that text measurement depends on.                                                                                    |
+| `editor.css`      | The editor root, which pins every inherited property that changes how text is set, and the theme variables. It imports the three files below. |
+| `layout.css`      | The flow layout and the page layout: pages, frames and the column.                                                                            |
+| `content.css`     | Lines, runs, characters the editor draws, and lists.                                                                                          |
+| `interaction.css` | The caret, the selection and the hidden input.                                                                                                |
+| `fonts.css`       | The bundled document fonts.                                                                                                                   |
+| `ui.css`          | The React interface around the editor, styled with Tailwind CSS: this file is Tailwind's input, which the build compiles into `dist/ui.css`.  |
+| `ui-fonts.css`    | The interface's own font, Atkinson Hyperlegible Mono; its text is set in Atkinson Hyperlegible Next, a document font.                         |
 
 - **Unlayered.** The rules are unlayered: a host that keeps its own styles in cascade layers can never override
   how the document is set.

@@ -28,3 +28,4 @@ npm-debug.log*
 # editors
 /.idea/*
 /.fleet/
+/.openidea/
