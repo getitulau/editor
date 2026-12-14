@@ -410,6 +410,27 @@ describe('Selection', () => {
   });
 
   describe('test .handleMouseDown_ & .handleDocumentMouseUp_', () => {
+    it('finds the same offset at the visible caret after the host page scrolls on both axes', () => {
+      const offset = doc.getNodeAt(0).getRangeOffsetForOffset(100);
+      selection.setAndUpdateSelection(new Range(offset, offset));
+      setStyle(fakeEditorContainer, {marginLeft: '100vw', marginTop: '100vh'});
+
+      try {
+        window.scrollTo(window.innerWidth, window.innerHeight);
+        expect(window.scrollX).toBeGreaterThan(0);
+        expect(window.scrollY).toBeGreaterThan(0);
+
+        const {left, top, height} = caret.getBoundingClientRect();
+        const hit = selection.getRangeOffsetFromPoint(left, top + height / 2);
+        expect(hit.equalTo(offset)).toBe(true);
+        const bounds = offset.getViewportBounds();
+        expect(bounds.left).toBeCloseTo(left, 1);
+        expect(bounds.top).toBeCloseTo(top, 1);
+      } finally {
+        window.scrollTo(0, 0);
+      }
+    });
+
     it('should change caret position by mouse click', () => {
       let firstNode = doc.getNodeAt(0);
       let rangeOffset =
@@ -918,6 +939,25 @@ describe('Selection', () => {
     });
 
     describe('UP key', () => {
+      it('keeps the caret in its column when the host page scrolls sideways between arrow presses', () => {
+        const start = doc.getNodeAt(0).getRangeOffsetForOffset(100);
+        selection.setAndUpdateSelection(new Range(start, start));
+        setStyle(fakeEditorContainer, {marginLeft: '100vw'});
+
+        try {
+          window.scrollTo(window.innerWidth, 0);
+          fireKeySequence(docElement, KeyCodes.DOWN);
+          const before = window.scrollX;
+          window.scrollBy(-80, 0);
+          expect(window.scrollX).toBe(before - 80);
+          fireKeySequence(docElement, KeyCodes.UP);
+
+          expect(selection.getSelectionRange().getEndRangeOffset().equalTo(start)).toBe(true);
+        } finally {
+          window.scrollTo(0, 0);
+        }
+      });
+
       it('should move caret up inside leaf node', () => {
         let secondNode = doc.getNodeAt(1);
         let initialRangeOffset =

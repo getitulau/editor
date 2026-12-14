@@ -40,7 +40,6 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {Line} from '../content/line.js' */
 /** @import {OffsetWordInfo} from '../content/types/offset_word_info.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
-/** @import {Rect} from '../utils/math.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.
@@ -124,11 +123,12 @@ export class Selection extends EventTarget {
     this.scrollFrameRequested_ = false;
 
     /**
-     * Where the caret was when it started moving up or down with the arrow keys, so it keeps that
-     * horizontal position from line to line.
-     * @type {?Rect}
+     * The column to return to after moving up or down past a short line. It is relative to the
+     * document content, since the host page can scroll sideways between arrow presses.
+     * @type {?number}
+     * @private
      */
-    this.verticalCaretPositionBounds_ = null;
+    this.verticalCaretX_ = null;
 
     /**
      * @const {!FontsManager}
@@ -179,7 +179,7 @@ export class Selection extends EventTarget {
   getClosestPointAboveToOffset(offset, granularity, opt_offsetNodeIndex) {
     const range = this.range_;
     const doc = this.document_;
-    const caretVerticalBounds = this.verticalCaretPositionBounds_ || offset.getViewportBounds();
+    const caretX = this.getVerticalCaretX_(offset);
     const offsetNode = offset.getNodeOffsetInfo().getRootNode();
     const offsetInfo = offset.getNodeOffsetInfo();
     const startRangeOffset = range.getStartRangeOffset();
@@ -210,7 +210,7 @@ export class Selection extends EventTarget {
 
       // The line above, at the caret's horizontal position.
       case GRANULARITY.LINE:
-        newOffset = offsetNode.getOffsetAbove(offset, caretVerticalBounds.left);
+        newOffset = offsetNode.getOffsetAbove(offset, caretX);
         break;
 
       // When the selection starts at the start of a line and the caret is there too, extending up selects
@@ -219,7 +219,7 @@ export class Selection extends EventTarget {
         if (offsetNode instanceof LeafNode &&
             offsetInfo.getLineIndex() > 0 &&
             startRangeLineOffset === 0 &&
-            caretVerticalBounds.left === startRangeViewportBounds.left) {
+            caretX === startRangeViewportBounds.left) {
           if (isReversed || range.isCollapsed()) {
             const lineAbove = /** @type {!Line} */ (offsetNode.getChildAt(offsetInfo.getLineIndex() - 1));
 
@@ -234,10 +234,10 @@ export class Selection extends EventTarget {
 
         } else if (offsetNode instanceof BranchNode &&
             startRangeLineOffset === 0 &&
-            caretVerticalBounds.left === startRangeViewportBounds.left &&
+            caretX === startRangeViewportBounds.left &&
             (offsetNode.getChildNodeAt(0) !== offsetInfo.getNode() || offsetInfo.getLineIndex() > 0)) {
           if (isReversed || range.isCollapsed()) {
-            let rangeAbove = offsetNode.getOffsetAbove(offset, caretVerticalBounds.left);
+            let rangeAbove = offsetNode.getOffsetAbove(offset, caretX);
             const childRangeOffset =
                 /** @type {!RangeOffset} */
                 (rangeAbove.getNode().getRangeOffsetForOffset(
@@ -249,7 +249,7 @@ export class Selection extends EventTarget {
             newOffset = offsetNode.getRangeOffsetForOffset(offsetToLookup, false);
 
           } else {
-            let rangeAbove = offsetNode.getOffsetAbove(offset, caretVerticalBounds.left);
+            let rangeAbove = offsetNode.getOffsetAbove(offset, caretX);
             if (rangeAbove) {
               const childRangeOffset =
                   /** @type {!RangeOffset} */
@@ -266,7 +266,7 @@ export class Selection extends EventTarget {
 
         } else {
           newOffset =
-              offsetNode.getOffsetAbove(offset, caretVerticalBounds.left);
+              offsetNode.getOffsetAbove(offset, caretX);
         }
     }
 
@@ -288,7 +288,7 @@ export class Selection extends EventTarget {
         // The last line of the node above, at the caret's horizontal position.
         case GRANULARITY.LINE:
           newOffset =
-              nodeAbove.getBottommostOffsetByX(caretVerticalBounds.left);
+              nodeAbove.getBottommostOffsetByX(caretX);
           break;
 
         // As LINE, or whole lines when extending from the start of a line.
@@ -296,14 +296,14 @@ export class Selection extends EventTarget {
           if (!range.isCollapsed() &&
               !isReversed &&
               startRangeLineOffset === 0 &&
-              caretVerticalBounds.left === startRangeViewportBounds.left) {
+              caretX === startRangeViewportBounds.left) {
             if (neighborNodeIndex < startNodeIndex) {
               newOffset = startRangeOffset;
             } else {
               newOffset = nodeAbove.getRangeOffsetForOffset(nodeAbove.getLength());
             }
           } else {
-            newOffset = nodeAbove.getBottommostOffsetByX(caretVerticalBounds.left);
+            newOffset = nodeAbove.getBottommostOffsetByX(caretX);
           }
           break;
       }
@@ -328,7 +328,7 @@ export class Selection extends EventTarget {
    * @return {?Range} A collapsed range there, or null if nothing below can take the caret.
    */
   getClosestPointBelowToOffset(offset, granularity, opt_offsetNodeIndex) {
-    const caretVerticalBounds = this.verticalCaretPositionBounds_ || offset.getViewportBounds();
+    const caretX = this.getVerticalCaretX_(offset);
     const range = this.range_;
     const doc = this.document_;
     const startRangeOffset = range.getStartRangeOffset();
@@ -366,7 +366,7 @@ export class Selection extends EventTarget {
 
       // The line below, at the caret's horizontal position.
       case GRANULARITY.LINE:
-        newOffset = offsetNode.getOffsetBelow(offset, caretVerticalBounds.left);
+        newOffset = offsetNode.getOffsetBelow(offset, caretX);
         break;
 
       // When the selection starts at the start of a line and the caret is there too, extending down selects
@@ -377,7 +377,7 @@ export class Selection extends EventTarget {
         if (!isReversed &&
             startRangeOffsetInfo.getLineOffset() === 0 &&
             startRangeOffsetInfo.getNode().getLength() !== 0 &&
-            caretVerticalBounds.left === startRangeViewportBounds.left) {
+            caretX === startRangeViewportBounds.left) {
           let offsetBelow;
 
           if (range.isCollapsed()) {
@@ -387,7 +387,7 @@ export class Selection extends EventTarget {
           } else {
             // Select the line below, up to its end.
             if (offsetInfo.getBranchNode()) {
-              const innerOffsetBelow = offsetNode.getOffsetBelow(offset, caretVerticalBounds.left);
+              const innerOffsetBelow = offsetNode.getOffsetBelow(offset, caretX);
 
               if (innerOffsetBelow) {
                 const lineBelow = innerOffsetBelow.getNodeOffsetInfo().getLine();
@@ -413,7 +413,7 @@ export class Selection extends EventTarget {
             newOffset = nodeInOffset.getRangeOffsetForOffset(offsetBelow, true);
           }
         } else {
-          newOffset = offsetNode.getOffsetBelow(offset, caretVerticalBounds.left);
+          newOffset = offsetNode.getOffsetBelow(offset, caretX);
         }
         break;
     }
@@ -436,7 +436,7 @@ export class Selection extends EventTarget {
         // The first line of the node below, at the caret's horizontal position.
         case GRANULARITY.LINE:
           if (nodeBelow) {
-            newOffset = nodeBelow.getTopmostOffsetByX(caretVerticalBounds.left);
+            newOffset = nodeBelow.getTopmostOffsetByX(caretX);
           }
           break;
 
@@ -445,7 +445,7 @@ export class Selection extends EventTarget {
           const {isReversed} = this.getRangeOffsetsInfo();
 
           if (nodeBelow) {
-            newOffset = nodeBelow.getTopmostOffsetByX(caretVerticalBounds.left);
+            newOffset = nodeBelow.getTopmostOffsetByX(caretX);
           }
 
           if (!isReversed) {
@@ -737,6 +737,32 @@ export class Selection extends EventTarget {
   }
 
   /**
+   * @param {!RangeOffset} from Where the caret is moving from.
+   * @return {number} The target x in the viewport for a move up or down.
+   * @private
+   */
+  getVerticalCaretX_(from) {
+    if (this.verticalCaretX_ == null) {
+      return from.getViewportBounds().left;
+    }
+    const content = this.document_.getDocumentContent().getRootElement();
+    return content.getBoundingClientRect().left + this.verticalCaretX_;
+  }
+
+  /**
+   * Keeps the original column across selection updates made with the up and down arrows.
+   * @param {!Range} range The new selection.
+   * @param {!RangeOffset} from Where the caret moved from.
+   * @private
+   */
+  setVerticalSelection_(range, from) {
+    const content = this.document_.getDocumentContent().getRootElement();
+    const x = this.verticalCaretX_ ?? (from.getViewportBounds().left - content.getBoundingClientRect().left);
+    this.setAndUpdateSelection(range, true);
+    this.verticalCaretX_ = x;
+  }
+
+  /**
    * Down arrow: moves the caret a line down, or to the end of the node with Option (macOS) or Ctrl; Shift
    * extends the selection. The caret keeps its horizontal position from line to line.
    * @param {!KeyEvent} e The key event.
@@ -753,14 +779,12 @@ export class Selection extends EventTarget {
 
       /** @type {?Range} */
       let newRange;
-      /** @type {?Rect} */
-      let caretVerticalBounds = this.verticalCaretPositionBounds_;
+      let from = range.getEndRangeOffset();
 
       // Shift moves only the end of the selection.
       if (e.shiftKey) {
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE_EXPAND : GRANULARITY.LINE_EXPAND;
-        const endRangeOffset = range.getEndRangeOffset();
-        let rangeBelow = this.getClosestPointBelowToOffset(endRangeOffset, granularity);
+        let rangeBelow = this.getClosestPointBelowToOffset(from, granularity);
         let newEndRangeOffset = rangeBelow ? rangeBelow.getStartRangeOffset() : null;
 
         if (newEndRangeOffset) {
@@ -769,22 +793,14 @@ export class Selection extends EventTarget {
       } else {
         // The caret moves down from the bottom of the selection.
         const {bottomOffset, bottomNodeIndex} = this.getRangeOffsetsInfo();
+        from = bottomOffset;
 
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE : GRANULARITY.LINE;
-        newRange = this.getClosestPointBelowToOffset(bottomOffset, granularity, bottomNodeIndex);
-
-        if (!caretVerticalBounds) {
-          caretVerticalBounds = bottomOffset.getViewportBounds();
-        }
-      }
-
-      if (newRange != null && caretVerticalBounds == null) {
-        caretVerticalBounds = range.getEndRangeOffset().getViewportBounds();
+        newRange = this.getClosestPointBelowToOffset(from, granularity, bottomNodeIndex);
       }
 
       if (newRange) {
-        this.setAndUpdateSelection((/** @type {!Range} */(newRange)), true);
-        this.verticalCaretPositionBounds_ = caretVerticalBounds;
+        this.setVerticalSelection_(newRange, from);
 
         e.stopPropagation();
         e.preventDefault();
@@ -811,25 +827,23 @@ export class Selection extends EventTarget {
       const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
       /** @type {?Range} */
       let newRange;
-      /** @type {?Rect} */
-      let caretVerticalBounds = this.verticalCaretPositionBounds_;
+      let from = range.getEndRangeOffset();
       /** @type {!GRANULARITY} */
       let granularity;
 
       // Shift moves only the end of the selection.
       if (e.shiftKey) {
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE_EXPAND : GRANULARITY.LINE_EXPAND;
-        const endRangeOffset = range.getEndRangeOffset();
-        const endRangeOffsetInfo = endRangeOffset.getNodeOffsetInfo();
-        let rangeAbove = this.getClosestPointAboveToOffset(endRangeOffset, granularity);
+        const endRangeOffsetInfo = from.getNodeOffsetInfo();
+        let rangeAbove = this.getClosestPointAboveToOffset(from, granularity);
         let newEndRangeOffset = rangeAbove ? rangeAbove.getStartRangeOffset() : null;
 
         // Nothing above the first line: extend to the start of the node.
         if (newEndRangeOffset == null &&
             endRangeOffsetInfo.getLineIndex() === 0 &&
             endRangeOffsetInfo.getLineOffset() > 0) {
-          newEndRangeOffset = endRangeOffset.getNode().getRangeOffsetForOffset(0);
-          caretVerticalBounds = null;
+          newEndRangeOffset = from.getNode().getRangeOffsetForOffset(0);
+          this.verticalCaretX_ = null;
         }
 
         if (newEndRangeOffset) {
@@ -839,21 +853,12 @@ export class Selection extends EventTarget {
         // The caret moves up from the top of the selection.
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE : GRANULARITY.LINE;
         const {topOffset, topNodeIndex} = this.getRangeOffsetsInfo();
-
-        newRange = this.getClosestPointAboveToOffset(topOffset, granularity, topNodeIndex);
-
-        if (!caretVerticalBounds) {
-          caretVerticalBounds = topOffset.getViewportBounds();
-        }
-      }
-
-      if (newRange != null && caretVerticalBounds == null) {
-        caretVerticalBounds = range.getEndRangeOffset().getViewportBounds();
+        from = topOffset;
+        newRange = this.getClosestPointAboveToOffset(from, granularity, topNodeIndex);
       }
 
       if (newRange) {
-        this.setAndUpdateSelection((/** @type {!Range} */(newRange)), true);
-        this.verticalCaretPositionBounds_ = caretVerticalBounds;
+        this.setVerticalSelection_(newRange, from);
 
         e.stopPropagation();
         e.preventDefault();
@@ -1186,7 +1191,7 @@ export class Selection extends EventTarget {
     const doc = this.document_;
     const isCollapsed = range.isCollapsed();
 
-    this.verticalCaretPositionBounds_ = null;
+    this.verticalCaretX_ = null;
 
     // Only the nodes that leave the selection are unselected:
     // the others are selected again below and redraw only if their part changes.

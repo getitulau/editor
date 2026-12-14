@@ -119,6 +119,23 @@ for (const layout of ['pages', 'flow']) {
       expect((await viewState(page)).scrollTop).toBe(START);
     });
 
+    test('follows the caret past the top after the host page scrolls', async ({page}) => {
+      await clickLine(page, 20);
+      // Keep the editor in the same spot in the window while the page around it scrolls.
+      const pageScroll = await page.evaluate(() => {
+        document.body.style.paddingTop = '200px';
+        window.scrollTo(0, 200);
+        return window.scrollY;
+      });
+      expect(pageScroll).toBe(200);
+
+      await pressTimes(page, 'ArrowUp', 6);
+
+      const {scrollTop, caretTop} = await viewState(page);
+      expect(caretTop).toBeGreaterThanOrEqual(0);
+      expect(scrollTop).toBeLessThan(START);
+    });
+
     test('scrolls a little at a time when the down arrow goes past its bottom', async ({page}) => {
       await clickLine(page, 'last');
       for (let i = 0; i < 12; i++) {

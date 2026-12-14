@@ -53,7 +53,7 @@ export class RangeOffset {
    */
   getViewportBounds(): Rect {
     this.node.requestAttach();
-    const nodeElementBounds = getBounds(this.node.getElement());
+    const nodeElementBounds = getBounds(this.node.getElementStrict());
     const offsetBounds = this.bounds;
 
     nodeElementBounds.top += offsetBounds.top;

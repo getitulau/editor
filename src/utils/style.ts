@@ -4,9 +4,9 @@
 
 /**
  * @fileoverview Element style and geometry helpers: inline and computed
- * styles, visibility, selectability, size and position on the page.
+ * styles, visibility, selectability, size and position in the viewport.
  */
-import {Coordinate, Rect, Size} from './math.ts';
+import {Rect, Size} from './math.ts';
 
 /**
  * Sets one inline style property, or several from a map.
@@ -117,24 +117,12 @@ export function getSize(element: Element | null): Size {
 }
 
 /**
- * Gets the position of an element relative to the document.
+ * Gets the element's bounds in viewport coordinates, matching clientX and clientY even on a scrolled page.
  */
-export function getPageOffset(element: Element | null): Coordinate {
-  if (element === document.documentElement) {
-    return new Coordinate(0, 0);
-  }
-
-  const rect = (element as Element).getBoundingClientRect();
-  return new Coordinate(rect.left + window.pageXOffset, rect.top + window.pageYOffset);
-}
-
-/**
- * Gets the bounds of an element relative to the document.
- */
-export function getBounds(element: Element | null): Rect {
-  const offset = getPageOffset(element);
+export function getBounds(element: Element): Rect {
+  const {left, top} = element.getBoundingClientRect();
   const size = getSize(element);
-  return new Rect(offset.x, offset.y, size.width, size.height);
+  return new Rect(left, top, size.width, size.height);
 }
 
 /**
