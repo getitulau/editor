@@ -22,7 +22,7 @@ import {Node} from './node.js';
 import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {equals, isObject} from '../utils/object.ts';

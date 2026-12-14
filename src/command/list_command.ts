@@ -12,7 +12,7 @@ import {List} from '../content/list.js';
 import {Paragraph} from '../content/paragraph.js';
 import {Range} from '../range/range.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {setFocusToEditor} from '../base.ts';
 import type {Node} from '../content/node.js';
 import type {Document} from '../document/document.js';

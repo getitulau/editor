@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/style/text/font_text_style.js.
+ * @fileoverview Unit tests for src/style/text/font_text_style.ts.
  */
 import {BaseTextStyle} from '../../../src/style/text/base_text_style.ts';
-import {FontTextStyle} from '../../../src/style/text/font_text_style.js';
+import {FontTextStyle} from '../../../src/style/text/font_text_style.ts';
 import {NOT_DEF_FONT} from '../../../src/base.ts';
-import {env} from '../../../src/env.js';
+import {env} from '../../../src/env.ts';
 
 
 describe('FontTextStyle', () => {

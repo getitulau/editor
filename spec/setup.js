@@ -8,7 +8,7 @@
 import '../src/styles/page.css';
 import '../src/styles/fonts.css';
 import '../src/styles/editor.css';
-import {env} from '../src/env.js';
+import {env} from '../src/env.ts';
 
 env['fonts'] = {
   'LoadOnly': {

@@ -6,7 +6,7 @@
  * configuration can name a variation the editor can't read, which it loads at weight 400; the example site's
  * configuration names none, so the interface tests cannot show it.
  */
-import {env} from '../../src/env.js';
+import {env} from '../../src/env.ts';
 import {getFontFamilies} from '../../src/react/fonts.ts';
 
 describe('getFontFamilies', () => {

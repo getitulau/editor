@@ -12,7 +12,7 @@ import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {env} from '../../src/env.js';
+import {env} from '../../src/env.ts';
 import {clone, equals} from '../../src/utils/object.ts';
 import {convertStringToDom, expectFontSize} from '../helpers.js';
 

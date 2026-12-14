@@ -15,7 +15,7 @@ import {LeafNode} from '../content/leaf_node.js';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {TextStyle} from '../style/text/text_style.ts';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {equals, forEach, unsafeClone} from '../utils/object.ts';
 import {EventTarget} from '../events/event_target.ts';

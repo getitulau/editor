@@ -15,7 +15,7 @@ import {ListItem} from './list_item.js';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {NodeType} from './node_type.ts';
 import {Paragraph} from './paragraph.js';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';

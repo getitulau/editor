@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/env.js: the text styles and character renderers
+ * @fileoverview Specs for src/env.ts: the text styles and character renderers
  * it registers by default.
  */
 import {BackgroundColorTextStyle} from '../src/style/text/background_color_text_style.ts';
-import {FontTextStyle} from '../src/style/text/font_text_style.js';
+import {FontTextStyle} from '../src/style/text/font_text_style.ts';
 import {TabRenderer} from '../src/content/char/tab_renderer.ts';
-import {env} from '../src/env.js';
+import {env} from '../src/env.ts';
 
 
 describe('env', () => {

@@ -9,7 +9,7 @@
 /** @import {CustomCharRendererBase} from '../content/char/custom_char_renderer_base.ts' */
 /** @import {Font} from './font.ts' */
 import {FontsManager} from './fonts_manager.ts';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {createElement} from '../utils/dom.ts';
 import {Size} from '../utils/math.ts';
 import {fromCharCode, getCodePointAround} from '../i18n/uchar.ts';

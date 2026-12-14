@@ -13,7 +13,7 @@
 
 export {Editor, EditorEventType} from './editor.js';
 export {EditorRenderer} from './editor_renderer.ts';
-export {env} from './env.js';
+export {env} from './env.ts';
 export {setFocusToEditor} from './base.ts';
 
 export {DocumentType} from './document/document_type.ts';

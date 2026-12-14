@@ -6,7 +6,7 @@
  * fonts manager with the fonts in env.
  */
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
-import {env} from '../src/env.js';
+import {env} from '../src/env.ts';
 
 FontsManager.initialize(env['fonts']);
 

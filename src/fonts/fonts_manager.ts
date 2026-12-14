@@ -14,7 +14,7 @@ import {Font} from './font.ts';
  * - Custom: fonts declared by the editor's own @font-face rules
  * - Google: fonts to load from fonts.google.com
  */
-type FontsMap = Record<string, Record<string, string[]>>;
+export type FontsMap = Record<string, Record<string, string[]>>;
 
 /**
  * Google Fonts CSS API endpoint.

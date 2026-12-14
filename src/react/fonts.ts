@@ -38,7 +38,7 @@ let families: readonly FontFamily[] | null = null;
 /** @return The font families in the editor's configuration, by name. Read once: change env before the first call. */
 export function getFontFamilies(): readonly FontFamily[] {
   if (!families) {
-    const configuration = env['fonts'] as Record<string, Record<string, string[]>>;
+    const configuration = env['fonts'];
     const byName: Record<string, string[]> = {};
     for (const [group, fonts] of Object.entries(configuration)) {
       if (!HIDDEN_GROUPS.includes(group)) {

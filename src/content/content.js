@@ -27,7 +27,7 @@ import {
 import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
 import {TextStyle} from '../style/text/text_style.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {createElement} from '../utils/dom.ts';
 import {setStyle} from '../utils/style.ts';
 import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils/object.ts';

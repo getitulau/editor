@@ -46,7 +46,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | `src/utils/` | Small helpers: arrays, objects, strings, the DOM, geometry, user agent. |
 | `src/react/` | The ready-made editor for React: `EditorSession`, which connects React to the editor, the hooks, and the components. See [Integration](INTEGRATION.md#the-react-component). |
 | `src/styles/` | The stylesheets; see [Styles](#styles). |
-| `src/env.js` | The configuration: the text and node styles, the custom character renderers and the fonts. Change it before a document initializes. |
+| `src/env.ts` | The configuration: the text and node styles, the custom character renderers and the fonts. Change it before a document initializes. |
 
 ## Layout and pages
 

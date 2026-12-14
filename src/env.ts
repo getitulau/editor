@@ -9,7 +9,7 @@
 import {WidthNodeStyle} from './style/node/width_node_style.ts';
 import {BackgroundColorTextStyle} from './style/text/background_color_text_style.ts';
 import {ColorTextStyle} from './style/text/color_text_style.ts';
-import {FontTextStyle} from './style/text/font_text_style.js';
+import {FontTextStyle} from './style/text/font_text_style.ts';
 import {IndentNodeStyle} from './style/node/indent_node_style.ts';
 import {NodeStyle} from './style/node/node_style.ts';
 import {TabRenderer} from './content/char/tab_renderer.ts';
@@ -20,9 +20,28 @@ import {SubscriptTextStyle} from './style/text/subscript_text_style.ts';
 import {SuperscriptTextStyle} from './style/text/superscript_text_style.ts';
 import {TextStyle} from './style/text/text_style.ts';
 import {UnderlineTextStyle} from './style/text/underline_text_style.ts';
-/** @import {BaseNodeStyle} from './style/node/base_node_style.ts' */
-/** @import {BaseTextStyle} from './style/text/base_text_style.ts' */
-/** @import {CustomCharRendererBase} from './content/char/custom_char_renderer_base.ts' */
+import type {BaseNodeStyle} from './style/node/base_node_style.ts';
+import type {BaseTextStyle} from './style/text/base_text_style.ts';
+import type {CustomCharRendererBase} from './content/char/custom_char_renderer_base.ts';
+import type {FontsMap} from './fonts/fonts_manager.ts';
+
+interface Environment {
+  /** Text styles by name, each an instance of its class. */
+  textStyles: Record<string, BaseTextStyle>;
+
+  /** Styles applied to whole nodes, by name, each an instance of its class. */
+  nodeStyles: Record<string, BaseNodeStyle>;
+
+  /**
+   * Renderers of characters the browser can't draw as text, such as the tab,
+   * by code point. Each is an instance of a {@link CustomCharRendererBase}
+   * subclass.
+   */
+  'char-renderers': Record<string, CustomCharRendererBase>;
+
+  /** Fonts to load, grouped by source and family. */
+  fonts: FontsMap;
+}
 
 /**
  * Default fonts, by source, then by family, with the variations to load
@@ -30,9 +49,8 @@ import {UnderlineTextStyle} from './style/text/underline_text_style.ts';
  * as the fallback font; Custom fonts are declared by @font-face rules, here the
  * bundled ones in styles/fonts.css. A host can add a 'Google' group, whose fonts
  * load from Google Fonts; the defaults load nothing from the network.
- * @type {!Object<string, !Object<string, !Array<string>>>}
  */
-const defaultFontsConfiguration = {
+const defaultFontsConfiguration: FontsMap = {
   'LoadOnly': {
     'Adobe NotDef': ['n4']
   },
@@ -47,15 +65,8 @@ const defaultFontsConfiguration = {
   },
 };
 
-/**
- * The editor's configuration.
- * @dict
- */
-export const env = {
-  /**
-   * Text styles by name, each an instance of its class.
-   * @type {!Object<string, !BaseTextStyle>}
-   */
+/** The editor's configuration. */
+export const env: Environment = {
   'textStyles': {
     [TextStyle.BACKGROUND_COLOR]: new BackgroundColorTextStyle(),
     [TextStyle.COLOR]: new ColorTextStyle(),
@@ -67,29 +78,15 @@ export const env = {
     [TextStyle.UNDERLINE]: new UnderlineTextStyle(),
   },
 
-  /**
-   * Styles applied to whole nodes, by name, each an instance of its class.
-   * @type {!Object<string, !BaseNodeStyle>}
-   */
   'nodeStyles': {
     [NodeStyle.TEXT_ALIGN]: new TextAlignNodeStyle(),
     [NodeStyle.INDENT]: new IndentNodeStyle(),
     [NodeStyle.WIDTH]: new WidthNodeStyle(),
   },
 
-  /**
-   * Renderers of characters the browser can't draw as text, such as the tab,
-   * by code point. Each is an instance of a {@link CustomCharRendererBase}
-   * subclass.
-   * @type {!Object<string, !CustomCharRendererBase>}
-   */
   'char-renderers': {
     '9': new TabRenderer()
   },
 
-  /**
-   * Fonts to load, in the shape of the defaults above.
-   * @type {!Object<string, !Object<string, !Array<string>>>}
-   */
   'fonts': defaultFontsConfiguration
 };

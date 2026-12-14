@@ -17,7 +17,7 @@ import {LeafNode} from '../content/leaf_node.js';
 import {Node} from '../content/node.js';
 import {Range} from '../range/range.ts';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
-import {env} from '../env.js';
+import {env} from '../env.ts';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.ts';
 import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';
 import {getBounds, getComputedStyle} from '../utils/style.ts';
