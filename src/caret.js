@@ -11,7 +11,7 @@ import {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_style
 import {getBounds, setUnselectable} from './utils/style.ts';
 import {Component} from './ui/component.ts';
 import {listen} from './events/events.ts';
-/** @import {RangeOffset} from './range/range_offset.js' */
+/** @import {RangeOffset} from './range/range_offset.ts' */
 
 /**
  * @extends {Component}

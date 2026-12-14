@@ -11,7 +11,7 @@ import {InsertContentCommand} from '../../src/command/insert_content_command.js'
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {List} from '../../src/content/list.js';
 import {Paragraph} from '../../src/content/paragraph.js';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {waitFor} from '../helpers.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';

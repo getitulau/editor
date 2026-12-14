@@ -20,7 +20,7 @@ import {JustifyCommand} from '../../src/command/justify_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {ListCommand} from '../../src/command/list_command.ts';
 import {OutdentCommand} from '../../src/command/outdent_command.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.ts';
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {ReturnCommand} from '../../src/command/return_command.js';

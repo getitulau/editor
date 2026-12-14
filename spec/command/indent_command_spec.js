@@ -9,7 +9,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';

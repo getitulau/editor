@@ -11,7 +11,7 @@ import {NodeType} from './node_type.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {Content} from './content.js' */
 /** @import {Node} from './node.js' */
-/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
 
 /**
  * The width a bullet takes before an item's text, in pixels. styles/content.css indents list items by as much.

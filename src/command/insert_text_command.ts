@@ -7,7 +7,7 @@
  * Run new InsertTextCommand(text) through the command manager.
  */
 import {Content} from '../content/content.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.ts';

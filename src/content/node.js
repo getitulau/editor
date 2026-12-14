@@ -16,11 +16,11 @@ import {createElement} from '../utils/dom.ts';
 /** @import {TextStyle} from '../style/text/text_style.ts' */
 /** @import {DIRECTIONS, GRANULARITY} from '../base.ts' */
 /** @import {Content} from './content.js' */
-/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
-/** @import {NodeRange} from '../range/node_range.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
+/** @import {NodeRange} from '../range/node_range.ts' */
 /** @import {OffsetWordInfo} from './types/offset_word_info.js' */
-/** @import {Range} from '../range/range.js' */
-/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {Range} from '../range/range.ts' */
+/** @import {RangeOffset} from '../range/range_offset.ts' */
 
 /**
  * A document node.

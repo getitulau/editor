@@ -9,7 +9,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {JustifyCommand} from '../../src/command/justify_command.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {TextAlign} from '../../src/typedefs.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';

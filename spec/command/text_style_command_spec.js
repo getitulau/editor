@@ -9,7 +9,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {TextStyleCommand} from '../../src/command/text_style_command.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';

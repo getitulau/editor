@@ -8,7 +8,7 @@
  */
 import {Command} from './command.ts';
 import {List} from '../content/list.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 /** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {Node} from '../content/node.js' */

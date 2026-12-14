@@ -10,7 +10,7 @@ import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';

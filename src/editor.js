@@ -16,7 +16,7 @@ import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
-import {Range} from './range/range.js';
+import {Range} from './range/range.ts';
 import {RemoveCommand} from './command/remove_command.js';
 import {ReturnCommand} from './command/return_command.js';
 import {SHORTCUTS_CONFIGURATION_MAP} from './shortcuts.ts';

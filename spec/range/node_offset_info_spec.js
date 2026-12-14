@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/range/node_offset_info.js.
+ * @fileoverview Specs for src/range/node_offset_info.ts.
  */
-import {NodeOffsetInfo} from '../../src/range/node_offset_info.js';
+import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts';
 
 describe('NodeOffsetInfo', () => {
   // The offset info only keeps the nodes and the line, so stand-ins do.

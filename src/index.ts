@@ -20,7 +20,7 @@ export {DocumentType} from './document/document_type.ts';
 export {PaperSize} from './document/paper_size.ts';
 export {PaginatedDocumentContent} from './document/paginated_document_content.ts';
 export {List} from './content/list.js';
-export {Range} from './range/range.js';
+export {Range} from './range/range.ts';
 
 export {FontStylesCommand} from './command/font_styles_command.ts';
 export {IndentCommand} from './command/indent_command.ts';

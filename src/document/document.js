@@ -18,7 +18,7 @@ import {NodeType} from '../content/node_type.ts';
 import {PagelessDocumentContent} from './pageless_document_content.js';
 import {PaginatedDocumentContent} from './paginated_document_content.ts';
 import {Paragraph} from '../content/paragraph.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {Selection} from '../selection/selection.js';
 import {isEmpty, isObject} from '../utils/object.ts';
@@ -32,7 +32,7 @@ import {createElement} from '../utils/dom.ts';
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
 /** @import {DocumentContentBase} from './document_content_base.js' */
 /** @import {Node} from '../content/node.js' */
-/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {RangeOffset} from '../range/range_offset.ts' */
 
 /**
  * The edited document as a component. It builds its nodes from the document

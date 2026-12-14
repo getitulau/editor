@@ -13,7 +13,7 @@ import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Line} from '../../src/content/line.js';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {ReturnCommand} from '../../src/command/return_command.js';
 import {dispose} from '../../src/utils/disposable.ts';
 

@@ -10,7 +10,7 @@ import {LeafNode} from '../content/leaf_node.js';
 import {ListItem} from '../content/list_item.js';
 import {List} from '../content/list.js';
 import {Paragraph} from '../content/paragraph.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {env} from '../env.js';
 import {setFocusToEditor} from '../base.ts';

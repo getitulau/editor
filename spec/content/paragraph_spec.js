@@ -10,7 +10,7 @@ import {ParagraphWrapper} from '../fixtures/paragraph_wrapper.js';
 import {Paragraph} from '../../src/content/paragraph.js';
 import {createElement} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
-/** @import {NodeOffsetInfo} from '../../src/range/node_offset_info.js' */
+/** @import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts' */
 
 
 describe('Paragraph', () => {

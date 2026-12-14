@@ -10,7 +10,7 @@ import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {ListCommand} from '../../src/command/list_command.ts';
 import {List} from '../../src/content/list.js';
 import {Paragraph} from '../../src/content/paragraph.js';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';

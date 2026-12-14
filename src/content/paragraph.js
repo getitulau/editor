@@ -10,7 +10,7 @@ import {LeafNode} from './leaf_node.js';
 import {NodeType} from './node_type.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {Content} from './content.js' */
-/** @import {NodeOffsetInfo} from '../range/node_offset_info.js' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
 /** @import {Node} from './node.js' */
 
 /**

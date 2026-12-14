@@ -7,7 +7,7 @@
  * where the offset falls in that text.
  */
 /** @import {Content} from '../content.js' */
-/** @import {Range} from '../../range/range.js' */
+/** @import {Range} from '../../range/range.ts' */
 
 /**
  * Words around an offset in a node.

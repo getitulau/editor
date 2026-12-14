@@ -8,7 +8,7 @@
 import {Editor, EditorEventType} from '../src/editor.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
 import {KeyCodes} from '../src/events/key_codes.ts';
-import {Range} from '../src/range/range.js';
+import {Range} from '../src/range/range.ts';
 import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.js';
 import {listenOnce} from '../src/events/events.ts';

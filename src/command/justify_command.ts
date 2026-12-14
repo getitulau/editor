@@ -7,7 +7,7 @@
  */
 import {Command} from './command.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {RuntimeTextStylesConfigurationEventType} from '../text/runtime_text_styles_configuration_event_type.ts';

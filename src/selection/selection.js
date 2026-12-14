@@ -15,7 +15,7 @@ import {FontsManager} from '../fonts/fonts_manager.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
 import {Node} from '../content/node.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
 import {env} from '../env.js';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.ts';
@@ -39,7 +39,7 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {Document} from '../document/document.js' */
 /** @import {Line} from '../content/line.js' */
 /** @import {OffsetWordInfo} from '../content/types/offset_word_info.js' */
-/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {RangeOffset} from '../range/range_offset.ts' */
 /** @import {Rect} from '../utils/math.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.

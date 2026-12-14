@@ -10,7 +10,7 @@ import {BranchNode} from '../../src/content/branch_node.js';
 import {Content} from '../../src/content/content.js';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
-import {NodeOffsetInfo} from '../../src/range/node_offset_info.js';
+import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {NodeType} from '../../src/content/node_type.ts';
 import {Paragraph} from '../../src/content/paragraph.js';
@@ -21,7 +21,7 @@ import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
-/** @import {RangeOffset} from '../../src/range/range_offset.js' */
+/** @import {RangeOffset} from '../../src/range/range_offset.ts' */
 
 
 describe('BranchNode', () => {

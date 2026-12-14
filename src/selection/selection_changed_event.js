@@ -7,7 +7,7 @@
  */
 import {SelectionEventType} from './selection_event_type.ts';
 import {Event} from '../events/event.ts';
-/** @import {Range} from '../range/range.js' */
+/** @import {Range} from '../range/range.ts' */
 /** @import {Selection} from './selection.js' */
 
 /**

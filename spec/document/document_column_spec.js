@@ -13,7 +13,7 @@ import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
-import {Range} from '../../src/range/range.js';
+import {Range} from '../../src/range/range.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +

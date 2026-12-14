@@ -10,12 +10,12 @@ import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
 import {Content} from '../content/content.js';
 import {LeafNode} from '../content/leaf_node.js';
-import {Range} from '../range/range.js';
+import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {Node} from '../content/node.js' */
-/** @import {RangeOffset} from '../range/range_offset.js' */
+/** @import {RangeOffset} from '../range/range_offset.ts' */
 
 export class InsertContentCommand extends Command {
   /**
