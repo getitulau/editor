@@ -141,13 +141,11 @@ export class TypingHandler extends Component {
   }
 
   /**
-   * The input holds a zero-width space after the caret (see cleanInput_), so the typed text is everything
-   * before it.
    * @return {string} The text typed since the input was last cleaned.
    */
   getTypedText() {
-    // WebKit's innerText is empty when the only input before the placeholder is a joiner.
-    return this.getElement().textContent.slice(0, -1);
+    // WebKit's innerText is empty when the only input is a joiner.
+    return this.getElement().textContent;
   }
 
   /**
@@ -406,22 +404,18 @@ export class TypingHandler extends Component {
   }
 
   /**
-   * Focuses the input and leaves it holding only a zero-width space, with the caret before it.
+   * Focuses and clears the input. A completely empty input can drop the first letter typed after it
+   * regains focus. A line break gives the caret a line without adding anything to textContent,
+   * even if a shortcut moves past it or deletes it.
    * @private
    */
   cleanInput_() {
-    const range = document.createRange();
-    const nativeSelection = window.getSelection();
     const input = this.getElement();
 
     // The selection scrolls the caret into view itself.
     input.focus({preventScroll: true});
-    input.innerHTML = '&#8203;';
-    range.setStart(input.firstChild, 0);
-    range.collapse(true);
-
-    nativeSelection.removeAllRanges();
-    nativeSelection.addRange(range);
+    input.replaceChildren(document.createElement('br'));
+    window.getSelection().collapse(input, 0);
   }
 
   /**
@@ -430,8 +424,6 @@ export class TypingHandler extends Component {
    */
   setInputHandlerPosition_() {
     const selection = this.selection_;
-    const nativeSelection = window.getSelection();
-    const range = nativeSelection.getRangeAt(0);
     const input = this.getElement();
 
     const caret = /** @type {!HTMLElement} */(selection.getCaret().getElement());
@@ -439,16 +431,15 @@ export class TypingHandler extends Component {
 
     input.style.left = `${caretLeft - input.offsetWidth}px`;
 
-    // The browser scrolls a focused input into view once its content
-    // changes, so the input stays in the visible part of the document even when the caret is out of
-    // view, as at the end of everything selected.
-    const rangeBounds = range.getBoundingClientRect();
-    let top = caret.offsetTop + caret.offsetHeight - rangeBounds.height;
+    // The empty editable element has a line height even when its collapsed range has none.
+    const height = input.getBoundingClientRect().height;
+    let top = caret.offsetTop + caret.offsetHeight - height;
+    // Keep the input in view even when the caret is offscreen, so typing doesn't scroll the page.
     const scroller = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
     if (scroller && input.offsetParent) {
       const view = scroller.getBoundingClientRect();
       const origin = input.offsetParent.getBoundingClientRect().top;
-      top = Math.min(Math.max(top, view.top - origin), view.bottom - origin - input.getBoundingClientRect().height);
+      top = Math.min(Math.max(top, view.top - origin), view.bottom - origin - height);
     }
     input.style.top = `${top}px`;
   }

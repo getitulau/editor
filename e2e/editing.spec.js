@@ -27,6 +27,26 @@ test.describe('the caret', () => {
     expect(await texts(page)).toContain('Now: Explain how cells are organized and how they divide.');
   });
 
+  test('keeps both letters after native forward movement in the input', async ({page}) => {
+    await clickAt(page, 'Cells, membranes', 2);
+    // Reproduce the native movement of macOS Control+F on every platform.
+    await page.evaluate(() => window.getSelection().modify('move', 'forward', 'character'));
+    await page.keyboard.type('XY');
+
+    // Check the raw text because texts() strips zero-width spaces.
+    const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
+    expect(await paragraph.textContent()).toMatch(/^CeXYlls,/);
+  });
+
+  test('keeps both letters after a native forward deletion in the input', async ({page}) => {
+    await clickAt(page, 'Cells, membranes', 2);
+    await page.evaluate(() => document.execCommand('forwardDelete'));
+    await page.keyboard.type('XY');
+
+    const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
+    expect(await paragraph.textContent()).toMatch(/^CeXYlls,/);
+  });
+
   test('moves with the arrows, Home and End', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.press('End');
@@ -111,6 +131,27 @@ test.describe('graphemes', () => {
     await page.mouse.up();
     await page.keyboard.press('Delete');
     expect(await texts(page)).toContain('Labs: 30%');
+  });
+
+  test('keeps a zero-width space at the end of composed text after a native deletion', async ({page}) => {
+    await clickAt(page, 'Cells, membranes', 2);
+    // Input methods anchor their candidate window to the native input.
+    const gap = await page.evaluate(() => {
+      const input = document.querySelector('.itulau-input').getBoundingClientRect();
+      const caret = document.querySelector('.itulau-caret').getBoundingClientRect();
+      return Math.abs(input.bottom - caret.bottom);
+    });
+    expect(gap).toBeLessThanOrEqual(1);
+
+    await page.evaluate(() => document.execCommand('forwardDelete'));
+    const session = await page.context().newCDPSession(page);
+    const text = 'a\u200bb\u200b';
+    await session.send('Input.imeSetComposition', {text, selectionStart: text.length, selectionEnd: text.length});
+    await session.send('Input.insertText', {text});
+    await session.detach();
+
+    const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
+    expect(await paragraph.textContent()).toMatch(/^Cea\u200bb\u200blls,/);
   });
 
   test('completing a composition replaces only the text actually inserted', async ({page}) => {

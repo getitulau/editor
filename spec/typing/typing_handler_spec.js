@@ -55,6 +55,22 @@ describe('TypingHandler', () => {
     removeChildren(fakeEditorContainer);
   });
 
+  it('focuses an empty input with the native caret at the start', () => {
+    typingHandler.focus();
+    const input = typingHandler.getElement();
+    const selection = window.getSelection();
+    expect(input.textContent).toBe('');
+    expect(selection.isCollapsed).toBe(true);
+    expect(selection.focusNode).toBe(input);
+    expect(selection.focusOffset).toBe(0);
+  });
+
+  it('keeps zero-width spaces in typed text, including at its edges', () => {
+    const text = '\u200ba\u200bb\u200b';
+    typingHandler.getElement().textContent = text;
+    expect(typingHandler.getTypedText()).toBe(text);
+  });
+
   describe('composition start', () => {
     it('should give the input no font size when the selection has none', () => {
       const input = typingHandler.getElement();
