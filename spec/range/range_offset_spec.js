@@ -7,7 +7,7 @@
 import {createElement} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {Rect} from '../../src/utils/math.ts';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {RangeOffset} from '../../src/range/range_offset.ts';
 import {ParagraphWrapper} from '../fixtures/paragraph_wrapper.js';
 

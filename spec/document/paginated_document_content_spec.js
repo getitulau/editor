@@ -6,7 +6,7 @@
  * of Letter-size pages.
  */
 import '../helpers.js';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';

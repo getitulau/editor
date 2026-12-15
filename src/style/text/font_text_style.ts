@@ -10,7 +10,7 @@ import {BaseTextStyle} from './base_text_style.ts';
 import {FontsManager} from '../../fonts/fonts_manager.ts';
 import {NOT_DEF_FONT} from '../../base.ts';
 import {clone, isEmpty} from '../../utils/object.ts';
-import type {Content} from '../../content/content.js';
+import type {Content} from '../../content/content.ts';
 import type {FontDetails} from '../../fonts/font_details.ts';
 import type {FontsMap} from '../../fonts/fonts_manager.ts';
 import type {FontStyleModel, StyleModelBase} from '../../typedefs.ts';

@@ -31,7 +31,7 @@ import {assert} from '../utils/asserts.ts';
 import {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {NodeStylesModel} from '../typedefs.ts' */
-/** @import {Content} from './content.js' */
+/** @import {Content} from './content.ts' */
 /** @import {NodeType} from './node_type.ts' */
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.

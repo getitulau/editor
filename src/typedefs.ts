@@ -231,7 +231,7 @@ export class ContentTextStyleConfigurations {
 export class ContentTextStyleConfiguration {
   configuration = new Map<string, object>();
 
-  styles: object = {};
+  styles: Record<string, string> = {};
 
   wraps: Array<{openTag: string, closeTag: string}> = [];
 

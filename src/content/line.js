@@ -7,7 +7,7 @@
  * its part of the content as HTML, maps offsets to x positions and back, and
  * draws its part of the selection.
  */
-import {Content} from './content.js';
+import {Content} from './content.ts';
 import {LineRange} from '../range/line_range.ts';
 import {SelectionOverlay} from '../selection/selection_overlay.ts';
 import {TextAlign} from '../typedefs.ts';

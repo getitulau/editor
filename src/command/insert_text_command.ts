@@ -6,7 +6,7 @@
  * extends the last insert's history entry until that text ends in whitespace, so undo takes back a word at a time.
  * Run new InsertTextCommand(text) through the command manager.
  */
-import {Content} from '../content/content.js';
+import {Content} from '../content/content.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';

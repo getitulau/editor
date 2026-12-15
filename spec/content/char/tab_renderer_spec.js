@@ -4,7 +4,7 @@
 /**
  * @fileoverview Specs for src/content/char/tab_renderer.ts.
  */
-import {Content} from '../../../src/content/content.js';
+import {Content} from '../../../src/content/content.ts';
 import {TabRenderer} from '../../../src/content/char/tab_renderer.ts';
 import {convertStringToDom, expectFontSize} from '../../helpers.js';
 

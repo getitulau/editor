@@ -9,7 +9,7 @@ import {DIRECTIONS} from '../base.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {getCharsCount, getCodePointAround} from '../i18n/uchar.ts';
 import {platform} from '../utils/user_agent.ts';
-import type {Content} from './content.js';
+import type {Content} from './content.ts';
 
 const segmenter = new Intl.Segmenter(undefined, {granularity: 'word'});
 

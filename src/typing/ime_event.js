@@ -5,7 +5,7 @@
  * @fileoverview The event the typing handler dispatches while an input method composes text: the composed
  * text, styled as composition, and the document range it replaces.
  */
-import {Content} from '../content/content.js';
+import {Content} from '../content/content.ts';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {TypingEventType} from './typing_event_type.ts';
 /** @import {ImeEventType} from './ime_event_type.ts' */

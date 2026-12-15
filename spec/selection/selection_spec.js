@@ -17,7 +17,7 @@ import {Coordinate, Rect} from '../../src/utils/math.ts';
 import {platform} from '../../src/utils/user_agent.ts';
 import {BranchNodeModel, DocumentModel, NodeContentModel, LeafNodeModel} from '../../src/typedefs.ts';
 import {Caret} from '../../src/caret.js';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';

@@ -8,7 +8,7 @@
  */
 import {APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.js';
-import {Content} from './content.js';
+import {Content} from './content.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {LeafNode} from './leaf_node.js';
 import {ListItem} from './list_item.js';

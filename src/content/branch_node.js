@@ -19,7 +19,7 @@
 import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
-import {Content} from './content.js';
+import {Content} from './content.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS} from '../base.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';

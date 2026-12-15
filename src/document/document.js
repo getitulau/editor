@@ -7,7 +7,7 @@
  * change the document through Editor#getDocument().
  */
 import {CommandManager} from '../command/command_manager.ts';
-import {Content} from '../content/content.js';
+import {Content} from '../content/content.ts';
 import {DocumentSettings, setActiveDocumentSettings} from './document_settings.ts';
 import {DocumentType} from './document_type.ts';
 import {Identifiers} from '../shortcuts.ts';

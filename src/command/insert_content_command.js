@@ -8,7 +8,7 @@
  */
 import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
-import {Content} from '../content/content.js';
+import {Content} from '../content/content.ts';
 import {LeafNode} from '../content/leaf_node.js';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';

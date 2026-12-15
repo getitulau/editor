@@ -15,7 +15,7 @@ import {createElement} from '../utils/dom.ts';
 /** @import {NodeType} from './node_type.ts' */
 /** @import {TextStyle} from '../style/text/text_style.ts' */
 /** @import {DIRECTIONS, GRANULARITY} from '../base.ts' */
-/** @import {Content} from './content.js' */
+/** @import {Content} from './content.ts' */
 /** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
 /** @import {NodeRange} from '../range/node_range.ts' */
 /** @import {Range} from '../range/range.ts' */

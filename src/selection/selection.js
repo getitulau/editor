@@ -35,7 +35,7 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {BrowserEvent} from '../events/browser_event.ts' */
 /** @import {KeyEvent, KeyHandler} from '../events/key_handler.ts' */
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
-/** @import {Content} from '../content/content.js' */
+/** @import {Content} from '../content/content.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {Line} from '../content/line.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */

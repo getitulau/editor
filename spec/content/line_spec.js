@@ -5,7 +5,7 @@
  * @fileoverview Specs for src/content/line.js: rendering, selection, width and
  * alignment of a line.
  */
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {getSize} from '../../src/utils/style.ts';
 import {Line} from '../../src/content/line.js';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';

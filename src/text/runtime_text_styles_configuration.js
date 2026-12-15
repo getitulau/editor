@@ -8,7 +8,7 @@
  * getInstance().
  */
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
-import {Content} from '../content/content.js';
+import {Content} from '../content/content.ts';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
 import {LeafNode} from '../content/leaf_node.js';

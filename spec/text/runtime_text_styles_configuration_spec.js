@@ -8,7 +8,7 @@ import {TextStyle} from '../../src/style/text/text_style.ts';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
 import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';

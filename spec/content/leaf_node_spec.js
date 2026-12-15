@@ -5,7 +5,7 @@
  * @fileoverview Specs for src/content/leaf_node.js. Nodes render through
  * LeafNodeWrapper from spec/fixtures.
  */
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {LineRange} from '../../src/range/line_range.ts';

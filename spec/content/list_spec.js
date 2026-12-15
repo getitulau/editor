@@ -4,7 +4,7 @@
 /**
  * @fileoverview Specs for src/content/list.js and src/content/list_item.js.
  */
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {ListItemWrapper} from '../fixtures/list_item_wrapper.js';
 import {ListItem} from '../../src/content/list_item.js';
 import {ListWrapper} from '../fixtures/list_wrapper.js';

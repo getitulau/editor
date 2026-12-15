@@ -4,7 +4,7 @@
 /**
  * @fileoverview Specs for src/content/paragraph.js.
  */
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {NodeType} from '../../src/content/node_type.ts';
 import {ParagraphWrapper} from '../fixtures/paragraph_wrapper.js';
 import {Paragraph} from '../../src/content/paragraph.js';

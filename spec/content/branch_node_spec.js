@@ -7,7 +7,7 @@
  */
 import {BranchNodeModel, LeafNodeModel, NodeContentModel, TextAlign} from '../../src/typedefs.ts';
 import {BranchNode} from '../../src/content/branch_node.js';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts';

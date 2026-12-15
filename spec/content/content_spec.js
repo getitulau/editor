@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/content.js: the text of a line, its text
+ * @fileoverview Specs for src/content/content.ts: the text of a line, its text
  * and node styles, words, character sizes and HTML.
  */
 import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.ts';
 import {BaseNodeStyle} from '../../src/style/node/base_node_style.ts';
-import {Content} from '../../src/content/content.js';
+import {Content} from '../../src/content/content.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
