@@ -87,6 +87,8 @@ pages do.
   without retyping the letter. Flags, keycaps, emoji with skin tones and joined emoji go in one Backspace.
 - A replacement keeps the exact insertion point between removal and insertion. The two sides can briefly
   form a single grapheme, so moving the caret to its edge would put the replacement in the wrong place.
+  If composition ends without inserting text, the caret goes after any grapheme formed by the deletion.
+  Redo puts it there too.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.

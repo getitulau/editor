@@ -178,6 +178,27 @@ test.describe('graphemes', () => {
     expect(await texts(page)).toContain('🇺!🇦Labs: 30%');
   });
 
+  test('typing stays after a flag formed by cancelling a composition, including on redo', async ({page}) => {
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('🇺x🇦');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {text: 'ab', selectionStart: 2, selectionEnd: 2});
+    expect(await texts(page)).toContain('🇺ab🇦Labs: 30%');
+    await session.send('Input.imeSetComposition', {text: '', selectionStart: 0, selectionEnd: 0});
+    await session.detach();
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('🇺🇦!Labs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('🇺x🇦Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await page.keyboard.type('?');
+    expect(await texts(page)).toContain('🇺🇦?Labs: 30%');
+  });
+
   test('wraps a long word between graphemes and moves to the end of the first line', async ({page}) => {
     await clickAt(page, 'Cells, membranes');
     await page.keyboard.press('Shift+End');

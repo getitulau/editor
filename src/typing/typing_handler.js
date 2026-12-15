@@ -383,8 +383,7 @@ export class TypingHandler extends Component {
         content.addTextStyle(TextStyle.IME, {'thickness': '0.175em'}, imeSelection.start, imeSelection.end);
       }
     } else {
-      // An empty insert has no history entry. Chaining the removal would undo it with the next edit.
-      this.imeRemoval_?.setChainedCommand(content.getText() !== '');
+      this.imeRemoval_?.finishReplacement(content.getText() !== '');
       content.clearTextStyles(undefined, undefined, TextStyle.IME);
     }
 

@@ -113,6 +113,16 @@ export class RemoveCommand extends Command {
   }
 
   /**
+   * A replacement needs its exact insertion point again on redo. With no text there is no insertion
+   * to chain to, so redo leaves the caret at a grapheme boundary.
+   * @param {boolean} hasText Whether the replacement inserts text.
+   */
+  finishReplacement(hasText) {
+    this.forReplacement_ = hasText;
+    this.setChainedCommand(hasText);
+  }
+
+  /**
    * Applies the first removal that fits the selection: a list item into a paragraph, a merge with the node above or
    * below, one character back or forward, or the selected range.
    * @param {!Document} document Editor document instance

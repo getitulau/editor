@@ -291,6 +291,11 @@ export class Editor extends Component {
 
     if (replaceStartRangeOffset != null && replaceEndRangeOffset != null) {
       const range = new Range(replaceStartRangeOffset, replaceEndRangeOffset);
+      if (e.imeEventType === ImeEventType.END && !e.text && range.isCollapsed()) {
+        // With no draft left to remove, the caret can still be inside a grapheme formed by the deletion.
+        selection.setAndUpdateSelection(range, true);
+        return;
+      }
       selection.setSelectionRange(range);
 
       if (!range.isCollapsed()) {

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/editor.js: an editor rendered into a scroll container, that it keeps Tab in the
- * document, and that Escape leaves the next Tab to the browser. The interface tests check what Tab does there.
+ * @fileoverview Tests an editor rendered into a scroll container, the caret after an input method cancels
+ * a composition, and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
@@ -12,15 +12,17 @@ import {Range} from '../src/range/range.ts';
 import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.js';
 import {listenOnce} from '../src/events/events.ts';
+import {waitFor} from './helpers.js';
 
 /** @return {!Object} Model of a paragraph set in 12pt Liberation Sans. */
 function paragraph(text) {
+  const end = Array.from(text).length;
   return {
     nodeType: 'paragraph',
     content: {
       text,
       nodeStyles: {textAlign: 'left'},
-      styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}]},
+      styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end}]}]},
     },
   };
 }
@@ -63,6 +65,22 @@ describe('Editor', () => {
   it('renders the document and becomes ready', () => {
     expect(editor.isReady()).toBe(true);
     expect(container.querySelector('.itulau-line').textContent).toContain('Hello world');
+  });
+
+  it('places the caret after a joined flag when composition ends without a draft', async () => {
+    const doc = editor.getDocument();
+    const node = doc.nodeFromModel(paragraph('🇺x🇦'));
+    doc.insertNodeAt(node, 0);
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(1), node.getRangeOffsetForOffset(2)));
+
+    const input = editor.getTypingHandler().getElement();
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    input.dispatchEvent(new CompositionEvent('compositionend'));
+    await waitFor(() => !doc.getCommandManager().executionInProgress());
+
+    expect(text()).toBe('🇺🇦');
+    expect(selection.getRangeOffsetsInfo().topOffset.getNodeOffsetInfo().getNodeOffset()).toBe(2);
   });
 
   it('keeps Tab in the document', () => {
