@@ -423,6 +423,7 @@ test.describe('the toolbar', () => {
           await clickAt(page, 'Labs: 30%', 0);
           await more.click();
           await page.keyboard.press('Escape');
+          await expect(page.locator('.itulau-input')).toBeFocused();
           await page.keyboard.type('Y');
           await more.focus();
           await page.keyboard.press('Enter');
