@@ -929,7 +929,7 @@ describe('RemoveCommand', () => {
       expect(firstNode.getContent().getText().startsWith('Lorem ipsu dolor')).toBe(true);
     });
 
-    it('should remove selected range', async () => {
+    it('removes the whole range even if the caret moves before redo', async () => {
       const commandManager = doc.getCommandManager();
       const firstNode = doc.getNodeAt(0);
       const secondNode = doc.nodeFromModel(getTestParagraphModel());
@@ -945,6 +945,18 @@ describe('RemoveCommand', () => {
       await waitFor(() => !commandManager.executionInProgress());
       expect(firstNode.getLength()).toEqual(1808);
       expect(secondNode.isInDocument()).toBe(false);
+      expect(doc.getNodeAt(1) instanceof List).toBe(true);
+
+      commandManager.undo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeCount()).toBe(4);
+
+      const caret = doc.getNodeAt(0).getRangeOffsetForOffset(0);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      commandManager.redo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeCount()).toBe(2);
+      expect(doc.getNodeAt(0).getLength()).toBe(1808);
       expect(doc.getNodeAt(1) instanceof List).toBe(true);
     });
   });

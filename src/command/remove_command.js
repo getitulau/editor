@@ -478,8 +478,8 @@ export class RemoveCommand extends Command {
   }
 
   /**
-   * Removes the selected range: nodes selected entirely between its ends go, the end nodes lose their selected parts
-   * and merge into one.
+   * Removes the given range, or the current selection by default.
+   * Removes whole nodes between the endpoints and joins the remaining content where the range began.
    * @param {!Document} document Editor document instance
    * @param {!Range=} opt_range Range to remove instead of the selection
    * @return {boolean}
@@ -506,7 +506,8 @@ export class RemoveCommand extends Command {
       loopNode = document.getNodeAt(i);
       this.modelsToUndo_.push(loopNode.toModel());
 
-      if (loopNode.isSelectedEntirely() && i !== topNodeIndex && i !== bottomNodeIndex) {
+      // The range covers every node between its ends, even if the live selection has moved before redo.
+      if (i !== topNodeIndex && i !== bottomNodeIndex) {
         document.removeNodeAt(i);
         i--;
         bottomNodeIndex--;

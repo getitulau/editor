@@ -489,6 +489,22 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('abcLabs: 30%');
   });
 
+  test('redo replaces the same paragraphs after the caret moves', async ({page}) => {
+    const original = await texts(page);
+    await clickAt(page, 'Genetics, evolution', 8);
+    await clickAt(page, 'Cells, membranes', 7, {shift: true});
+    await page.keyboard.type('genetics');
+    const replaced = await texts(page);
+    expect(replaced).toContain('Cells, genetics, evolution and ecosystems. The midterm exam is in week 8.');
+    expect(replaced).toHaveLength(original.length - 2);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(original);
+    await clickAt(page, 'Course description', 0);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(replaced);
+  });
+
   test('takes Enter over a selection back and forth as one step, with undo, redo and undo pressed at once',
       async ({page}) => {
     const whole = 'Cells, membranes and energy. The readings are chapters 1 to 5.';
