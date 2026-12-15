@@ -164,7 +164,7 @@ test.describe('graphemes', () => {
     expect(await texts(page)).toContain('❤Cells, membranes and energy. The readings are chapters 1 to 5.');
   });
 
-  test('replaces text between two regional indicators at its original position, including on redo', async ({page}) => {
+  test('undoes and redoes a replacement between two regional indicators at its original position', async ({page}) => {
     await clickAt(page, 'Labs: 30%');
     await page.keyboard.insertText('🇺x🇦');
     await page.keyboard.press('ArrowLeft');
@@ -173,7 +173,7 @@ test.describe('graphemes', () => {
     expect(await texts(page)).toContain('🇺!🇦Labs: 30%');
 
     await page.keyboard.press('ControlOrMeta+z');
-    expect(await texts(page)).toContain('🇺🇦Labs: 30%');
+    expect(await texts(page)).toContain('🇺x🇦Labs: 30%');
     await page.keyboard.press('ControlOrMeta+Shift+z');
     expect(await texts(page)).toContain('🇺!🇦Labs: 30%');
   });
@@ -199,13 +199,17 @@ test.describe('graphemes', () => {
 });
 
 test.describe('selecting', () => {
-  test('with Shift and the arrows, then typing over it', async ({page}) => {
+  test('undo and redo treat typing a word over a keyboard selection as one edit', async ({page}) => {
     await clickAt(page, 'Final exam: 30%', 0);
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Shift+ArrowRight');
     }
     await page.keyboard.type('Last');
+    expect(await texts(page)).toContain('Last exam: 30%');
 
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Final exam: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
     expect(await texts(page)).toContain('Last exam: 30%');
   });
 

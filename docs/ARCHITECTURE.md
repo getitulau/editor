@@ -110,6 +110,9 @@ Every change to the document is a command. `CommandManager` runs commands one at
 undo and redo history. A command that runs other commands from its `execute()` queues them after itself. Get the
 manager with `getCommandManager()` on the document.
 
+A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
+press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.
+
 ## Fonts
 
 - `FontsManager` loads the fonts named in `env['fonts']`, in three groups: `LoadOnly` (loaded but not offered,

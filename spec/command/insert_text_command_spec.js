@@ -215,10 +215,11 @@ describe('InsertTextCommand', () => {
       expect(firstNode.getContent().getText().startsWith(expectedText + textToInsert)).toBe(true);
     });
 
-    it('should call RemoveCommand to remove selection', async () => {
+    it('undoes and redoes the removal and insertion as one replacement', async () => {
       const commandManager = doc.getCommandManager();
       const textToInsert = 'Hello Sancho!';
       const firstNode = doc.getNodeAt(0);
+      const original = firstNode.toModel();
       const startRangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(0));
       const endRangeOffset = /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(57));
       doc.getSelection().setSelectionRange(new Range(startRangeOffset, endRangeOffset));
@@ -231,6 +232,36 @@ describe('InsertTextCommand', () => {
       expect(commandManager.undoStack().length).toEqual(2);
       expect(commandManager.undoStack()[1] instanceof InsertTextCommand).toBe(true);
       expect(commandManager.undoStack()[0] instanceof RemoveCommand).toBe(true);
+      const replaced = firstNode.toModel();
+
+      commandManager.undo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeAt(0).toModel()).toEqual(original);
+
+      commandManager.redo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeAt(0).toModel()).toEqual(replaced);
+    });
+
+    it('keeps an empty replacement separate from the next edit', async () => {
+      const commandManager = doc.getCommandManager();
+      const firstNode = doc.getNodeAt(0);
+      const original = firstNode.getContent().getText();
+      doc.getSelection().setAndUpdateSelection(new Range(
+          firstNode.getRangeOffsetForOffset(0), firstNode.getRangeOffsetForOffset(6)));
+
+      commandManager.executeCommand(new InsertTextCommand(''));
+      await waitFor(() => !commandManager.executionInProgress());
+      commandManager.executeCommand(new InsertTextCommand('New '));
+      await waitFor(() => !commandManager.executionInProgress());
+
+      commandManager.undo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeAt(0).getContent().getText()).toBe(original.slice(6));
+
+      commandManager.undo();
+      await waitFor(() => !commandManager.executionInProgress());
+      expect(doc.getNodeAt(0).getContent().getText()).toBe(original);
     });
 
     it('should execute several commands as continuous typing', async () => {

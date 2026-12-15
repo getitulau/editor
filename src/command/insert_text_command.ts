@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Inserts text at the caret, styled as the caret position calls for, replacing a selection. Typing
+ * @fileoverview Inserts text with the styles at the caret or replaces a selection in one undo step. Typing
  * extends the last insert's history entry until that text ends in whitespace, so undo takes back a word at a time.
  * Run new InsertTextCommand(text) through the command manager.
  */
@@ -28,24 +28,18 @@ export class InsertTextCommand extends SimpleCommandBase {
   /** Content to insert: the given content, or content built from the text when the command runs. */
   private content: Content | null;
 
-  private readonly removeCommandChained: boolean;
-
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
 
   /**
    * @param textOrContent Text or content to insert
    * @param opt_textStyles Text styles that override the runtime configuration's for this text
-   * @param opt_removeCommandChained Whether removing a selection is chained to the insert, so that one undo takes
-   *    back both
    */
-  constructor(textOrContent: string | Content, opt_textStyles?: TextStyleConfigurations,
-      opt_removeCommandChained = false) {
+  constructor(textOrContent: string | Content, opt_textStyles?: TextStyleConfigurations) {
     super();
 
     this.text = textOrContent instanceof Content ? textOrContent.getText() : textOrContent;
     this.textStyles = opt_textStyles;
     this.content = textOrContent instanceof Content ? textOrContent : null;
-    this.removeCommandChained = opt_removeCommandChained;
     this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
   }
 
@@ -91,16 +85,18 @@ export class InsertTextCommand extends SimpleCommandBase {
     const selection = document.getSelection();
     const textLength = getCharsCount(text);
 
-    // Remove the selection with a RemoveCommand, then insert with a new InsertTextCommand. Those carry the history.
     if (!selection.getSelectionRange()!.isCollapsed()) {
-      const content = this.content;
       const commandManager = document.getCommandManager();
-      const textStyles = this.getTextStyles();
-      const removeChained = this.removeCommandChained;
-      const removeCommand = text ? RemoveCommand.forReplacement() : new RemoveCommand();
-      const insertCommand = new InsertTextCommand(content ?? text, textStyles, removeChained);
-      commandManager.executeCommand(removeCommand, removeChained, this.isExcludeFromHistory());
-      commandManager.executeCommand(insertCommand, this.isChainedCommand(), this.isExcludeFromHistory());
+      const excludeFromHistory = this.isExcludeFromHistory();
+      if (text === '') {
+        // An empty insert has no history entry, so chaining the removal would attach it to the next edit.
+        commandManager.executeCommand(new RemoveCommand(), this.isChainedCommand(), excludeFromHistory);
+      } else {
+        // Capture the selection's styles before the removal collapses it to a caret.
+        const insertCommand = new InsertTextCommand(this.content ?? text, this.getTextStyles());
+        commandManager.executeCommand(RemoveCommand.forReplacement(), true, excludeFromHistory);
+        commandManager.executeCommand(insertCommand, this.isChainedCommand(), excludeFromHistory);
+      }
       return false;
     }
 
