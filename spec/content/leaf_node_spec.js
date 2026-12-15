@@ -2046,6 +2046,41 @@ describe('LeafNode', () => {
       dispose(leaf);
     });
 
+    it('steps over a decimal, skips punctuation and stops on each side of a hyphen', () => {
+      const leaf = new LeafNodeWrapper(new Content('🇺🇦 3.14,  co-op!', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 16}]}],
+      }));
+      leaf.render(fakeParentElement);
+      const step = (offset, direction) =>
+        leaf.getRangeOffsetAround(offset, direction, GRANULARITY.WORD).getNodeOffsetInfo().getNodeOffset();
+
+      expect(step(0, DIRECTIONS.FORWARD)).toBe(2);
+      expect(step(2, DIRECTIONS.FORWARD)).toBe(7);
+      expect(step(7, DIRECTIONS.FORWARD)).toBe(12);
+      expect(step(12, DIRECTIONS.FORWARD)).toBe(15);
+      expect(step(15, DIRECTIONS.FORWARD)).toBe(16);
+      expect(step(16, DIRECTIONS.BACKWARD)).toBe(13);
+      expect(step(13, DIRECTIONS.BACKWARD)).toBe(10);
+      expect(step(10, DIRECTIONS.BACKWARD)).toBe(3);
+      expect(step(3, DIRECTIONS.BACKWARD)).toBe(0);
+      dispose(leaf);
+    });
+
+    it('moves across an emoji and finds Thai words without spaces after it', () => {
+      const leaf = new LeafNodeWrapper(new Content('📘ภาษาไทย', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 8}]}],
+      }));
+      leaf.render(fakeParentElement);
+      const emoji = leaf.getRangeOffsetAround(0, DIRECTIONS.FORWARD, GRANULARITY.WORD);
+      expect(emoji.getNodeOffsetInfo().getNodeOffset()).toBe(1);
+      const end = leaf.getRangeOffsetAround(1, DIRECTIONS.FORWARD, GRANULARITY.WORD);
+      expect(end.getNodeOffsetInfo().getNodeOffset()).toBe(5);
+      const word = leaf.getWordRangeOffsetFromOffset(6);
+      expect(word.getStartRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(5);
+      expect(word.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(8);
+      dispose(leaf);
+    });
+
     it('keeps a keycap whole when moving by word or selecting the separator under the mouse', () => {
       const leaf = new LeafNodeWrapper(new Content('a#\u20e3b', {
         font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 4}]}],
@@ -2317,6 +2352,25 @@ describe('LeafNode', () => {
   });
 
   describe('test .getWordRangeOffsetFromOffset(...) method', () => {
+    it('selects a styled word from its combining mark and the hyphen separately', () => {
+      const content = new Content('🇺🇦 cafe\u0301-au-lait', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 16}]}],
+        underline: [{offsets: [{start: 4, end: 6}]}],
+      });
+      const leaf = new LeafNodeWrapper(content);
+      leaf.render(fakeParentElement);
+      const textAt = (offset) => {
+        const range = leaf.getWordRangeOffsetFromOffset(offset);
+        return content.getTextAt(range.getStartRangeOffset().getNodeOffsetInfo().getNodeOffset(),
+            range.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset());
+      };
+
+      expect(textAt(7)).toBe('cafe\u0301');
+      expect(textAt(8)).toBe('-');
+      expect(textAt(9)).toBe('au');
+      dispose(leaf);
+    });
+
     it('should return word range by offset in the middle of the word', () => {
       const text = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '
           + 'Integer in urna pharetra, ultrices justo quis, molestie massa. '

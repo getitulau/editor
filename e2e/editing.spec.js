@@ -234,6 +234,29 @@ test.describe('selecting', () => {
     expect(await texts(page)).toContain('Last exam: 30%');
   });
 
+  test('moves by word past a decimal and selects the first part of a hyphenated word with Shift', async ({page}) => {
+    const modifier = await page.evaluate(() => navigator.userAgent.includes('Macintosh') ? 'Alt' : 'Control');
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('3.14, co-op ');
+    await page.keyboard.press('Home');
+    await page.keyboard.press(modifier + '+ArrowRight');
+    await page.keyboard.press(modifier + '+ArrowRight');
+    await page.keyboard.press(modifier + '+Shift+ArrowLeft');
+    await page.keyboard.type('pair');
+
+    expect(await texts(page)).toContain('3.14, pair-op Labs: 30%');
+  });
+
+  test('selects the whole decimal with a double click', async ({page}) => {
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('3.14, ');
+    const {x, y} = await pointAt(page, '3.14, ', 2);
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.type('5');
+
+    expect(await texts(page)).toContain('5, Labs: 30%');
+  });
+
   test('a word with a double click', async ({page}) => {
     const {x, y} = await pointAt(page, 'Midterm exam', 2);
     await page.mouse.dblclick(x, y);

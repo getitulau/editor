@@ -768,8 +768,7 @@ describe('Selection', () => {
         platform.isMac = initialUserAgentMacValue;
       });
 
-      it('should select last word of the node above and first word of the ' +
-          'node below', () => {
+      it('extends by word from the last full stop through the first word of the next paragraph', () => {
         const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
@@ -793,12 +792,12 @@ describe('Selection', () => {
         const startRange = newRange.getStartRangeOffset();
         const endRange = newRange.getEndRangeOffset();
         const startOffsetInfo = startRange.getNodeOffsetInfo();
-        const endOffsetInfo = endRange.getNodeOffsetInfo();
 
         expect(startRange.getNode()).toEqual(doc.getNodeAt(0));
         expect(endRange.getNode()).toEqual(doc.getNodeAt(1));
         expect(startOffsetInfo.getNodeOffset()).toEqual(1207);
-        expect(endOffsetInfo.getNodeOffset()).toEqual(35);
+        // The symbol 𝌆 separates the first word from the next.
+        expect(selection.toPlainText()).toBe('.\nLorem0𐐀Lorem0');
 
         platform.isMac = initialUserAgentMacValue;
       });

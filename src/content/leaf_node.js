@@ -19,6 +19,7 @@ import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Node} from './node.js';
+import {moveByWord, wordRangeAt} from './word_boundaries.ts';
 import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
@@ -37,7 +38,7 @@ import {createElement} from '../utils/dom.ts';
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 
 /**
- * Separators between words, for moving by word and for word ranges.
+ * Separators for the words around an offset.
  * @type {!RegExp}
  */
 const WORDS_SEPARATOR = /(\s+|[.,:;!?\[\]{}<>/\\‚„…|@#%§¶*+=^~ˆ•–—˜¦¨¬¯±·])/;
@@ -429,38 +430,7 @@ export class LeafNode extends Node {
           break;
 
         case GRANULARITY.WORD:
-          const wordsMap = content.getWordsWidthsMap(WORDS_SEPARATOR);
-          const wordsCount = wordsMap.length;
-          const lastWordIndex = wordsCount - 1;
-          const isEndOfNode = wordsMap[lastWordIndex].endOffset === offset;
-          const mapIndex =
-              isEndOfNode ?
-                  wordsCount :
-                  binarySearch(wordsMap, offset, (target, value) => {
-                    if (target >= value.startOffset &&
-                        target < value.endOffset) {
-                      return 0;
-                    } else if (target < value.startOffset) {
-                      return -1;
-                    }
-                    return 1;
-                  });
-
-          if (direction === DIRECTIONS.BACKWARD) {
-            const currentWord = wordsMap[mapIndex];
-
-            // Go to the start of the current word, or of the previous one when already at a word's start.
-            if (!currentWord || currentWord.startOffset === offset) {
-              offset = wordsMap[Math.max(mapIndex - 1, 0)].startOffset;
-            } else {
-              offset = currentWord.startOffset;
-            }
-          } else {
-            offset =
-                mapIndex + 1 < wordsCount ?
-                    wordsMap[mapIndex + 1].startOffset :
-                    wordsMap[lastWordIndex].endOffset;
-          }
+          offset = moveByWord(content, offset, direction);
           break;
       }
     } else {
@@ -472,28 +442,13 @@ export class LeafNode extends Node {
 
   /** @override */
   getWordRangeOffsetFromOffset(offset) {
-    const content = this.getContent();
-    const wordsMap = content.getWordsWidthsMap(WORDS_SEPARATOR);
-    const mapIndex =
-        binarySearch(wordsMap, offset, (target, value) => {
-          if (target >= value.startOffset && target < value.endOffset) {
-            return 0;
-          } else if (target < value.startOffset) {
-            return -1;
-          }
-          return 1;
-        });
-
-    if (mapIndex >= 0) {
-      const wordOffsets = wordsMap[mapIndex];
-      return new Range(
-          /** @type {!RangeOffset} */
-          (this.getRangeOffsetForOffset(wordOffsets.startOffset)),
-          /** @type {!RangeOffset} */
-          (this.getRangeOffsetForOffset(wordOffsets.endOffset)));
+    const word = wordRangeAt(this.getContent(), offset);
+    if (!word) {
+      return null;
     }
-
-    return null;
+    return new Range(
+        /** @type {!RangeOffset} */ (this.getRangeOffsetForOffset(word.start)),
+        /** @type {!RangeOffset} */ (this.getRangeOffsetForOffset(word.end)));
   }
 
   /** @override */

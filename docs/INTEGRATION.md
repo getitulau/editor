@@ -130,5 +130,6 @@ export function SyllabusEditor({model}) {
   so it also wins over a reset like Tailwind's preflight for `html` and `body`.
 - **The browser only.** The editor needs the DOM when a document initializes. In a framework that renders on the
   server, such as Next.js, load it only in the browser.
-- **Grapheme boundaries.** The editor requires `Intl.Segmenter`. Browsers with different Unicode versions can
-  disagree about the boundaries of newer characters. This can affect caret movement and wrapping inside long words.
+- **Grapheme and word boundaries.** The editor requires `Intl.Segmenter`. Differences in browser dictionaries
+  can affect word movement and double clicks. Differences in Unicode versions can affect caret movement and
+  wrapping inside long words.
