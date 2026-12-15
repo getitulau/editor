@@ -18,7 +18,6 @@ import {createElement} from '../utils/dom.ts';
 /** @import {Content} from './content.js' */
 /** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
 /** @import {NodeRange} from '../range/node_range.ts' */
-/** @import {OffsetWordInfo} from './types/offset_word_info.js' */
 /** @import {Range} from '../range/range.ts' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 
@@ -247,14 +246,6 @@ export class Node extends Component {
    * @abstract
    */
   getWordRangeOffsetFromOffset(offset) {}
-
-  /**
-   * Gets the words around an offset: the word at it, up to two words before it and the word after it.
-   * @param {number} offset Zero-based node offset.
-   * @return {?OffsetWordInfo}
-   * @abstract
-   */
-  getWordsInformationAroundOffset(offset) {}
 
   /**
    * Gets the range offset, with its line and position, for a node offset.

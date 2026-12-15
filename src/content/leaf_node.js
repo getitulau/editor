@@ -20,14 +20,13 @@ import {NodeRange} from '../range/node_range.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Node} from './node.js';
 import {moveByWord, wordRangeAt} from './word_boundaries.ts';
-import {OffsetWordInfo} from './types/offset_word_info.js';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
 import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {equals, isObject} from '../utils/object.ts';
-import {binarySearch, find} from '../utils/array.ts';
+import {find} from '../utils/array.ts';
 import {assert} from '../utils/asserts.ts';
 import {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
@@ -36,12 +35,6 @@ import {createElement} from '../utils/dom.ts';
 /** @import {NodeType} from './node_type.ts' */
 
 // TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
-
-/**
- * Separators for the words around an offset.
- * @type {!RegExp}
- */
-const WORDS_SEPARATOR = /(\s+|[.,:;!?\[\]{}<>/\\‚„…|@#%§¶*+=^~ˆ•–—˜¦¨¬¯±·])/;
 
 /**
  * A node of formatted text, drawn as lines.
@@ -449,53 +442,6 @@ export class LeafNode extends Node {
     return new Range(
         /** @type {!RangeOffset} */ (this.getRangeOffsetForOffset(word.start)),
         /** @type {!RangeOffset} */ (this.getRangeOffsetForOffset(word.end)));
-  }
-
-  /** @override */
-  getWordsInformationAroundOffset(offset) {
-    let wordInfo = null;
-    let offsetPosition = 0;
-    let offsetDelta = 0;
-    const content = this.getContent();
-    const wordsMap = content.getWordsWidthsMap(WORDS_SEPARATOR, false);
-    const mapIndex =
-        binarySearch(wordsMap, offset, (target, value) => {
-          if (target >= value.startOffset && target <= value.endOffset) {
-            offsetDelta = value.endOffset - target;
-            return 0;
-          } else if (target < value.startOffset) {
-            return -1;
-          }
-          return 1;
-        });
-
-    if (mapIndex >= 0) {
-      // The word at the offset and up to two words before it, then the word after it.
-      const words = [];
-
-      for (let i = 0; i <= 2 && mapIndex - i >= 0; i++) {
-        words.unshift(wordsMap[mapIndex - i]);
-      }
-
-      const additionalWord = wordsMap[mapIndex + 1];
-      if (additionalWord) {
-        words.push(additionalWord);
-        offsetDelta += additionalWord.endOffset - additionalWord.startOffset;
-      }
-
-      const firstWordOffsets = words[0];
-      const lastWordOffsets = words[words.length - 1];
-      const textContent = content.getContentAt(firstWordOffsets.startOffset, lastWordOffsets.endOffset);
-      offsetPosition = textContent.getLength() - offsetDelta;
-      const range = new Range(
-          /** @type {!RangeOffset} */
-          (this.getRangeOffsetForOffset(firstWordOffsets.startOffset)),
-          /** @type {!RangeOffset} */
-          (this.getRangeOffsetForOffset(lastWordOffsets.endOffset)));
-      wordInfo = new OffsetWordInfo(textContent, range, offsetPosition);
-    }
-
-    return wordInfo;
   }
 
   /** @override */

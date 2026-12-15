@@ -754,41 +754,6 @@ export class BranchNode extends Node {
   }
 
   /** @override */
-  getWordsInformationAroundOffset(offset) {
-    const length = this.getLength();
-    let wordInfo = null;
-
-    if (offset >= 0 && offset < length) {
-      let childCount = this.getChildCount();
-      let loopOffset = 0;
-
-      for (let i = 0; i < childCount && loopOffset <= offset; i++) {
-        if (i > 0) { loopOffset++; }
-
-        let child = this.getChildNodeAt(i);
-        let childLength = child.getLength();
-
-        if (offset >= loopOffset && offset <= loopOffset + childLength) {
-          wordInfo = child.getWordsInformationAroundOffset(offset - loopOffset);
-          break;
-        }
-
-        loopOffset += childLength;
-      }
-    }
-
-    // Express the child's offsets as offsets in this node.
-    if (wordInfo != null) {
-      let range = wordInfo.range;
-      let startRangeOffset = this.getRangeOffsetForChildRangeOffset(range.getStartRangeOffset());
-      let endRangeOffset = this.getRangeOffsetForChildRangeOffset(range.getEndRangeOffset());
-      wordInfo.range = new Range(startRangeOffset, endRangeOffset);
-    }
-
-    return wordInfo;
-  }
-
-  /** @override */
   getBottommostOffsetByX(x) {
     const lastNode = this.getChildNodeAt(this.getChildCount() - 1);
     const lastNodeBottommostOffsetByX = lastNode.getBottommostOffsetByX(x);

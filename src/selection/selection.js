@@ -38,7 +38,6 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {Content} from '../content/content.js' */
 /** @import {Document} from '../document/document.js' */
 /** @import {Line} from '../content/line.js' */
-/** @import {OffsetWordInfo} from '../content/types/offset_word_info.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
@@ -1432,23 +1431,6 @@ export class Selection extends EventTarget {
     }
 
     return wordRange;
-  }
-
-  /**
-   * @return {?OffsetWordInfo} The words around the caret, or null when the selection is not collapsed.
-   */
-  getCurrentWordInformation() {
-    if (this.range_.isCollapsed()) {
-      const rangeInPoint = this.range_.getStartRangeOffset();
-
-      if (rangeInPoint) {
-        const nodeOffsetInfo = rangeInPoint.getNodeOffsetInfo();
-        const nodeInPoint = nodeOffsetInfo.getRootNode();
-        const offset = nodeOffsetInfo.getRootNodeOffset();
-        return nodeInPoint.getWordsInformationAroundOffset(offset);
-      }
-    }
-    return null;
   }
 
   /**

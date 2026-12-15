@@ -276,19 +276,16 @@ describe('Content', () => {
         }]
       };
       const content = new Content(utf16LineContent, styles);
-      const expectedWordsList = ["𐐀Lorem", "𝌆ipsum", "dolor", "𝌆sit", "amet."];
-      const expectedWordsListWithSpaces =
+      const expectedWordsList =
           ['𐐀Lorem 	', '𝌆ipsum ', 'dolor ', '𝌆sit ', 'amet. 	'];
 
-      expect(content.getWords(true)).toEqual(expectedWordsList);
-      expect(content.getWords()).toEqual(expectedWordsListWithSpaces);
+      expect(content.getWords()).toEqual(expectedWordsList);
     });
 
     it('should return empty list', () => {
       const content = new Content('', {});
 
       expect(content.getWords()).toEqual([]);
-      expect(content.getWords(true)).toEqual([]);
     });
 
     it('should return words for utf8/utf16 text correctly', () => {
@@ -316,196 +313,6 @@ describe('Content', () => {
         expect(word).toBeTypeOf('string');
         expect(word).not.toHaveLength(0);
       });
-    });
-  });
-
-  describe('test .getWordAt(...) method', () => {
-    // TODO: Split into one spec per case.
-    it('should return first|last|third word', () => {
-      const getDefaultNodeStyle = () => {
-        return {textAlign: TextAlign.LEFT};
-      };
-      let utf16LineContent = '𐐀Lorem 	𝌆ipsum dolor 𝌆sit amet. 	';
-      let styles = {
-        font: [{
-          variation: 'liberation sans:n4',
-          size: '14',
-          offsets: [{start: 0, end: 33}]
-        }]
-      };
-      let content = new Content(utf16LineContent, styles);
-      let cuttedWord1 = content.getWordAt(0);
-      let expectedWord1 =
-          new Content('𐐀Lorem 	', {
-            'font': [{
-              'variation': 'liberation sans:n4',
-              'size': '14',
-              'offsets': [{'start': 0, 'end': 8}]
-            }]
-          }, getDefaultNodeStyle());
-      let cuttedWord11 = content.getWordAt(0, true);
-      let expectedWord11 =
-          new Content('𐐀Lorem', {
-            'font': [{
-              'variation': 'liberation sans:n4',
-              'size': '14',
-              'offsets': [{'start': 0, 'end': 6}]
-            }]
-          }, getDefaultNodeStyle());
-
-      expect(cuttedWord1).toEqual(expectedWord1);
-      expect(cuttedWord11).toEqual(expectedWord11);
-
-      let cuttedWord2 = content.getWordAt(-1);
-      let expectedWord2 = new Content('amet. 	', {
-        'font': [{
-          'variation': 'liberation sans:n4',
-          'size': '14',
-          'offsets': [{'start': 0, 'end': 7}]
-        }]
-      }, getDefaultNodeStyle());
-      let cuttedWord22 = content.getWordAt(-1, true);
-      let expectedWord22 = new Content('amet.', {
-        'font': [{
-          'variation': 'liberation sans:n4',
-          'size': '14',
-          'offsets': [{'start': 0, 'end': 5}]
-        }]
-      }, getDefaultNodeStyle());
-      expect(cuttedWord2).toEqual(expectedWord2);
-      expect(cuttedWord22).toEqual(expectedWord22);
-
-      let cuttedWord3 = content.getWordAt(2);
-      let expectedWord3 = new Content('dolor ', {
-        'font': [{
-          'variation': 'liberation sans:n4',
-          'size': '14',
-          'offsets': [{'start': 0, 'end': 6}]
-        }]
-      }, getDefaultNodeStyle());
-      let cuttedWord33 = content.getWordAt(2, true);
-      let expectedWord33 = new Content('dolor', {
-        'font': [{
-          'variation': 'liberation sans:n4',
-          'size': '14',
-          'offsets': [{'start': 0, 'end': 5}]
-        }]
-      }, getDefaultNodeStyle());
-      expect(cuttedWord3).toEqual(expectedWord3);
-      expect(cuttedWord33).toEqual(expectedWord33);
-    });
-
-    it('should return null', () => {
-      let utf16LineContent = '𐐀Lorem 	𝌆ipsum dolor 𝌆sit amet. 	';
-      let styles = {
-        'font': [{
-          'variation': 'liberation sans:n4',
-          'size': '14',
-          'offsets': [{'start': 0, 'end': 33}]
-        }]
-      };
-      let content = new Content(utf16LineContent, styles);
-
-      expect(content.getWordAt(12)).toBeNull();
-      expect(content.getWordAt(12, true)).toBeNull();
-    });
-  });
-
-  describe('test .cutWordAt(...) method', () => {
-    // TODO: Split into one spec per case.
-    it('should cut words properly', () => {
-      const getDefaultNodeStyle = () => {textAlign: TextAlign.LEFT};
-      let utf16LineContent = '𐐀Lorem 	𝌆ipsum dolor 𝌆sit amet. 	';
-      let styles = {
-        backgroundColor: [{
-          color: '#3C3C3C',
-          offsets: [{start: 0, end: 33}]
-        }],
-        strikethrough: [{
-          offsets: [
-            {start: 10, end: 25}]
-        }],
-        bold: [{
-          offsets: [
-            {start: 0, end: 17}]
-        }]
-      };
-      let content = new Content(utf16LineContent, styles);
-      let expectedInlineStyle1 = {
-        backgroundColor: [{
-          color: '#3C3C3C',
-          offsets: [{start: 0, end: 6}]
-        }],
-        strikethrough: [{
-          offsets: [{start: 2, end: 6}]
-        }],
-        bold: [{
-          offsets: [{start: 0, end: 6}]
-        }]
-      };
-      let expectedWord1 =
-          new Content('𝌆ipsum', expectedInlineStyle1, getDefaultNodeStyle());
-      let cuttedWord1 = content.cutWordAt(1, true);
-
-      expect(cuttedWord1).toEqual(expectedWord1);
-      expect(content.getText()).toEqual('𐐀Lorem 	 dolor 𝌆sit amet. 	');
-
-      let expectedInlineStyle2 = {
-        backgroundColor: [{
-          color: '#3C3C3C',
-          offsets: [{start: 0, end: 9}]
-        }],
-        strikethrough: [{
-          offsets: [{start: 8, end: 9}]
-        }],
-        bold: [{
-          offsets: [{start: 0, end: 9}]
-        }]
-      };
-      let expectedWord2 =
-          new Content('𐐀Lorem 	 ', expectedInlineStyle2, getDefaultNodeStyle());
-      let cuttedWord2 = content.cutWordAt(0);
-
-      expect(cuttedWord2).toEqual(expectedWord2);
-      expect(content.getText()).toEqual('dolor 𝌆sit amet. 	');
-
-      let expectedInlineStyle3 = {
-        backgroundColor: [{
-          color: '#3C3C3C',
-          offsets: [{start: 0, end: 7}]
-        }]
-      };
-      let expectedWord3 =
-          new Content('amet. 	', expectedInlineStyle3, getDefaultNodeStyle());
-      let cuttedWord3 = content.cutWordAt(2);
-
-      expect(cuttedWord3).toEqual(expectedWord3);
-      expect(content.getText()).toEqual('dolor 𝌆sit ');
-
-      let expectedInlineStyle4 = {
-        backgroundColor: [{
-          color: '#3C3C3C',
-          offsets: [{start: 0, end: 5}]
-        }],
-        strikethrough: [{
-          offsets: [{start: 0, end: 4}]
-        }]
-      };
-      let expectedWord4 =
-          new Content('𝌆sit ', expectedInlineStyle4, getDefaultNodeStyle());
-      let cuttedWord4 = content.cutWordAt(-1);
-
-      expect(cuttedWord4).toEqual(expectedWord4);
-      expect(content.getText()).toEqual('dolor ');
-    });
-
-    it('should return null', () => {
-      let utf16LineContent = '𐐀Lorem 	𝌆ipsum dolor 𝌆sit amet. 	';
-      let content = new Content(utf16LineContent, {});
-      let cuttedWord = content.cutWordAt(10, true);
-
-      expect(cuttedWord).toBeNull();
-      expect(content.getText()).toEqual(utf16LineContent);
     });
   });
 
@@ -2888,26 +2695,6 @@ describe('Content', () => {
       let lastWordInfo = wordsWidthsMap[wordsWidthsMap.length - 1];
       expect(lastWordInfo.charsMap[lastWordInfo.charsMap.length - 1]).toEqual(
           expect.any(Number));
-    });
-
-    it('should return array with width information for each word using '
-     + 'custom separator', () => {
-      const lineContentText = '𐐀Lorem 	𝌆i psum dolor𝌆sitamet. 	/./.';
-      const content =
-          new Content(lineContentText, {
-            font: [{
-              variation: 'liberation sans:n4',
-              size: '14',
-              offsets: [{start: 0, end: 36}]
-            }]
-          });
-      const separator =
-          /(\s+|[!"#%()*+,./:;<=>?@\[\]^`{|}~‚„…ˆ‹‘’“”•–—˜›¦§¨«¬¯±´¶·»])/;
-      const wordsWidthsMap = content.getWordsWidthsMap(separator);
-      const lastWordInfo = wordsWidthsMap[wordsWidthsMap.length - 1];
-
-      expect(wordsWidthsMap.length).toEqual(13);
-      expect(lastWordInfo.charsMap[lastWordInfo.charsMap.length - 1]).toBeTypeOf('number');
     });
 
     it('should return empty list', () => {

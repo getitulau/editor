@@ -3,40 +3,9 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Array helpers that also work on array-like objects: binary
- * search in a sorted array, removal by index or value, insertion of several
- * elements and search by predicate.
+ * @fileoverview Helpers for removing elements by index or value, inserting several
+ * elements and finding an element by predicate. Removal and search also work on array-like objects.
  */
-
-/**
- * Searches a sorted array. With repeated values, finds the first one.
- * @param array Sorted array.
- * @param target Value to find.
- * @param compareFn Comparison function.
- * @return The index of the target, or -(insertion point) - 1 if it is not in
- *     the array.
- */
-export function binarySearch<TARGET, VALUE>(array: ArrayLike<VALUE>, target: TARGET,
-    compareFn = defaultCompare as (target: TARGET, value: VALUE) => number): number {
-  let left = 0;
-  let right = array.length;
-  let found = false;
-
-  while (left < right) {
-    const middle = left + ((right - left) >>> 1);
-    const compareResult = compareFn(target, array[middle]);
-
-    if (compareResult > 0) {
-      left = middle + 1;
-    } else {
-      right = middle;
-      // Keep searching to the left for the lowest index.
-      found = !compareResult;
-    }
-  }
-
-  return found ? left : -left - 1;
-}
 
 /**
  * Removes the element at an index.
@@ -83,12 +52,4 @@ export function find<T>(array: ArrayLike<T>, predicate: (value: T, index: number
     }
   }
   return null;
-}
-
-/**
- * Compares two values with the < and > operators.
- * @return 1 if a is greater, -1 if b is greater, 0 otherwise.
- */
-function defaultCompare<T>(a: T, b: T): number {
-  return a > b ? 1 : a < b ? -1 : 0;
 }

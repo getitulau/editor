@@ -34,7 +34,7 @@ import {createElement} from '../utils/dom.ts';
 import {setStyle} from '../utils/style.ts';
 import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils/object.ts';
 import {find, insertArrayAt, removeAt} from '../utils/array.ts';
-import {htmlEscape, isEmptyOrWhitespace} from '../utils/string.ts';
+import {htmlEscape} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.ts';
 /** @import {ContentStylesModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
@@ -722,11 +722,9 @@ export class Content {
   }
 
   /**
-   * Measures each word of the text: its range, its width with and without the whitespace at its end, and
-   * each character's width. By default a word ends after the whitespace that follows it (see getWords).
+   * Measures each word for line wrapping, including its range, its width with and without trailing whitespace
+   * and each character's width.
    * The fields named "LeadingWhitespace" are about that whitespace at the word's end.
-   * @param {!RegExp|string=} opt_separator Where to split the text instead, as for String#split.
-   * @param {boolean=} opt_skipSpaces Whether to leave out the parts that are only whitespace.
    * @return {!Array<{
    *    startOffset:number,
    *    endOffset:number,
@@ -736,16 +734,15 @@ export class Content {
    *    charsMap:!Array<number>
    *    }>}
    */
-  getWordsWidthsMap(opt_separator, opt_skipSpaces = false) {
-    const wordList =
-        opt_separator ? this.text_.split(opt_separator).filter((item) => item.length > 0) : this.getWords();
+  getWordsWidthsMap() {
+    const wordList = this.getWords();
     const charsSizeMap = this.getCharsSizeMap();
     const wordsWidthsMap = [];
     let splitOffset = 0;
     let endOffset = 0;
 
     for (const part of wordList) {
-      // A separator can carry a mark, as in a keycap starting with '#'. Keep the mark with its base.
+      // A space can carry a combining mark. Keep the mark with the space at the word break.
       const loopStartOffset = endOffset;
       const splitStart = splitOffset;
       splitOffset += getCharsCount(part);
@@ -774,10 +771,6 @@ export class Content {
         if (k === loopEndOffsetWithoutLeadingWhitespace) {
           widthWithoutLeadingWhitespace = loopWidth;
         }
-      }
-
-      if (opt_skipSpaces && isEmptyOrWhitespace(text)) {
-        continue;
       }
 
       wordsWidthsMap.push({
@@ -1306,35 +1299,6 @@ export class Content {
   }
 
   /**
-   * Cuts the word at an index (see getWords) out of the content.
-   * @param {number} index The word's index. A negative index counts back from the last word.
-   * @param {boolean=} opt_stripsLeadingWhitespace Whether to leave the whitespace after the word.
-   * @return {?Content} The word, or null if there is no word at the index.
-   */
-  cutWordAt(index, opt_stripsLeadingWhitespace) {
-    this.resetCache_();
-
-    let wordList = this.getWords();
-    index = index >= 0 ? index : wordList.length + index;
-
-    if (wordList.length <= index) {
-      return null;
-    }
-
-    let startOffset = 0;
-    let endOffset = 0;
-    let loopWord;
-
-    for (let i = 0; i <= index; i++) {
-      startOffset = endOffset;
-      loopWord = (i === index && opt_stripsLeadingWhitespace) ? wordList[i].trimEnd() : wordList[i];
-      endOffset += getCharsCount(loopWord);
-    }
-
-    return this.cut(startOffset, endOffset);
-  }
-
-  /**
    * Removes a range of the text, and updates the ranges of the text styles.
    * @param {number} startOffset The zero-based offset at which to begin. A negative offset counts back
    *    from the end.
@@ -1468,40 +1432,11 @@ export class Content {
   }
 
   /**
-   * Splits the text into words, each with the whitespace after it.
-   * @param {boolean=} opt_stripsLeadingWhitespace Whether to leave the whitespace out.
+   * Splits the text for line wrapping, keeping each word with the whitespace after it.
    * @return {!Array<string>}
    */
-  getWords(opt_stripsLeadingWhitespace) {
-    let wordList = opt_stripsLeadingWhitespace ? this.text_.split(/\s+/) : this.text_.split(/(\S+\s+)/);
-    return wordList.filter((item) => item.length > 0);
-  }
-
-  /**
-   * Copies the word at an index (see getWords).
-   * @param {number} index The word's index. A negative index counts back from the last word.
-   * @param {boolean=} opt_stripsLeadingWhitespace Whether to leave out the whitespace after the word.
-   * @return {?Content} The word, or null if there is no word at the index.
-   */
-  getWordAt(index, opt_stripsLeadingWhitespace) {
-    let wordList = this.getWords();
-    index = index >= 0 ? index : wordList.length + index;
-
-    if (wordList.length <= index) {
-      return null;
-    }
-
-    let startOffset = 0;
-    let endOffset = 0;
-    let loopWord;
-
-    for (let i = 0; i <= index; i++) {
-      startOffset = endOffset;
-      loopWord = (i === index && opt_stripsLeadingWhitespace) ? wordList[i].trimEnd() : wordList[i];
-      endOffset += getCharsCount(loopWord);
-    }
-
-    return this.getContentAt(startOffset, endOffset);
+  getWords() {
+    return this.text_.split(/(\S+\s+)/).filter((item) => item.length > 0);
   }
 
   /**
