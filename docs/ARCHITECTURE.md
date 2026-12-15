@@ -83,10 +83,11 @@ pages do.
 - The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag
   emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
   A click in the first half of a grapheme goes before it. A click in the second half goes after it.
-- Option on macOS or Ctrl elsewhere moves the caret by word with the arrow keys. Left goes to the start of a
-  word and Right to its end. Both skip spaces and punctuation between words and stop at emoji. A double click
-  selects the word or separator under the pointer. These actions use `Intl.Segmenter` on the paragraph or list
-  item, so a decimal such as `3.14` stays together even across a change of style.
+- Hold Option on macOS or Ctrl elsewhere to move by word. Left goes to a word's start. Right goes to the
+  next word's start on Windows and to a word's end elsewhere. Hold Shift to extend the selection to the same
+  stop. Both arrows skip spaces and punctuation between words and stop at emoji. A double click selects the
+  word or separator under the pointer. These actions use `Intl.Segmenter` on the paragraph or list item, so a
+  decimal such as `3.14` stays together even across a change of style.
 - Delete removes the next grapheme. Backspace removes one code point, so a typist can correct a vowel mark
   without retyping the letter. Flags, keycaps, emoji with skin tones and joined emoji go in one Backspace.
 - A replacement keeps the exact insertion point between removal and insertion. The two sides can briefly

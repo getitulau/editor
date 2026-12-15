@@ -235,7 +235,8 @@ test.describe('selecting', () => {
   });
 
   test('moves by word past a decimal and selects the first part of a hyphenated word with Shift', async ({page}) => {
-    const modifier = await page.evaluate(() => navigator.userAgent.includes('Macintosh') ? 'Alt' : 'Control');
+    const userAgent = await page.evaluate(() => navigator.userAgent);
+    const modifier = userAgent.includes('Macintosh') ? 'Alt' : 'Control';
     await clickAt(page, 'Labs: 30%');
     await page.keyboard.insertText('3.14, co-op ');
     await page.keyboard.press('Home');
@@ -244,7 +245,9 @@ test.describe('selecting', () => {
     await page.keyboard.press(modifier + '+Shift+ArrowLeft');
     await page.keyboard.type('pair');
 
-    expect(await texts(page)).toContain('3.14, pair-op Labs: 30%');
+    // On Windows the second step reaches the start of "op", so selecting back includes the hyphen.
+    const expected = userAgent.includes('Windows NT') ? '3.14, pairop Labs: 30%' : '3.14, pair-op Labs: 30%';
+    expect(await texts(page)).toContain(expected);
   });
 
   test('selects the whole decimal with a double click', async ({page}) => {

@@ -549,6 +549,15 @@ describe('Selection', () => {
 
   describe('test .handleKeyEvent_', () => {
     describe('RIGHT key', () => {
+      beforeEach(() => {
+        const previous = {...platform};
+        platform.isMac = false;
+        platform.isWindows = false;
+        return () => {
+          Object.assign(platform, previous);
+        };
+      });
+
       it('should move caret right', () => {
         let firstNode = doc.getNodeAt(0);
         let rangeOffset =
@@ -641,7 +650,6 @@ describe('Selection', () => {
       });
 
       it('moves to the end of the line on Mac when the break is inside a word', () => {
-        const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
             /** @type {!RangeOffset} */
@@ -671,12 +679,9 @@ describe('Selection', () => {
         expect(startOffsetInfo.getLine()).toBe(firstLine);
         expect(startOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
         expect(endOffsetInfo.getLineOffset()).toEqual(lineEndOffset);
-
-        platform.isMac = initialUserAgentMacValue;
       });
 
       it('should move caret to word right', () => {
-        const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
             /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1167));
@@ -684,8 +689,6 @@ describe('Selection', () => {
           detail: 1,
           ctrlKey: true
         };
-
-        platform.isMac = false;
 
         selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -701,12 +704,9 @@ describe('Selection', () => {
         expect(startRange.equalTo(endRange));
         expect(startOffsetInfo.getNodeOffset()).toEqual(1175);
         expect(endOffsetInfo.getNodeOffset()).toEqual(1175);
-
-        platform.isMac = initialUserAgentMacValue;
       });
 
       it('should select word to right', () => {
-        const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
             /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1168));
@@ -715,8 +715,6 @@ describe('Selection', () => {
           ctrlKey: true,
           shiftKey: true
         };
-
-        platform.isMac = false;
 
         selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -731,12 +729,9 @@ describe('Selection', () => {
 
         expect(startOffsetInfo.getNodeOffset()).toEqual(1168);
         expect(endOffsetInfo.getNodeOffset()).toEqual(1175);
-
-        platform.isMac = initialUserAgentMacValue;
       });
 
       it('should select first offset in the node below', () => {
-        const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
             /** @type {!RangeOffset} */
@@ -746,8 +741,6 @@ describe('Selection', () => {
           ctrlKey: true,
           shiftKey: true
         };
-
-        platform.isMac = false;
 
         selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -764,12 +757,22 @@ describe('Selection', () => {
         expect(endRange.getNode()).toEqual(doc.getNodeAt(1));
         expect(startOffsetInfo.getNodeOffset()).toEqual(1208);
         expect(endOffsetInfo.getNodeOffset()).toEqual(0);
+      });
 
-        platform.isMac = initialUserAgentMacValue;
+      it('extends to the start of the next paragraph with Ctrl+Shift+Right on Windows', () => {
+        platform.isWindows = true;
+        const paragraph = doc.getNodeAt(0);
+        const start = paragraph.getRangeOffsetForOffset(paragraph.getLength() - 1);
+        selection.setAndUpdateSelection(new Range(start, start));
+        const keys = {ctrlKey: true, shiftKey: true};
+
+        fireKeySequence(docElement, KeyCodes.RIGHT, keys);
+        expect(selection.toPlainText()).toBe('.');
+        fireKeySequence(docElement, KeyCodes.RIGHT, keys);
+        expect(selection.toPlainText()).toBe('.\n');
       });
 
       it('extends by word from the last full stop through the first word of the next paragraph', () => {
-        const initialUserAgentMacValue = platform.isMac;
         const firstNode = doc.getNodeAt(0);
         const rangeOffset =
             /** @type {!RangeOffset} */(firstNode.getRangeOffsetForOffset(1207));
@@ -778,8 +781,6 @@ describe('Selection', () => {
           ctrlKey: true,
           shiftKey: true
         };
-
-        platform.isMac = false;
 
         selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -798,8 +799,6 @@ describe('Selection', () => {
         expect(startOffsetInfo.getNodeOffset()).toEqual(1207);
         // The symbol 𝌆 separates the first word from the next.
         expect(selection.toPlainText()).toBe('.\nLorem0𐐀Lorem0');
-
-        platform.isMac = initialUserAgentMacValue;
       });
     });
 

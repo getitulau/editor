@@ -528,7 +528,9 @@ export class Selection extends EventTarget {
       const neighborNodeIndex = doc.indexOfNode(rightNode) + 1;
       if (neighborNodeIndex !== doc.getNodeCount()) {
         let node = doc.getNodeAt(neighborNodeIndex);
-        if (range.isCollapsed() || this.getRangeOffsetsInfo().isReversed) {
+        // For Ctrl+Shift+Right on Windows, the paragraph start is already the next stop.
+        if (range.isCollapsed() || this.getRangeOffsetsInfo().isReversed ||
+            (granularity === GRANULARITY.WORD && platform.isWindows)) {
           newOffset = node.getRangeOffsetForOffset(0);
         } else {
           newOffset = node.getRangeOffsetAround(0, DIRECTIONS.FORWARD, granularity);

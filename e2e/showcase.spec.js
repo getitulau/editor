@@ -2,10 +2,27 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Check the showcase's editing exercise and how its lines fit on each paper size and in the flow layout.
+ * @fileoverview Check editing and word movement in the showcase, and how its lines fit on each paper size and in
+ * the flow layout.
  */
-import {expect, test} from '@playwright/test';
+import {devices, expect, test} from '@playwright/test';
 import {clickAt, linesOutsidePages, open, texts} from './helpers.js';
+
+test.describe('Windows word navigation', () => {
+  test.use({userAgent: devices['Desktop Chrome'].userAgent});
+
+  test('Ctrl+Right stops before 12 and Ctrl+Shift+Right selects up to 16', async ({page}) => {
+    const errors = await open(page, '?doc=showcase');
+    await page.getByText('10', {exact: true}).scrollIntoViewIfNeeded();
+    await clickAt(page, '10 · 12', 2);
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+Shift+ArrowRight');
+    await page.keyboard.type('X');
+
+    expect(await texts(page)).toContainEqual(expect.stringContaining('10 · X16'));
+    expect(errors).toEqual([]);
+  });
+});
 
 test('Backspace removes the first ї and just the dots of the second in the Kyiv example', async ({page}) => {
   const errors = await open(page, '?doc=showcase');

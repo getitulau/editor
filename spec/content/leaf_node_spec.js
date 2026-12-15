@@ -21,6 +21,7 @@ import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';
 import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {platform} from '../../src/utils/user_agent.ts';
 import {Rect} from '../../src/utils/math.ts';
 import {convertStringToDom, expectFontSize} from '../helpers.js';
 
@@ -2031,6 +2032,14 @@ describe('LeafNode', () => {
   });
 
   describe('test .getRangeOffsetAround(...) method', () => {
+    beforeEach(() => {
+      const isWindows = platform.isWindows;
+      platform.isWindows = false;
+      return () => {
+        platform.isWindows = isWindows;
+      };
+    });
+
     it('moves by grapheme while keeping offsets in code points', () => {
       const leaf = new LeafNodeWrapper(new Content('і\u0308👩🏽‍💻Z', {
         font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 7}]}],
@@ -2066,9 +2075,29 @@ describe('LeafNode', () => {
       dispose(leaf);
     });
 
+    it('stops at the next word start on Windows, including an adjacent emoji and the word after it', () => {
+      platform.isWindows = true;
+      const text = '3.14,  co-op🇺🇦end!';
+      const leaf = new LeafNodeWrapper(new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: [...text].length}]}],
+      }));
+      leaf.render(fakeParentElement);
+      const next = (offset) => leaf.getRangeOffsetAround(offset, DIRECTIONS.FORWARD, GRANULARITY.WORD)
+          .getNodeOffsetInfo().getNodeOffset();
+
+      expect(next(0)).toBe(7);
+      expect(next(2)).toBe(7);
+      expect(next(4)).toBe(7);
+      expect(next(7)).toBe(10);
+      expect(next(10)).toBe(12);
+      expect(next(12)).toBe(14);
+      expect(next(14)).toBe(18);
+      dispose(leaf);
+    });
+
     it('moves across an emoji and finds Thai words without spaces after it', () => {
-      const leaf = new LeafNodeWrapper(new Content('📘ภาษาไทย', {
-        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 8}]}],
+      const leaf = new LeafNodeWrapper(new Content('📘ภาษาไทย ', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 9}]}],
       }));
       leaf.render(fakeParentElement);
       const emoji = leaf.getRangeOffsetAround(0, DIRECTIONS.FORWARD, GRANULARITY.WORD);
@@ -2078,6 +2107,12 @@ describe('LeafNode', () => {
       const word = leaf.getWordRangeOffsetFromOffset(6);
       expect(word.getStartRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(5);
       expect(word.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(8);
+      const last = leaf.getRangeOffsetAround(9, DIRECTIONS.BACKWARD, GRANULARITY.WORD);
+      expect(last.getNodeOffsetInfo().getNodeOffset()).toBe(5);
+
+      platform.isWindows = true;
+      const next = leaf.getRangeOffsetAround(1, DIRECTIONS.FORWARD, GRANULARITY.WORD);
+      expect(next.getNodeOffsetInfo().getNodeOffset()).toBe(5);
       dispose(leaf);
     });
 

@@ -18,6 +18,9 @@ export const platform = {
    * that request desktop sites report a Macintosh user agent too.
    */
   isMac: USER_AGENT.includes('Macintosh'),
+
+  /** Whether the platform is Windows, where Ctrl+Right moves to the start of the next word. */
+  isWindows: USER_AGENT.includes('Windows NT'),
 };
 
 /** Whether the browser is Firefox. */

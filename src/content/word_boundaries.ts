@@ -7,12 +7,16 @@
  */
 import {DIRECTIONS} from '../base.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
-import {getCharsCount} from '../i18n/uchar.ts';
+import {getCharsCount, getCodePointAround} from '../i18n/uchar.ts';
+import {platform} from '../utils/user_agent.ts';
 import type {Content} from './content.js';
 
 const segmenter = new Intl.Segmenter(undefined, {granularity: 'word'});
 
-/** Move to the start of a word going back or its end going forward. An emoji is a stop of its own. */
+/**
+ * Going back, stops at a word's start. Going forward, stops at the next word's start on Windows and at a word's
+ * end elsewhere. An emoji is a stop of its own.
+ */
 export function moveByWord(content: Content, offset: number, direction: DIRECTIONS): number {
   const text = content.getText();
   const segments = segmenter.segment(text);
@@ -22,14 +26,23 @@ export function moveByWord(content: Content, offset: number, direction: DIRECTIO
 
   // At a boundary, look on the side the caret is moving into. Skip spaces and punctuation.
   while (true) {
-    const part = segments.containing(backward ? index - 1 : index);
+    const at = backward ? index - 1 : index;
+    // At the first half of a surrogate pair, WebKit can include the preceding word. Ask at the second half.
+    const part = segments.containing(getCodePointAround(text, at) > 0xffff ? at + 1 : at);
     if (!part) {
       return backward ? 0 : content.getLength();
     }
-    index = backward ? part.index : part.index + part.segment.length;
-    if (part.isWordLike || /\p{Extended_Pictographic}/u.test(part.segment) || isEmojiSequence(part.segment)) {
+    // Firefox can mark the last Thai or Chinese word before a space as non-word text.
+    const isWord = part.isWordLike || /[\p{Letter}\p{Extended_Pictographic}]/u.test(part.segment) ||
+        isEmojiSequence(part.segment);
+    const end = part.index + part.segment.length;
+    const stop = backward || platform.isWindows ? part.index : end;
+    // On Windows the current word can start at or behind the caret. Ctrl+Right must advance.
+    if (isWord && (backward || stop > from)) {
+      index = stop;
       break;
     }
+    index = backward ? part.index : end;
   }
 
   // Segment indexes count UTF-16 units. Count code points only in the text crossed by this step.
