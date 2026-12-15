@@ -9,6 +9,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
+import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TypingHandler} from '../../src/typing/typing_handler.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
@@ -69,6 +70,18 @@ describe('TypingHandler', () => {
     const text = '\u200ba\u200bb\u200b';
     typingHandler.getElement().textContent = text;
     expect(typingHandler.getTypedText()).toBe(text);
+  });
+
+  it('leaves the removal unchained when only a variation selector is composed', () => {
+    const node = doc.getNodeAt(0);
+    doc.getSelection().setAndUpdateSelection(new Range(
+        node.getRangeOffsetForOffset(0), node.getRangeOffsetForOffset(5)));
+    const input = typingHandler.getElement();
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    input.textContent = '\ufe0f';
+    input.dispatchEvent(new CompositionEvent('compositionend'));
+
+    expect(doc.getCommandManager().undoStack()[0].isChainedCommand()).toBe(false);
   });
 
   describe('composition start', () => {

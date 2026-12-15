@@ -99,6 +99,13 @@ export class TypingHandler extends Component {
     this.imeStartRangeOffset_ = null;
 
     /**
+     * Removal of the selection at composition start, if any. Only committed text shares its undo step.
+     * @type {?RemoveCommand}
+     * @private
+     */
+    this.imeRemoval_ = null;
+
+    /**
      * Length in characters of the composed text already in the document.
      * @type {number}
      * @private
@@ -199,7 +206,8 @@ export class TypingHandler extends Component {
       case ImeEventType.START:
         const selection = this.selection_;
         if (!selection.getSelectionRange().isCollapsed()) {
-          this.document_.getCommandManager().executeCommand(RemoveCommand.forReplacement(), true);
+          this.imeRemoval_ = RemoveCommand.forReplacement();
+          this.document_.getCommandManager().executeCommand(this.imeRemoval_);
         }
         this.imeStartRangeOffset_ = selection.getRangeOffsetsInfo().topOffset;
         this.applyInputStyleFromSelection_();
@@ -220,6 +228,7 @@ export class TypingHandler extends Component {
    * @private
    */
   finalizeIme_() {
+    this.imeRemoval_ = null;
     this.imePrevContentLength_ = 0;
     this.cleanInput_();
   }
@@ -374,6 +383,8 @@ export class TypingHandler extends Component {
         content.addTextStyle(TextStyle.IME, {'thickness': '0.175em'}, imeSelection.start, imeSelection.end);
       }
     } else {
+      // An empty insert has no history entry. Chaining the removal would undo it with the next edit.
+      this.imeRemoval_?.setChainedCommand(content.getText() !== '');
       content.clearTextStyles(undefined, undefined, TextStyle.IME);
     }
 

@@ -489,6 +489,48 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('abcLabs: 30%');
   });
 
+  test('undo and redo keep a cancelled composition separate from the next edit', async ({page}) => {
+    const original = await texts(page);
+    await clickAt(page, 'Final exam: 30%', 5);
+    await page.keyboard.press('Shift+Home');
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {text: 'test', selectionStart: 4, selectionEnd: 4});
+    expect(await texts(page)).toContain('test exam: 30%');
+    await session.send('Input.imeSetComposition', {text: '', selectionStart: 0, selectionEnd: 0});
+    await session.detach();
+    const cancelled = await texts(page);
+    expect(cancelled).toContain(' exam: 30%');
+
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.type('Z');
+    const edited = await texts(page);
+    expect(edited).toContain('ZLabs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(cancelled);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(original);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(cancelled);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(edited);
+  });
+
+  test('undo and redo treat a completed composition over a selection as one edit', async ({page}) => {
+    await clickAt(page, 'Final exam: 30%');
+    await clickAt(page, 'Final exam: 30%', 5, {shift: true});
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {text: 'test', selectionStart: 4, selectionEnd: 4});
+    await session.send('Input.insertText', {text: 'Last'});
+    await session.detach();
+    expect(await texts(page)).toContain('Last exam: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Final exam: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toContain('Last exam: 30%');
+  });
+
   test('redo replaces the same paragraphs after the caret moves', async ({page}) => {
     const original = await texts(page);
     await clickAt(page, 'Genetics, evolution', 8);

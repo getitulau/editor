@@ -112,6 +112,8 @@ manager with `getCommandManager()` on the document.
 
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.
+An input method removes the selection when composition starts. If the composition ends without inserting text,
+the removal stays a separate undo step.
 
 ## Fonts
 
