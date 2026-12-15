@@ -2,11 +2,24 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Interface tests of the showcase, the example's tour of what the editor renders: it opens without
- * errors on every paper size and in the flow layout, and every line stays inside the text area of its page.
+ * @fileoverview Check the showcase's editing exercise and how its lines fit on each paper size and in the flow layout.
  */
 import {expect, test} from '@playwright/test';
-import {linesOutsidePages, open} from './helpers.js';
+import {clickAt, linesOutsidePages, open, texts} from './helpers.js';
+
+test('Backspace removes the first ї and just the dots of the second in the Kyiv example', async ({page}) => {
+  const errors = await open(page, '?doc=showcase');
+  await page.getByText('Київ', {exact: true}).scrollIntoViewIfNeeded();
+  for (const word of ['Київ', 'Киі\u0308в']) {
+    await clickAt(page, word);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Backspace');
+  }
+  expect(await texts(page)).toContain('Кив  ·  Киів');
+  expect(errors).toEqual([]);
+});
 
 /**
  * Scrolls through the whole document and checks that no text reaches past the sides of its column.

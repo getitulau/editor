@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The example site's showcase: a tour of what the editor renders, with every bundled font family and
- * weight, sizes, text styles, colors and highlights, the four alignments, indents and nested lists, followed by a
- * short story that runs over several pages. Its paragraphs are built from runs of styled text with `paragraph()`.
+ * @fileoverview The example site's showcase covers every bundled font family and weight, sizes, text styles,
+ * letters with marks, colors, highlights, the four alignments, indents and nested lists.
+ * A short story follows over several pages. Build each paragraph from runs of styled text with `paragraph()`.
  */
 import type {ExampleDocument} from './example_document.ts';
 
@@ -77,6 +77,15 @@ const SHOWCASE = [
   paragraph(TOUR, ['Sizes, in points: ', {text: '8', size: 8}, ' · ', {text: '10', size: 10}, ' · 12 · ',
     {text: '16', size: 16}, ' · ', {text: '20', size: 20}, ' · ', {text: '28', size: 28}, ' · ',
     {text: '36', size: 36}, '. A line is as tall as its largest text.']),
+
+  paragraph(SECTION, ['Letters and marks']),
+  paragraph(TOUR, ['Both words below spell Kyiv in Ukrainian. In the first, ', {text: 'ї', family: 'Liberation Sans'},
+    ' is one character. In the second, it is ', {text: 'і', family: 'Liberation Sans'},
+    ' followed by a separate mark for the dots. The arrow keys move past either letter in one step. ' +
+        'Press Backspace just after it. The first word loses the whole letter. The second loses only the dots.']),
+  paragraph({family: 'Liberation Sans', size: 20}, [
+    {text: 'Київ', color: NAVY}, '  ·  ', {text: 'Киі\u0308в', color: FOREST},
+  ]),
 
   paragraph(SECTION, ['Fonts']),
   paragraph(TOUR, ['The editor bundles seven open font families and measures every character in the font it is ' +

@@ -77,7 +77,9 @@ run again in a 1076×700 window at twice the pixel density, where the toolbar an
 `e2e/helpers.js` opens the site, reads the text of its paragraphs and list items, and finds the screen point of a
 character to click or drag to. Its `open()` loads the syllabus (`?doc=syllabus`), whose text and layout the tests'
 expectations follow. `e2e/showcase.spec.js` opens the showcase instead, on every paper size and in the flow layout,
-and checks that every line stays inside its page and its column. Each test fails on any error in the page's console.
+and checks that every line stays inside its page and its column. It also checks that Backspace removes the whole
+letter ї in the first spelling of Kyiv and only the dots in the second.
+Each test fails on any error in the page's console.
 Look at a change to the interface in the example site too: `npm run dev`.
 
 ## Continuous integration
