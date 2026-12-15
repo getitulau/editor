@@ -260,6 +260,16 @@ test.describe('selecting', () => {
     expect(await texts(page)).toContain('5, Labs: 30%');
   });
 
+  test('selects only the emoji between two words with a double click', async ({page}) => {
+    await clickAt(page, 'Labs: 30%');
+    await page.keyboard.insertText('one🌞two ');
+    const {x, y} = await pointAt(page, '🌞', 0);
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.type('#');
+
+    expect(await texts(page)).toContain('one#two Labs: 30%');
+  });
+
   test('a word with a double click', async ({page}) => {
     const {x, y} = await pointAt(page, 'Midterm exam', 2);
     await page.mouse.dblclick(x, y);

@@ -26,9 +26,7 @@ export function moveByWord(content: Content, offset: number, direction: DIRECTIO
 
   // At a boundary, look on the side the caret is moving into. Skip spaces and punctuation.
   while (true) {
-    const at = backward ? index - 1 : index;
-    // At the first half of a surrogate pair, WebKit can include the preceding word. Ask at the second half.
-    const part = segments.containing(getCodePointAround(text, at) > 0xffff ? at + 1 : at);
+    const part = segments.containing(segmentLookupIndex(text, backward ? index - 1 : index));
     if (!part) {
       return backward ? 0 : content.getLength();
     }
@@ -59,7 +57,7 @@ export function wordRangeAt(content: Content, offset: number): {start: number, e
   }
   const text = content.getText();
   const index = content.getTextIndexForOffset(offset);
-  const part = segmenter.segment(text).containing(index);
+  const part = segmenter.segment(text).containing(segmentLookupIndex(text, index));
   if (!part) {
     return null;
   }
@@ -68,4 +66,12 @@ export function wordRangeAt(content: Content, offset: number): {start: number, e
     start: content.getGraphemeBoundary(start, DIRECTIONS.BACKWARD),
     end: content.getGraphemeBoundary(start + getCharsCount(part.segment)),
   };
+}
+
+/**
+ * WebKit can include the preceding word when a lookup starts on the first half of a surrogate pair.
+ * The second half belongs to the same code point and gives the correct segment.
+ */
+function segmentLookupIndex(text: string, index: number): number {
+  return getCodePointAround(text, index) > 0xffff ? index + 1 : index;
 }

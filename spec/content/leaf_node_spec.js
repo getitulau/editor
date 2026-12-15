@@ -2387,6 +2387,20 @@ describe('LeafNode', () => {
   });
 
   describe('test .getWordRangeOffsetFromOffset(...) method', () => {
+    it('selects just the flag between two words from either of its code points', () => {
+      const leaf = new LeafNodeWrapper(new Content('one🇺🇦two', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 8}]}],
+      }));
+      leaf.render(fakeParentElement);
+
+      for (const offset of [3, 4]) {
+        const range = leaf.getWordRangeOffsetFromOffset(offset);
+        expect(range.getStartRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(3);
+        expect(range.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset()).toBe(5);
+      }
+      dispose(leaf);
+    });
+
     it('selects a styled word from its combining mark and the hyphen separately', () => {
       const content = new Content('🇺🇦 cafe\u0301-au-lait', {
         font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 16}]}],
