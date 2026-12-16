@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/selection/selection.js on a rendered document:
+ * @fileoverview Specs for src/selection/selection.ts on a rendered document:
  * selecting with the mouse and the keyboard, the caret, the text styles of the
  * selection, its plain text, HTML and model, and scrolling a long document to
  * the selection.
@@ -36,6 +36,7 @@ import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEven
 import {MouseButton} from '../../src/events/browser_event.ts';
 /** @import {NodeRange} from '../../src/range/node_range.ts' */
 /** @import {RangeOffset} from '../../src/range/range_offset.ts' */
+/** @import {Selection} from '../../src/selection/selection.ts' */
 
 
 describe('Selection', () => {
@@ -76,7 +77,7 @@ describe('Selection', () => {
   };
 
   function setRangeToNull() {
-    selection.range_ = null;
+    selection.range = null;
   }
 
   /**
@@ -420,7 +421,7 @@ describe('Selection', () => {
     });
   });
 
-  describe('test .handleMouseDown_ & .handleDocumentMouseUp_', () => {
+  describe('test .handleMouseDown & .handleMouseUp', () => {
     it('finds the same offset at the visible caret after the host page scrolls on both axes', () => {
       const offset = doc.getNodeAt(0).getRangeOffsetForOffset(100);
       selection.setAndUpdateSelection(new Range(offset, offset));
@@ -485,14 +486,14 @@ describe('Selection', () => {
       const eventsProperties = {detail: 1};
 
       fireMouseDownEvent(docElement, actionButton, null, eventsProperties);
-      expect(selection['isSelectionUsingMouseInProgress_']).toBeTruthy();
+      expect(selection['isSelectionUsingMouseInProgress']).toBeTruthy();
 
       fireMouseUpEvent(docElement, actionButton);
-      expect(selection['isSelectionUsingMouseInProgress_']).toBeFalsy();
+      expect(selection['isSelectionUsingMouseInProgress']).toBeFalsy();
     });
   });
 
-  describe('test .handleDocumentMouseMove_', () => {
+  describe('test .handleMouseMove', () => {
     it('should select part of the document by mouse', () => new Promise((done) => {
       setTimeout(() => {
         const firstNode = doc.getNodeAt(0);
@@ -547,7 +548,7 @@ describe('Selection', () => {
     }), 20000);
   });
 
-  describe('test .handleKeyEvent_', () => {
+  describe('test .handleKeyEvent', () => {
     describe('RIGHT key', () => {
       beforeEach(() => {
         const previous = {...platform};

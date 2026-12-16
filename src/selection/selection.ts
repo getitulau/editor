@@ -19,7 +19,7 @@ import {Range} from '../range/range.ts';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.ts';
 import {env} from '../env.ts';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.ts';
-import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';
+import {getAncestorByClass} from '../utils/dom.ts';
 import {getBounds, getComputedStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {dispose} from '../utils/disposable.ts';
@@ -29,16 +29,32 @@ import {KeyEventType} from '../events/key_handler.ts';
 import {KeyCodes} from '../events/key_codes.ts';
 import {listen, unlisten} from '../events/events.ts';
 import {SelectionScroll} from './selection_scroll.ts';
-/** @import {NodeStyle} from '../style/node/node_style.ts' */
-/** @import {NodeStylesModel, NodeModel} from '../typedefs.ts' */
-/** @import {TextStyle} from '../style/text/text_style.ts' */
-/** @import {BrowserEvent} from '../events/browser_event.ts' */
-/** @import {KeyEvent, KeyHandler} from '../events/key_handler.ts' */
-/** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
-/** @import {Content} from '../content/content.ts' */
-/** @import {Document} from '../document/document.js' */
-/** @import {Line} from '../content/line.ts' */
-/** @import {RangeOffset} from '../range/range_offset.ts' */
+import type {NodeStyle} from '../style/node/node_style.ts';
+import type {
+  FontStyleModel, NodeContentModel, NodeModel, NodeStylesModel, OffsetsModel, StyleModelBase,
+} from '../typedefs.ts';
+import type {TextStyle} from '../style/text/text_style.ts';
+import type {BrowserEvent} from '../events/browser_event.ts';
+import type {KeyEvent, KeyHandler} from '../events/key_handler.ts';
+import type {ShortcutHandler} from '../events/shortcut_handler.ts';
+import type {Content} from '../content/content.ts';
+import type {StylePreprocessor} from '../content/node.ts';
+import type {Document} from '../document/document.js';
+import type {Line} from '../content/line.ts';
+import type {RangeOffset} from '../range/range_offset.ts';
+
+interface RangeOffsetsInfo {
+  topOffset: RangeOffset;
+  bottomOffset: RangeOffset;
+  topNodeIndex: number;
+  bottomNodeIndex: number;
+  startNodeIndex: number;
+  endNodeIndex: number;
+  isReversed: boolean;
+}
+
+type TextStyleConfigurations = NonNullable<NodeContentModel['defaultStyles']>;
+type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.
@@ -49,145 +65,103 @@ import {SelectionScroll} from './selection_scroll.ts';
  */
 const DOCUMENT_CONTENT_SCROLL_DELTA = 25;
 
-/**
- * @extends {EventTarget}
- */
 export class Selection extends EventTarget {
+  private readonly document: Document;
+
+  /** The document element, which receives the mouse presses that start a selection. */
+  private readonly eventTarget: Element | null;
+  private readonly keyHandler: KeyHandler;
+  private readonly caret: Caret;
+
+  /** Whether a mouse selection is being dragged. */
+  private isSelectionUsingMouseInProgress: boolean;
+
+  /** The element the document scrolls in. */
+  private readonly editorContainerElement: HTMLElement | null;
+
+  /** The last mouse move of a selection drag, which the auto-scroll loop reads on each frame. */
+  private scrollDocumentContentBrowserEvent?: BrowserEvent;
+
+  /** Whether the auto-scroll loop of a selection drag runs. */
+  private scrollLoopInProgress: boolean;
+
+  /** Null before the first selection and while the document is unselected. */
+  private range: Range | null;
+
+  /** Whether an animation frame of the selection auto-scroll loop is pending. */
+  private scrollFrameRequested: boolean;
+
   /**
-   * @param {!KeyHandler} keyHandler The editor's key handler.
-   * @param {!Document} doc The document whose text it selects.
+   * The column to return to after moving up or down past a short line. It is relative to the
+   * document content, since the host page can scroll sideways between arrow presses.
    */
-  constructor(keyHandler, doc) {
+  private verticalCaretX: number | null;
+
+  private readonly fontsManager: FontsManager;
+
+  /**
+   * @param keyHandler The editor's key handler.
+   * @param doc The document whose text it selects.
+   */
+  constructor(keyHandler: KeyHandler, doc: Document) {
     super();
 
-    /** @const {!Document} */
-    this.document_ = doc;
+    this.document = doc;
+    this.eventTarget = doc.getElement();
+    this.keyHandler = keyHandler;
+    this.caret = new Caret();
+    this.isSelectionUsingMouseInProgress = false;
+    this.editorContainerElement = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
+    this.scrollLoopInProgress = false;
+    this.range = null;
+    this.scrollFrameRequested = false;
+    this.verticalCaretX = null;
+    this.fontsManager = FontsManager.getInstance();
 
-    /**
-     * The document element, which receives the mouse presses that start a selection.
-     * @const {?Element}
-     */
-    this.eventTarget_ = doc.getElement();
-
-    /**
-     * @const {!KeyHandler}
-     */
-    this.keyHandler_ = keyHandler;
-
-    /**
-     * @const {!Caret}
-     */
-    this.caret_ = new Caret();
-
-    /**
-     * Whether a mouse selection is being dragged.
-     * @type {boolean}
-     */
-    this.isSelectionUsingMouseInProgress_ = false;
-
-    /**
-     * @const {?Element}
-     */
-    this.editorElement_ = getElementByClass(EditorRenderer.CSS_CLASS);
-
-    /**
-     * The element the document scrolls in.
-     * @const {?Element}
-     */
-    this.editorContainerElement_ =
-        document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
-
-    /**
-     * The last mouse move of a selection drag, which the auto-scroll loop reads on each frame.
-     * @type {?BrowserEvent}
-     */
-    this.scrollDocumentContentBrowserEvent_;
-
-    /**
-     * Whether the auto-scroll loop of a selection drag runs.
-     * @type {boolean}
-     */
-    this.scrollLoopInProgress_ = false;
-
-    /**
-     * @type {?Range}
-     */
-    this.range_ = null;
-
-    /**
-     * Whether an animation frame of the selection auto-scroll loop is pending.
-     * @type {boolean}
-     * @private
-     */
-    this.scrollFrameRequested_ = false;
-
-    /**
-     * The column to return to after moving up or down past a short line. It is relative to the
-     * document content, since the host page can scroll sideways between arrow presses.
-     * @type {?number}
-     * @private
-     */
-    this.verticalCaretX_ = null;
-
-    /**
-     * @const {!FontsManager}
-     * @private
-     */
-    this.fontsManager_ = FontsManager.getInstance();
-
-    this.initializeDom_();
-    this.initializeListeners_();
+    this.initializeDom();
+    this.initializeListeners();
   }
 
-  /** @override */
-  disposeInternal() {
+  protected override disposeInternal(): void {
     super.disposeInternal();
 
-    dispose(this.keyHandler_);
-    dispose(this.caret_);
+    dispose(this.keyHandler);
+    dispose(this.caret);
 
-    unlisten(/** @type {!Element} */ (this.eventTarget_), 'mousedown', this.handleMouseDown_, false, this);
-    unlisten(document, 'mousemove', this.handleMouseMove_, true, this);
-    unlisten(document, 'mouseup', this.handleMouseUp_, true, this);
-    unlisten(this.keyHandler_, KeyEventType.KEY, this.handleKeyEvent_, false, this);
+    unlisten(this.eventTarget!, 'mousedown', this.handleMouseDown, false, this);
+    unlisten(document, 'mousemove', this.handleMouseMove, true, this);
+    unlisten(document, 'mouseup', this.handleMouseUp, true, this);
+    unlisten(this.keyHandler, KeyEventType.KEY, this.handleKeyEvent, false, this);
   }
 
-  /**
-   * @return {!Document}
-   */
-  getDocument() {
-    return this.document_;
+  getDocument(): Document {
+    return this.document;
   }
 
-  /**
-   * @return {!Caret}
-   */
-  getCaret() {
-    return this.caret_;
+  getCaret(): Caret {
+    return this.caret;
   }
 
   /**
    * Finds where the caret goes when it moves up from an offset: to the line above, or to the start of
    * the node, by granularity. The *_EXPAND granularities extend the selection and handle selecting and
    * unselecting whole lines.
-   * @param {!RangeOffset} offset
-   * @param {!GRANULARITY} granularity
-   * @param {number=} opt_offsetNodeIndex Index of the offset's top-level node, if the caller knows it.
-   * @return {?Range} A collapsed range there, or null if nothing above can take the caret.
+   * @param offsetNodeIndex Index of the offset's top-level node, if the caller knows it.
+   * @return A collapsed range there, or null if nothing above can take the caret.
    */
-  getClosestPointAboveToOffset(offset, granularity, opt_offsetNodeIndex) {
-    const range = this.range_;
-    const doc = this.document_;
-    const caretX = this.getVerticalCaretX_(offset);
+  getClosestPointAboveToOffset(offset: RangeOffset, granularity: GRANULARITY, offsetNodeIndex?: number): Range | null {
+    const range = this.range!;
+    const doc = this.document;
+    const caretX = this.getVerticalCaretX(offset);
     const offsetNode = offset.getNodeOffsetInfo().getRootNode();
     const offsetInfo = offset.getNodeOffsetInfo();
     const startRangeOffset = range.getStartRangeOffset();
     const startRangeViewportBounds = startRangeOffset.getViewportBounds();
     const startRangeLineOffset = startRangeOffset.getNodeOffsetInfo().getLineOffset();
-    const offsetNodeIndex = opt_offsetNodeIndex || doc.indexOfNode(offsetNode);
-    const neighborNodeIndex = offsetNodeIndex - 1;
-    const {isReversed, startNodeIndex} = this.getRangeOffsetsInfo();
-    let newOffset;
+    const nodeIndex = offsetNodeIndex || doc.indexOfNode(offsetNode);
+    const neighborNodeIndex = nodeIndex - 1;
+    const {isReversed, startNodeIndex} = this.getRangeOffsetsInfo()!;
+    let newOffset: RangeOffset | null | undefined;
 
     switch (granularity) {
       // The start of the current node.
@@ -197,9 +171,9 @@ export class Selection extends EventTarget {
           // Inside a branch: the start of the current child, or the child above when already there.
           if (offsetInfo.getNodeOffset() > 0) {
             newOffset = offsetNode.getRangeOffsetForOffset(
-                (/** @type {number} */(offsetInfo.getBranchNodeOffset())) - offsetInfo.getNodeOffset());
+                offsetInfo.getBranchNodeOffset()! - offsetInfo.getNodeOffset());
           } else {
-            newOffset = (/** @type {!BranchNode} */(offsetNode)).getInnerNodeAboveNodeInOffset(offset);
+            newOffset = (offsetNode as BranchNode).getInnerNodeAboveNodeInOffset(offset);
           }
 
         } else if (offsetInfo.getNodeOffset() > 0) {
@@ -220,7 +194,7 @@ export class Selection extends EventTarget {
             startRangeLineOffset === 0 &&
             caretX === startRangeViewportBounds.left) {
           if (isReversed || range.isCollapsed()) {
-            const lineAbove = /** @type {!Line} */ (offsetNode.getChildAt(offsetInfo.getLineIndex() - 1));
+            const lineAbove = offsetNode.getChildAt(offsetInfo.getLineIndex() - 1);
 
             if (lineAbove) {
               newOffset =
@@ -236,29 +210,23 @@ export class Selection extends EventTarget {
             caretX === startRangeViewportBounds.left &&
             (offsetNode.getChildNodeAt(0) !== offsetInfo.getNode() || offsetInfo.getLineIndex() > 0)) {
           if (isReversed || range.isCollapsed()) {
-            let rangeAbove = offsetNode.getOffsetAbove(offset, caretX);
-            const childRangeOffset =
-                /** @type {!RangeOffset} */
-                (rangeAbove.getNode().getRangeOffsetForOffset(
-                    rangeAbove.getNodeOffsetInfo().getNodeOffset() -
-                    rangeAbove.getNodeOffsetInfo().getLineOffset()));
+            let rangeAbove = offsetNode.getOffsetAbove(offset, caretX)!;
+            const childRangeOffset = rangeAbove.getNode().getRangeOffsetForOffset(
+                rangeAbove.getNodeOffsetInfo().getNodeOffset() - rangeAbove.getNodeOffsetInfo().getLineOffset())!;
             rangeAbove = offsetNode.getRangeOffsetForChildRangeOffset(childRangeOffset);
-            let offsetToLookup = /** @type {number} */ (rangeAbove.getNodeOffsetInfo().getBranchNodeOffset());
+            let offsetToLookup = rangeAbove.getNodeOffsetInfo().getBranchNodeOffset()!;
 
             newOffset = offsetNode.getRangeOffsetForOffset(offsetToLookup, false);
 
           } else {
             let rangeAbove = offsetNode.getOffsetAbove(offset, caretX);
             if (rangeAbove) {
-              const childRangeOffset =
-                  /** @type {!RangeOffset} */
-                  (rangeAbove.getNode().getRangeOffsetForOffset(
-                      rangeAbove.getNodeOffsetInfo().getNodeOffset() -
-                      rangeAbove.getNodeOffsetInfo().getLineOffset() +
-                      rangeAbove.getNodeOffsetInfo().getLine().getContent().getLength()
-                  ));
+              const childRangeOffset = rangeAbove.getNode().getRangeOffsetForOffset(
+                  rangeAbove.getNodeOffsetInfo().getNodeOffset() -
+                  rangeAbove.getNodeOffsetInfo().getLineOffset() +
+                  rangeAbove.getNodeOffsetInfo().getLine().getContent().getLength())!;
               rangeAbove = offsetNode.getRangeOffsetForChildRangeOffset(childRangeOffset);
-              let offsetToLookup = /** @type {number} */ (rangeAbove.getNodeOffsetInfo().getBranchNodeOffset());
+              let offsetToLookup = rangeAbove.getNodeOffsetInfo().getBranchNodeOffset()!;
               newOffset = offsetNode.getRangeOffsetForOffset(offsetToLookup, true);
             }
           }
@@ -271,7 +239,7 @@ export class Selection extends EventTarget {
 
     // Nothing above in this node: look in the node above.
     if (!newOffset && neighborNodeIndex >= 0) {
-      const nodeAbove = doc.getNodeAt(neighborNodeIndex);
+      const nodeAbove = doc.getNodeAt(neighborNodeIndex)!;
 
       switch (granularity) {
         // The start of the node above, or of its last leaf for a branch.
@@ -321,15 +289,13 @@ export class Selection extends EventTarget {
    * Finds where the caret goes when it moves down from an offset: to the line below, or to the end of
    * the node, by granularity. The *_EXPAND granularities extend the selection and handle selecting and
    * unselecting whole lines.
-   * @param {!RangeOffset} offset
-   * @param {!GRANULARITY} granularity
-   * @param {number=} opt_offsetNodeIndex Index of the offset's top-level node, if the caller knows it.
-   * @return {?Range} A collapsed range there, or null if nothing below can take the caret.
+   * @param offsetNodeIndex Index of the offset's top-level node, if the caller knows it.
+   * @return A collapsed range there, or null if nothing below can take the caret.
    */
-  getClosestPointBelowToOffset(offset, granularity, opt_offsetNodeIndex) {
-    const caretX = this.getVerticalCaretX_(offset);
-    const range = this.range_;
-    const doc = this.document_;
+  getClosestPointBelowToOffset(offset: RangeOffset, granularity: GRANULARITY, offsetNodeIndex?: number): Range | null {
+    const caretX = this.getVerticalCaretX(offset);
+    const range = this.range!;
+    const doc = this.document;
     const startRangeOffset = range.getStartRangeOffset();
     const endRangeOffset = range.getEndRangeOffset();
     const startRangeOffsetInfo = startRangeOffset.getNodeOffsetInfo();
@@ -340,8 +306,8 @@ export class Selection extends EventTarget {
     const offsetInfo = offset.getNodeOffsetInfo();
     const offsetNodeOffset = offsetInfo.getRootNodeOffset();
     const offsetNodeLength = offsetNode.getLength();
-    const neighborNodeIndex = opt_offsetNodeIndex ? opt_offsetNodeIndex + 1 : doc.indexOfNode(offsetNode) + 1;
-    let newOffset;
+    const neighborNodeIndex = offsetNodeIndex ? offsetNodeIndex + 1 : doc.indexOfNode(offsetNode) + 1;
+    let newOffset: RangeOffset | null | undefined;
 
     switch (granularity) {
       // The end of the current node.
@@ -352,10 +318,10 @@ export class Selection extends EventTarget {
           if (offsetInfo.getNodeOffset() !== offsetInfo.getNode().getLength()) {
             newOffset =
                 offsetNode.getRangeOffsetForOffset(
-                    (/** @type {number} */(offsetInfo.getBranchNodeOffset())) -
+                    offsetInfo.getBranchNodeOffset()! -
                     offsetInfo.getNodeOffset() + offsetInfo.getNode().getLength());
           } else {
-            newOffset = (/** @type {!BranchNode} */(offsetNode)).getInnerNodeBelowNodeInOffset(offset, true);
+            newOffset = (offsetNode as BranchNode).getInnerNodeBelowNodeInOffset(offset, true);
           }
 
         } else if (offsetNodeOffset !== offsetNodeLength) {
@@ -371,13 +337,13 @@ export class Selection extends EventTarget {
       // When the selection starts at the start of a line and the caret is there too, extending down selects
       // or unselects whole lines; otherwise the line below, as for LINE.
       case GRANULARITY.LINE_EXPAND:
-        const {isReversed} = this.getRangeOffsetsInfo();
+        const {isReversed} = this.getRangeOffsetsInfo()!;
 
         if (!isReversed &&
             startRangeOffsetInfo.getLineOffset() === 0 &&
             startRangeOffsetInfo.getNode().getLength() !== 0 &&
             caretX === startRangeViewportBounds.left) {
-          let offsetBelow;
+          let offsetBelow: number | undefined;
 
           if (range.isCollapsed()) {
             // Select the current line.
@@ -390,9 +356,7 @@ export class Selection extends EventTarget {
 
               if (innerOffsetBelow) {
                 const lineBelow = innerOffsetBelow.getNodeOffsetInfo().getLine();
-                const branchNodeOffsetBelow =
-                    /** @type {number} */
-                    (innerOffsetBelow.getNodeOffsetInfo().getBranchNodeOffset());
+                const branchNodeOffsetBelow = innerOffsetBelow.getNodeOffsetInfo().getBranchNodeOffset()!;
                 offsetBelow =
                     branchNodeOffsetBelow -
                     innerOffsetBelow.getNodeOffsetInfo().getLineOffset() +
@@ -400,7 +364,7 @@ export class Selection extends EventTarget {
               }
             } else {
               const lineIndexBelow = endRangeOffsetInfo.getLineIndex() + 1;
-              const lineBelow = /** @type {!Line} */(endRangeNode.getChildAt(lineIndexBelow));
+              const lineBelow = endRangeNode.getChildAt(lineIndexBelow) as Line | null;
               if (lineBelow) {
                 offsetBelow = endRangeOffsetInfo.getNodeOffset() + lineBelow.getContent().getLength();
               }
@@ -427,7 +391,7 @@ export class Selection extends EventTarget {
         case GRANULARITY.NODE_EXPAND:
           if (nodeBelow) {
             let offset =
-                nodeBelow instanceof BranchNode ? nodeBelow.getChildNodeAt(0).getLength() : nodeBelow.getLength();
+                nodeBelow instanceof BranchNode ? nodeBelow.getChildNodeAt(0)!.getLength() : nodeBelow.getLength();
             newOffset = nodeBelow.getRangeOffsetForOffset(offset);
           }
           break;
@@ -441,7 +405,7 @@ export class Selection extends EventTarget {
 
         // As LINE, or whole lines when extending forward.
         case GRANULARITY.LINE_EXPAND:
-          const {isReversed} = this.getRangeOffsetsInfo();
+          const {isReversed} = this.getRangeOffsetsInfo()!;
 
           if (nodeBelow) {
             newOffset = nodeBelow.getTopmostOffsetByX(caretX);
@@ -450,19 +414,19 @@ export class Selection extends EventTarget {
           if (!isReversed) {
             // Extend to the end of this node first; only from there into the node below.
             if (offsetNodeOffset !== offsetNodeLength || !newOffset) {
-              newOffset = offsetNode.getRangeOffsetForOffset(offsetNodeLength);
+              newOffset = offsetNode.getRangeOffsetForOffset(offsetNodeLength)!;
             }
 
             // At the start of the node below, take its whole first line.
             if (newOffset.getNodeOffsetInfo().getNodeOffset() === 0) {
               const newOffsetNode = newOffset.getNodeOffsetInfo().getRootNode();
-              let firstLine;
-              let firstLineLength;
+              let firstLine: Line;
+              let firstLineLength: number;
 
               if (newOffsetNode instanceof BranchNode) {
                 firstLine = newOffset.getNodeOffsetInfo().getLine();
               } else {
-                firstLine = /** @type {!Line} */ (newOffsetNode.getChildAt(0));
+                firstLine = newOffsetNode.getChildAt(0) as Line;
               }
 
               firstLineLength = firstLine.getContent().getLength();
@@ -478,28 +442,27 @@ export class Selection extends EventTarget {
 
   /**
    * Finds where the caret goes when it moves left from an offset, by a character or a word.
-   * @param {!RangeOffset} offset
-   * @param {!GRANULARITY} granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
-   * @return {?Range} A collapsed range there, or null at the start of the document.
+   * @param granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
+   * @return A collapsed range there, or null at the start of the document.
    */
-  getClosestPointLeftToOffset(offset, granularity) {
-    const range = this.range_;
-    const doc = this.document_;
+  getClosestPointLeftToOffset(offset: RangeOffset, granularity: GRANULARITY): Range | null {
+    const range = this.range!;
+    const doc = this.document;
     const offsetInfo = offset.getNodeOffsetInfo();
     const leftNodeOffset = offsetInfo.getRootNodeOffset();
     const leftNode = offsetInfo.getRootNode();
-    let newOffset;
+    let newOffset: RangeOffset | null | undefined;
 
     if (leftNodeOffset > 0) {
       newOffset = leftNode.getRangeOffsetAround(leftNodeOffset, DIRECTIONS.BACKWARD, granularity);
     }
 
     if (!newOffset || newOffset.getNodeOffsetInfo().getRootNodeOffset() === 0 &&
-        !range.isCollapsed() && !this.getRangeOffsetsInfo().isReversed) {
+        !range.isCollapsed() && !this.getRangeOffsetsInfo()!.isReversed) {
       const neighborNodeIndex = doc.indexOfNode(leftNode) - 1;
 
       if (neighborNodeIndex >= 0) {
-        let nodeAbove = doc.getNodeAt(neighborNodeIndex);
+        let nodeAbove = doc.getNodeAt(neighborNodeIndex)!;
         newOffset = nodeAbove.getRangeOffsetForOffset(nodeAbove.getLength());
       }
     }
@@ -509,26 +472,25 @@ export class Selection extends EventTarget {
 
   /**
    * Finds where the caret goes when it moves right from an offset, by a character or a word.
-   * @param {!RangeOffset} offset
-   * @param {!GRANULARITY} granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
-   * @return {?Range} A collapsed range there, or null at the end of the document.
+   * @param granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
+   * @return A collapsed range there, or null at the end of the document.
    */
-  getClosestPointRightToOffset(offset, granularity) {
-    const range = this.range_;
-    const doc = this.document_;
+  getClosestPointRightToOffset(offset: RangeOffset, granularity: GRANULARITY): Range | null {
+    const range = this.range!;
+    const doc = this.document;
     const offsetInfo = offset.getNodeOffsetInfo();
     const rightNodeOffset = offsetInfo.getRootNodeOffset();
     const rightNode = offsetInfo.getRootNode();
-    let newOffset;
+    let newOffset: RangeOffset | null | undefined;
 
     if (rightNodeOffset < rightNode.getLength()) {
       newOffset = rightNode.getRangeOffsetAround(rightNodeOffset, DIRECTIONS.FORWARD, granularity);
     } else {
       const neighborNodeIndex = doc.indexOfNode(rightNode) + 1;
       if (neighborNodeIndex !== doc.getNodeCount()) {
-        let node = doc.getNodeAt(neighborNodeIndex);
+        let node = doc.getNodeAt(neighborNodeIndex)!;
         // For Ctrl+Shift+Right on Windows, the paragraph start is already the next stop.
-        if (range.isCollapsed() || this.getRangeOffsetsInfo().isReversed ||
+        if (range.isCollapsed() || this.getRangeOffsetsInfo()!.isReversed ||
             (granularity === GRANULARITY.WORD && platform.isWindows)) {
           newOffset = node.getRangeOffsetForOffset(0);
         } else {
@@ -542,34 +504,25 @@ export class Selection extends EventTarget {
 
   /**
    * Puts the caret in the document content.
-   * @private
    */
-  initializeDom_() {
-    this.caret_.render(this.document_.getDocumentContent().getRootElement());
+  private initializeDom(): void {
+    this.caret.render(this.document.getDocumentContent().getRootElement());
   }
 
   /**
    * Describes a range by document order: its top and bottom offsets and their top-level node indexes,
    * whatever direction it was made in.
-   * @param {!Range=} opt_range The range to describe; the selection's by default.
-   * @return {?{
-   *    topOffset: !RangeOffset,
-   *    bottomOffset: !RangeOffset,
-   *    bottomNodeIndex: number,
-   *    topNodeIndex: number,
-   *    startNodeIndex: number,
-   *    endNodeIndex: number,
-   *    isReversed: boolean
-   * }} Null when there is no range. isReversed is true when the range ends above its start.
+   * @param range The range to describe; the selection's by default.
+   * @return Null when there is no range. isReversed is true when the range ends above its start.
    */
-  getRangeOffsetsInfo(opt_range) {
-    const range = opt_range || this.range_;
+  getRangeOffsetsInfo(range?: Range): RangeOffsetsInfo | null {
+    const currentRange = range || this.range;
 
-    if (!range) { return null; }
+    if (!currentRange) { return null; }
 
-    const doc = this.document_;
-    const startRangeOffset = range.getStartRangeOffset();
-    const endRangeOffset = range.getEndRangeOffset();
+    const doc = this.document;
+    const startRangeOffset = currentRange.getStartRangeOffset();
+    const endRangeOffset = currentRange.getEndRangeOffset();
     const startNodeOffsetInfo = startRangeOffset.getNodeOffsetInfo();
     const endNodeOffsetInfo = endRangeOffset.getNodeOffsetInfo();
     const startNodeIndex = doc.indexOfNode(startNodeOffsetInfo.getRootNode());
@@ -579,15 +532,12 @@ export class Selection extends EventTarget {
     const startRangeNodeOffset = startNodeOffsetInfo.getRootNodeOffset();
     const endRangeNodeOffset = endNodeOffsetInfo.getRootNodeOffset();
 
-    /** @type {boolean} */
     const isReversed =
         endNodeIndex < startNodeIndex ||
         (startNodeIndex === endNodeIndex && startRangeNodeOffset > endRangeNodeOffset);
 
-    /** @type {!RangeOffset} */
     const topOffset = topNodeIndex === startNodeIndex && !isReversed ? startRangeOffset : endRangeOffset;
 
-    /** @type {!RangeOffset} */
     const bottomOffset = bottomNodeIndex === endNodeIndex && !isReversed ? endRangeOffset : startRangeOffset;
 
     return {
@@ -601,61 +551,53 @@ export class Selection extends EventTarget {
     };
   }
 
-  /**
-   * @private
-   */
-  initializeListeners_() {
-    listen(/** @type {!Element} */ (this.eventTarget_), 'mousedown', this.handleMouseDown_, false, this);
+  private initializeListeners(): void {
+    listen(this.eventTarget!, 'mousedown', this.handleMouseDown, false, this);
     // Moves and the release are followed on the whole page, so a drag keeps selecting outside the document.
-    listen(document, 'mousemove', this.handleMouseMove_, true, this);
-    listen(document, 'mouseup', this.handleMouseUp_, true, this);
-    listen(this.keyHandler_, KeyEventType.KEY, this.handleKeyEvent_, false, this);
+    listen(document, 'mousemove', this.handleMouseMove, true, this);
+    listen(document, 'mouseup', this.handleMouseUp, true, this);
+    listen(this.keyHandler, KeyEventType.KEY, this.handleKeyEvent, false, this);
   }
 
   /**
    * Listens for the selection's shortcuts, Select all.
-   * @param {!ShortcutHandler} handler
    */
-  registerKeyboardShortcuts(handler) {
+  registerKeyboardShortcuts(handler: ShortcutHandler): void {
     const selectAllEventType = handler.getEventType(Identifiers.SELECT_ALL);
 
-    listen(handler, selectAllEventType, (e) => { this.selectAll_(); });
+    listen(handler, selectAllEventType, (e) => { this.selectAll(); });
   }
 
   /**
    * Moves or extends the selection for arrow, Home and End keys.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  handleKeyEvent_(e) {
-    return this.upKeyHandler_(e) || this.downKeyHandler_(e) ||
-        this.leftKeyHandler_(e) || this.rightKeyHandler_(e) ||
-        this.homeKeyHandler_(e) || this.endKeyHandler_(e);
+  private handleKeyEvent(e: KeyEvent): boolean {
+    return this.upKeyHandler(e) || this.downKeyHandler(e) ||
+        this.leftKeyHandler(e) || this.rightKeyHandler(e) ||
+        this.homeKeyHandler(e) || this.endKeyHandler(e);
   }
 
   /**
    * Right arrow: moves the caret right, by a word with Option (macOS) or Ctrl; Shift extends the selection.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  rightKeyHandler_(e) {
-    /** @type {?Range} */
-    const range = this.range_;
+  private rightKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.RIGHT) {
       // On macOS, Cmd+Right goes to the end of the line, as End does.
       if (platform.isMac && e.metaKey) {
         e.keyCode = KeyCodes.END;
-        return this.endKeyHandler_(e);
+        return this.endKeyHandler(e);
       }
 
       const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
       const granularity = isAltCtrlKeyPressed ? GRANULARITY.WORD : GRANULARITY.CHAR;
 
-      /** @type {?Range} */
-      let newRange;
+      let newRange: Range | null | undefined;
 
       if (e.shiftKey) {
         // Shift moves only the end of the selection.
@@ -664,8 +606,8 @@ export class Selection extends EventTarget {
           newRange = new Range(range.getStartRangeOffset(), rangeRight.getStartRangeOffset());
         }
       } else {
-        // Move the caret right. If the selection is not collapsed, it will collapsed from top to bottom.
-        const {bottomOffset} = this.getRangeOffsetsInfo();
+        // A selection collapses to its bottom. A collapsed one moves right.
+        const {bottomOffset} = this.getRangeOffsetsInfo()!;
         if (range.isCollapsed()) {
           newRange = this.getClosestPointRightToOffset(bottomOffset, granularity);
         } else {
@@ -674,7 +616,7 @@ export class Selection extends EventTarget {
       }
 
       if (newRange) {
-        this.setAndUpdateSelection((/** @type {!Range} */(newRange)), true);
+        this.setAndUpdateSelection(newRange, true);
 
         e.stopPropagation();
         e.preventDefault();
@@ -687,26 +629,23 @@ export class Selection extends EventTarget {
 
   /**
    * Left arrow: moves the caret left, by a word with Option (macOS) or Ctrl; Shift extends the selection.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  leftKeyHandler_(e) {
-    /** @type {?Range} */
-    const range = this.range_;
+  private leftKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.LEFT) {
       // On macOS, Cmd+Left goes to the start of the line, as Home does.
       if (platform.isMac && e.metaKey) {
         e.keyCode = KeyCodes.HOME;
-        return this.homeKeyHandler_(e);
+        return this.homeKeyHandler(e);
       }
 
       const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
       const granularity = isAltCtrlKeyPressed ? GRANULARITY.WORD : GRANULARITY.CHAR;
 
-      /** @type {?Range} */
-      let newRange;
+      let newRange: Range | null | undefined;
 
       if (e.shiftKey) {
         // Shift moves only the end of the selection.
@@ -717,7 +656,7 @@ export class Selection extends EventTarget {
         }
       } else {
         // A selection collapses to its top; a collapsed one moves left.
-        const {topOffset} = this.getRangeOffsetsInfo();
+        const {topOffset} = this.getRangeOffsetsInfo()!;
         if (range.isCollapsed()) {
           newRange = this.getClosestPointLeftToOffset(topOffset, granularity);
         } else {
@@ -726,7 +665,7 @@ export class Selection extends EventTarget {
       }
 
       if (newRange) {
-        this.setAndUpdateSelection((/** @type {!Range} */(newRange)), true);
+        this.setAndUpdateSelection(newRange, true);
 
         e.stopPropagation();
         e.preventDefault();
@@ -738,48 +677,43 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @param {!RangeOffset} from Where the caret is moving from.
-   * @return {number} The target x in the viewport for a move up or down.
-   * @private
+   * @param from Where the caret is moving from.
+   * @return The target x in the viewport for a move up or down.
    */
-  getVerticalCaretX_(from) {
-    if (this.verticalCaretX_ == null) {
+  private getVerticalCaretX(from: RangeOffset): number {
+    if (this.verticalCaretX == null) {
       return from.getViewportBounds().left;
     }
-    const content = this.document_.getDocumentContent().getRootElement();
-    return content.getBoundingClientRect().left + this.verticalCaretX_;
+    const content = this.document.getDocumentContent().getRootElement()!;
+    return content.getBoundingClientRect().left + this.verticalCaretX;
   }
 
   /**
    * Keeps the original column across selection updates made with the up and down arrows.
-   * @param {!Range} range The new selection.
-   * @param {!RangeOffset} from Where the caret moved from.
-   * @private
+   * @param range The new selection.
+   * @param from Where the caret moved from.
    */
-  setVerticalSelection_(range, from) {
-    const content = this.document_.getDocumentContent().getRootElement();
-    const x = this.verticalCaretX_ ?? (from.getViewportBounds().left - content.getBoundingClientRect().left);
+  private setVerticalSelection(range: Range, from: RangeOffset): void {
+    const content = this.document.getDocumentContent().getRootElement()!;
+    const x = this.verticalCaretX ?? (from.getViewportBounds().left - content.getBoundingClientRect().left);
     this.setAndUpdateSelection(range, true);
-    this.verticalCaretX_ = x;
+    this.verticalCaretX = x;
   }
 
   /**
    * Down arrow: moves the caret a line down, or to the end of the node with Option (macOS) or Ctrl; Shift
    * extends the selection. The caret keeps its horizontal position from line to line.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  downKeyHandler_(e) {
-    /** @type {?Range} */
-    const range = this.range_;
+  private downKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.DOWN) {
       const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
-      let granularity;
+      let granularity: GRANULARITY;
 
-      /** @type {?Range} */
-      let newRange;
+      let newRange: Range | null | undefined;
       let from = range.getEndRangeOffset();
 
       // Shift moves only the end of the selection.
@@ -793,7 +727,7 @@ export class Selection extends EventTarget {
         }
       } else {
         // The caret moves down from the bottom of the selection.
-        const {bottomOffset, bottomNodeIndex} = this.getRangeOffsetsInfo();
+        const {bottomOffset, bottomNodeIndex} = this.getRangeOffsetsInfo()!;
         from = bottomOffset;
 
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE : GRANULARITY.LINE;
@@ -801,7 +735,7 @@ export class Selection extends EventTarget {
       }
 
       if (newRange) {
-        this.setVerticalSelection_(newRange, from);
+        this.setVerticalSelection(newRange, from);
 
         e.stopPropagation();
         e.preventDefault();
@@ -815,22 +749,17 @@ export class Selection extends EventTarget {
   /**
    * Up arrow: moves the caret a line up, or to the start of the node with Option (macOS) or Ctrl; Shift
    * extends the selection. The caret keeps its horizontal position from line to line.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  upKeyHandler_(e) {
-    /** @type {?Range} */
-    const range = this.range_;
+  private upKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.UP) {
-      /** @type {boolean} */
       const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
-      /** @type {?Range} */
-      let newRange;
+      let newRange: Range | null | undefined;
       let from = range.getEndRangeOffset();
-      /** @type {!GRANULARITY} */
-      let granularity;
+      let granularity: GRANULARITY;
 
       // Shift moves only the end of the selection.
       if (e.shiftKey) {
@@ -844,7 +773,7 @@ export class Selection extends EventTarget {
             endRangeOffsetInfo.getLineIndex() === 0 &&
             endRangeOffsetInfo.getLineOffset() > 0) {
           newEndRangeOffset = from.getNode().getRangeOffsetForOffset(0);
-          this.verticalCaretX_ = null;
+          this.verticalCaretX = null;
         }
 
         if (newEndRangeOffset) {
@@ -853,13 +782,13 @@ export class Selection extends EventTarget {
       } else {
         // The caret moves up from the top of the selection.
         granularity = isAltCtrlKeyPressed ? GRANULARITY.NODE : GRANULARITY.LINE;
-        const {topOffset, topNodeIndex} = this.getRangeOffsetsInfo();
+        const {topOffset, topNodeIndex} = this.getRangeOffsetsInfo()!;
         from = topOffset;
         newRange = this.getClosestPointAboveToOffset(from, granularity, topNodeIndex);
       }
 
       if (newRange) {
-        this.setVerticalSelection_(newRange, from);
+        this.setVerticalSelection(newRange, from);
 
         e.stopPropagation();
         e.preventDefault();
@@ -873,19 +802,18 @@ export class Selection extends EventTarget {
   /**
    * Home: moves the caret to the start of the line the selection ends on; Shift extends the selection
    * there.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  homeKeyHandler_(e) {
-    const range = this.range_;
+  private homeKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.HOME) {
       const currentOffsetInfo = range.getEndRangeOffset().getNodeOffsetInfo();
       const node = currentOffsetInfo.getRootNode();
       const nodeOffset = currentOffsetInfo.getRootNodeOffset();
       const endOffset = nodeOffset - currentOffsetInfo.getLineOffset();
-      const endRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(endOffset));
+      const endRangeOffset = node.getRangeOffsetForOffset(endOffset)!;
       let startRangeOffset = e.shiftKey ? range.getStartRangeOffset() : endRangeOffset;
 
       this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset), true);
@@ -899,12 +827,11 @@ export class Selection extends EventTarget {
 
   /**
    * End: moves the caret to the end of the line the selection ends on; Shift extends the selection there.
-   * @param {!KeyEvent} e The key event.
-   * @return {boolean} Whether the key event has been handled.
-   * @private
+   * @param e The key event.
+   * @return Whether the key event has been handled.
    */
-  endKeyHandler_(e) {
-    const range = this.range_;
+  private endKeyHandler(e: KeyEvent): boolean {
+    const range = this.range;
 
     if (range && e.keyCode === KeyCodes.END) {
       const currentOffsetInfo = range.getEndRangeOffset().getNodeOffsetInfo();
@@ -919,10 +846,10 @@ export class Selection extends EventTarget {
         endOffset -= 1;
       }
 
-      const endRangeOffset = /** @type {!RangeOffset} */(documentNode.getRangeOffsetForOffset(endOffset, true));
+      const endRangeOffset = documentNode.getRangeOffsetForOffset(endOffset, true)!;
       let startRangeOffset = e.shiftKey ? range.getStartRangeOffset() : endRangeOffset;
 
-      this.setAndUpdateSelection(new Range(startRangeOffset,endRangeOffset), true);
+      this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset), true);
       e.stopPropagation();
       e.preventDefault();
 
@@ -935,25 +862,24 @@ export class Selection extends EventTarget {
   /**
    * Starts a selection: a click places the caret (Shift extends the selection), a double click selects
    * a word, a triple click the whole paragraph or list item.
-   * @param {!BrowserEvent} e Mouse event to handle.
-   * @private
+   * @param e Mouse event to handle.
    */
-  handleMouseDown_(e) {
+  private handleMouseDown(e: BrowserEvent): void {
     setFocusToEditor();
 
     if (e.isMouseActionButton()) {
-      const browserEvent = /** @type {!MouseEvent} */(e.getBrowserEvent());
-      let newRange;
+      const browserEvent = e.getBrowserEvent() as MouseEvent;
+      let newRange: Range | null | undefined;
 
       if (browserEvent.detail === 1) {
-        this.isSelectionUsingMouseInProgress_ = true;
+        this.isSelectionUsingMouseInProgress = true;
         const rangeOffset = this.getRangeOffsetFromPoint(e.clientX, e.clientY);
 
         if (rangeOffset) {
-          let startSelectionOffset;
+          let startSelectionOffset: RangeOffset;
 
           if (e.shiftKey) {
-            startSelectionOffset = this.range_.getStartRangeOffset();
+            startSelectionOffset = this.range!.getStartRangeOffset();
           } else {
             startSelectionOffset = rangeOffset;
           }
@@ -967,33 +893,24 @@ export class Selection extends EventTarget {
       }
 
       if (browserEvent.detail === 3) {
-        const rangeInPoint = this.getRangeOffsetFromPoint(e.clientX, e.clientY);
+        const rangeInPoint = this.getRangeOffsetFromPoint(e.clientX, e.clientY)!;
         const offsetInfo = rangeInPoint.getNodeOffsetInfo();
-        let nodeInPoint;
 
         if (offsetInfo.getBranchNode() != null) {
-          nodeInPoint = /** @type {!BranchNode} */(offsetInfo.getBranchNode());
+          const nodeInPoint = offsetInfo.getBranchNode() as BranchNode;
           const innerNode = offsetInfo.getNode();
-          const innerNodeStartOffset = innerNode.getRangeOffsetForOffset(0);
-          const innerNodeEndOffset =
-              innerNode.getRangeOffsetForOffset(innerNode.getLength());
-          const startBranchNodeOffset =
-              nodeInPoint.getRangeOffsetForChildRangeOffset(
-                  /** @type {!RangeOffset} */(innerNodeStartOffset));
-          const endBranchNodeOffset =
-              nodeInPoint.getRangeOffsetForChildRangeOffset(
-                  /** @type {!RangeOffset} */(innerNodeEndOffset));
+          const innerNodeStartOffset = innerNode.getRangeOffsetForOffset(0)!;
+          const innerNodeEndOffset = innerNode.getRangeOffsetForOffset(innerNode.getLength())!;
+          const startBranchNodeOffset = nodeInPoint.getRangeOffsetForChildRangeOffset(innerNodeStartOffset);
+          const endBranchNodeOffset = nodeInPoint.getRangeOffsetForChildRangeOffset(innerNodeEndOffset);
 
           newRange = new Range(startBranchNodeOffset, endBranchNodeOffset);
         } else {
-          nodeInPoint = rangeInPoint.getNode();
+          const nodeInPoint = rangeInPoint.getNode();
 
-          newRange =
-              new Range(
-                  /** @type {!RangeOffset} */
-                  (nodeInPoint.getRangeOffsetForOffset(0)),
-                  /** @type {!RangeOffset} */
-                  (nodeInPoint.getRangeOffsetForOffset(nodeInPoint.getLength())));
+          newRange = new Range(
+              nodeInPoint.getRangeOffsetForOffset(0)!,
+              nodeInPoint.getRangeOffsetForOffset(nodeInPoint.getLength())!);
         }
       }
 
@@ -1009,15 +926,14 @@ export class Selection extends EventTarget {
   /**
    * Extends a mouse selection to the pointer, and scrolls while the pointer is near the top or bottom
    * of the scroll container.
-   * @param {!BrowserEvent} e Mouse event to handle.
-   * @private
+   * @param e Mouse event to handle.
    */
-  handleMouseMove_(e) {
-    this.scrollDocumentContentBrowserEvent_ = e;
+  private handleMouseMove(e: BrowserEvent): void {
+    this.scrollDocumentContentBrowserEvent = e;
 
-    if (this.isSelectionUsingMouseInProgress_) {
-      const containerBounds = this.getViewBounds_();
-      const containerElement = this.editorContainerElement_;
+    if (this.isSelectionUsingMouseInProgress) {
+      const containerBounds = this.getViewBounds();
+      const containerElement = this.editorContainerElement!;
       const containerScrollTop = containerElement.scrollTop;
       const containerScrollHeight = containerElement.scrollHeight;
       const containerClientHeight = containerElement.clientHeight;
@@ -1028,10 +944,10 @@ export class Selection extends EventTarget {
           e.clientY >= containerBounds.top + containerBounds.height - delta && !isScrollBottom;
 
       if (isScrollDocumentContent) {
-        this.scrollLoopInProgress_ = true;
-        this.scrollDocumentByMouseMove_();
+        this.scrollLoopInProgress = true;
+        this.scrollDocumentByMouseMove();
       } else {
-        this.scrollLoopInProgress_ = false;
+        this.scrollLoopInProgress = false;
         this.expandSelectionToPoint(e.clientX, e.clientY);
       }
     }
@@ -1041,22 +957,21 @@ export class Selection extends EventTarget {
    * The auto-scroll loop of a mouse selection: while the pointer stays near the top or bottom edge,
    * scrolls once per animation frame, faster the further out the pointer is, and extends the selection
    * to the pointer.
-   * @private
    */
-  scrollDocumentByMouseMove_() {
-    if (!this.scrollLoopInProgress_ || this.scrollFrameRequested_) {
+  private scrollDocumentByMouseMove(): void {
+    if (!this.scrollLoopInProgress || this.scrollFrameRequested) {
       return;
     }
 
-    this.scrollFrameRequested_ = true;
+    this.scrollFrameRequested = true;
     requestAnimationFrame(() => {
-      this.scrollFrameRequested_ = false;
-      if (!this.scrollLoopInProgress_) {
+      this.scrollFrameRequested = false;
+      if (!this.scrollLoopInProgress) {
         return;
       }
 
-      const containerBounds = this.getViewBounds_();
-      const e = this.scrollDocumentContentBrowserEvent_;
+      const containerBounds = this.getViewBounds();
+      const e = this.scrollDocumentContentBrowserEvent!;
       const cursorY = e.clientY;
       const delta = DOCUMENT_CONTENT_SCROLL_DELTA;
       let deltaY = 0;
@@ -1068,34 +983,33 @@ export class Selection extends EventTarget {
       }
 
       if (deltaY !== 0) {
-        this.editorContainerElement_.scrollTop += deltaY;
+        this.editorContainerElement!.scrollTop += deltaY;
         this.expandSelectionToPoint(e.clientX, e.clientY);
-        this.scrollDocumentByMouseMove_();
+        this.scrollDocumentByMouseMove();
       }
     });
   }
 
   /**
    * Selects the whole document.
-   * @private
    */
-  selectAll_() {
-    if (this.range_) {
-      const doc = this.document_;
-      const lastNode = doc.getNodeAt(doc.getNodeCount() - 1);
-      const startRangeOffset = /** @type {!RangeOffset} */(doc.getNodeAt(0).getRangeOffsetForOffset(0));
-      const endRangeOffset = /** @type {!RangeOffset} */(lastNode.getRangeOffsetForOffset(lastNode.getLength()));
+  private selectAll(): void {
+    if (this.range) {
+      const doc = this.document;
+      const lastNode = doc.getNodeAt(doc.getNodeCount() - 1)!;
+      const startRangeOffset = doc.getNodeAt(0)!.getRangeOffsetForOffset(0)!;
+      const endRangeOffset = lastNode.getRangeOffsetForOffset(lastNode.getLength())!;
       this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
     }
   }
 
   /**
    * Moves the end of the selection to the text at a point.
-   * @param {number} x Horizontal coordinate in the viewport.
-   * @param {number} y Vertical coordinate in the viewport.
+   * @param x Horizontal coordinate in the viewport.
+   * @param y Vertical coordinate in the viewport.
    */
-  expandSelectionToPoint(x, y) {
-    let rangeOffsetToExpand = /** @type {!RangeOffset} */(this.getRangeOffsetFromPoint(x, y));
+  expandSelectionToPoint(x: number, y: number): void {
+    let rangeOffsetToExpand = this.getRangeOffsetFromPoint(x, y);
     if (rangeOffsetToExpand) {
       this.expandSelectionToRangeOffset(rangeOffsetToExpand);
     }
@@ -1104,14 +1018,13 @@ export class Selection extends EventTarget {
   /**
    * Moves the end of the selection to an offset, redrawing only the nodes whose selection changes.
    * Unlike setAndUpdateSelection, it dispatches no event; a mouse selection dispatches one when it ends.
-   * @param {!RangeOffset} rangeOffsetToExpand
    */
-  expandSelectionToRangeOffset(rangeOffsetToExpand) {
-    let range = this.range_;
+  expandSelectionToRangeOffset(rangeOffsetToExpand: RangeOffset): void {
+    let range = this.range;
 
     if (range && !rangeOffsetToExpand.equalTo(range.getEndRangeOffset())) {
-      const caret = this.caret_;
-      const doc = this.document_;
+      const caret = this.caret;
+      const doc = this.document;
       const startNode = range.getStartRangeOffset().getNodeOffsetInfo().getRootNode();
       const endNode = range.getEndRangeOffset().getNodeOffsetInfo().getRootNode();
       const nodeToExpand = rangeOffsetToExpand.getNodeOffsetInfo().getRootNode();
@@ -1120,9 +1033,9 @@ export class Selection extends EventTarget {
       const nodeInPointIndex = doc.indexOfNode(nodeToExpand);
       let startRangeNodeOffset = range.getStartRangeOffset().getNodeOffsetInfo().getRootNodeOffset();
       let inPointNodeOffset = rangeOffsetToExpand.getNodeOffsetInfo().getRootNodeOffset();
-      let newEndOffset = /** @type {!RangeOffset} */ (rangeOffsetToExpand);
+      let newEndOffset = rangeOffsetToExpand;
       let newRange = new Range(range.getStartRangeOffset(), newEndOffset);
-      let loopNode;
+      let loopNode: Node;
 
       caret.updateCaretPositionFromRangeOffset(newEndOffset);
 
@@ -1137,13 +1050,13 @@ export class Selection extends EventTarget {
           if (endNodeIndex < nodeInPointIndex &&
               startNodeIndex >= nodeInPointIndex) {
             for (let i = endNodeIndex; i < nodeInPointIndex; i++) {
-              loopNode = doc.getNodeAt(i);
+              loopNode = doc.getNodeAt(i)!;
               loopNode.unselect();
             }
           } else if (endNodeIndex > nodeInPointIndex &&
               startNodeIndex <= nodeInPointIndex) {
             for (let i = nodeInPointIndex + 1; i <= endNodeIndex; i++) {
-              loopNode = doc.getNodeAt(i);
+              loopNode = doc.getNodeAt(i)!;
               loopNode.unselect();
             }
           }
@@ -1159,8 +1072,8 @@ export class Selection extends EventTarget {
         let bottomNodeIndex = Math.max(startNodeIndex, nodeInPointIndex);
 
         for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
-          let startOffset, endOffset;
-          loopNode = doc.getNodeAt(i);
+          let startOffset: number, endOffset: number | undefined;
+          loopNode = doc.getNodeAt(i)!;
 
           if (isReversed) {
             startOffset = i === topNodeIndex ? inPointNodeOffset : 0;
@@ -1181,20 +1094,20 @@ export class Selection extends EventTarget {
   /**
    * Sets the selection and redraws it: the nodes' highlights and the caret. Dispatches
    * SelectionEventType.SELECTION_CHANGED.
-   * @param {!Range} range The new range.
-   * @param {(boolean|SelectionScroll)=} opt_scrollToSelection How to scroll to it: true keeps its end in
+   * @param range The new range.
+   * @param scrollToSelection How to scroll to it: true keeps its end in
    *    view; SelectionScroll.RESTORE keeps the view while some of it is in view. No scrolling by default.
    */
-  setAndUpdateSelection(range, opt_scrollToSelection) {
-    const caret = this.caret_;
-    const doc = this.document_;
+  setAndUpdateSelection(range: Range, scrollToSelection?: boolean | SelectionScroll): void {
+    const caret = this.caret;
+    const doc = this.document;
     const isCollapsed = range.isCollapsed();
 
-    this.verticalCaretX_ = null;
+    this.verticalCaretX = null;
 
     // An edit can join text on either side of the caret. Place it after the new grapheme.
     // A visible selection includes both end graphemes, even when made backwards.
-    const info = this.getRangeOffsetsInfo(range);
+    const info = this.getRangeOffsetsInfo(range)!;
     const topOffset = graphemeBoundary(info.topOffset, isCollapsed ? DIRECTIONS.FORWARD : DIRECTIONS.BACKWARD);
     const bottomOffset = info.bottomOffset === info.topOffset ?
         topOffset : graphemeBoundary(info.bottomOffset, DIRECTIONS.FORWARD);
@@ -1205,17 +1118,17 @@ export class Selection extends EventTarget {
     // Only the nodes that leave the selection are unselected:
     // the others are selected again below and redraw only if their part changes.
     const {bottomNodeIndex, topNodeIndex} = info;
-    this.unselectOutside_(topNodeIndex, bottomNodeIndex);
+    this.unselectOutside(topNodeIndex, bottomNodeIndex);
     const topNodeOffset = topOffset.getNodeOffsetInfo().getRootNodeOffset();
     const bottomNodeOffset = bottomOffset.getNodeOffsetInfo().getRootNodeOffset();
 
     for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
       const startOffset = i === topNodeIndex ? topNodeOffset : 0;
       const endOffset = i === bottomNodeIndex ? bottomNodeOffset : undefined;
-      doc.getNodeAt(i).select(startOffset, endOffset, i + 1 <= bottomNodeIndex, isCollapsed);
+      doc.getNodeAt(i)!.select(startOffset, endOffset, i + 1 <= bottomNodeIndex, isCollapsed);
     }
 
-    this.setSelectionRange(range, opt_scrollToSelection);
+    this.setSelectionRange(range, scrollToSelection);
     caret.updateCaretPositionFromRangeOffset(range.getEndRangeOffset());
     if (isCollapsed) {
       caret.show();
@@ -1229,10 +1142,10 @@ export class Selection extends EventTarget {
   /**
    * Removing text before an insertion can temporarily join its neighbors into one grapheme.
    * Keep the exact insertion point in that case without drawing a caret inside the grapheme.
-   * @param {!Range} range Where the edit goes.
-   * @param {boolean|SelectionScroll} scroll How to scroll to a visible selection.
+   * @param range Where the edit goes.
+   * @param scroll How to scroll to a visible selection.
    */
-  setSelectionForEdit(range, scroll) {
+  setSelectionForEdit(range: Range, scroll: boolean | SelectionScroll): void {
     const info = range.getStartRangeOffset().getNodeOffsetInfo();
     const offset = info.getNodeOffset();
     if (range.isCollapsed() && info.getNode().getContent().getGraphemeBoundary(offset) !== offset) {
@@ -1244,15 +1157,14 @@ export class Selection extends EventTarget {
 
   /**
    * Handles mouseup event.
-   * @param {!BrowserEvent} e Mouse event to handle.
-   * @private
+   * @param e Mouse event to handle.
    */
-  handleMouseUp_(e) {
-    if (e.isMouseActionButton() && this.isSelectionUsingMouseInProgress_) {
-      this.isSelectionUsingMouseInProgress_ = false;
-      this.scrollLoopInProgress_ = false;
+  private handleMouseUp(e: BrowserEvent): void {
+    if (e.isMouseActionButton() && this.isSelectionUsingMouseInProgress) {
+      this.isSelectionUsingMouseInProgress = false;
+      this.scrollLoopInProgress = false;
 
-      const range = /** @type {!Range} */(this.range_);
+      const range = this.range;
       if (range !== null) {
         this.dispatchEvent(new SelectionChangedEvent(this, range, SelectionSource.MOUSE));
       }
@@ -1262,12 +1174,11 @@ export class Selection extends EventTarget {
   /**
    * Unselects the nodes of the current selection outside the given ones, and
    * clears the current selection range.
-   * @param {number} topNodeIndex First node to keep.
-   * @param {number} bottomNodeIndex Last node to keep.
-   * @private
+   * @param topNodeIndex First node to keep.
+   * @param bottomNodeIndex Last node to keep.
    */
-  unselectOutside_(topNodeIndex, bottomNodeIndex) {
-    const range = this.range_;
+  private unselectOutside(topNodeIndex: number, bottomNodeIndex: number): void {
+    const range = this.range;
 
     if (range) {
       this.forEachNodeInSelection((loopNode, loopNodeIndex) => {
@@ -1277,15 +1188,15 @@ export class Selection extends EventTarget {
       });
 
       if (range.isCollapsed()) {
-        this.caret_.hide();
+        this.caret.hide();
       }
-      this.range_ = null;
+      this.range = null;
     }
   }
 
   /** Unselects every node and hides the caret, leaving no range. */
-  unselectDocument() {
-    const range = this.range_;
+  unselectDocument(): void {
+    const range = this.range;
 
     if (range) {
       this.forEachNodeInSelection((loopNode) => {
@@ -1293,37 +1204,33 @@ export class Selection extends EventTarget {
       });
 
       if (range.isCollapsed()) {
-        this.caret_.hide();
+        this.caret.hide();
       }
-      this.range_ = null;
+      this.range = null;
     }
   }
 
   /**
    * Applies a text style to the selected text. Does nothing for a collapsed selection.
-   * @param {!TextStyle} textStyle
-   * @param {!Object<string, !Object>} configuration The style's configuration.
-   * @param {function(
-   *          !Object<string, !Object>,
-   *          !Object<string, !*>,
-   *          !Content,
-   *          !Object=):!Object<string, !Object>=} opt_stylePreprocessor
+   * @param configuration The style's configuration.
+   * @param stylePreprocessor
    *    Turns the configuration into the one to apply, for each styled part of each selected node. It gets:
    *    - the given configuration;
    *    - the style's configuration on that part of the node;
    *    - the node's content;
-   *    - opt_data.
-   * @param {!Object=} opt_data Data for opt_stylePreprocessor.
-   * @param {!Object=} opt_thisArg `this` for opt_stylePreprocessor; the content by default.
+   *    - data.
+   * @param data Data for stylePreprocessor.
+   * @param thisArg `this` for stylePreprocessor; the content by default.
    */
-  updateContentStyle(textStyle, configuration, opt_stylePreprocessor, opt_data, opt_thisArg) {
-    const range = this.range_;
+  updateContentStyle(textStyle: TextStyle, configuration: Record<string, unknown>,
+      stylePreprocessor?: StylePreprocessor, data?: object, thisArg?: object): void {
+    const range = this.range;
 
     if (range && !range.isCollapsed()) {
       this.forEachNodeInSelection((loopNode, loopNodeIndex, startOffset, endOffset) => {
-        if (opt_stylePreprocessor) {
+        if (stylePreprocessor) {
           loopNode.modifyTextStylesAndUpdate(
-              startOffset, endOffset, textStyle, configuration, opt_stylePreprocessor, opt_data, opt_thisArg);
+              startOffset, endOffset, textStyle, configuration, stylePreprocessor, data, thisArg);
         } else {
           loopNode.applyTextStyle(textStyle, configuration, startOffset, endOffset);
         }
@@ -1336,10 +1243,9 @@ export class Selection extends EventTarget {
 
   /**
    * Removes a text style from the selected text. Does nothing for a collapsed selection.
-   * @param {!TextStyle} textStyle
    */
-  clearContentStyle(textStyle) {
-    const range = this.range_;
+  clearContentStyle(textStyle: TextStyle): void {
+    const range = this.range;
 
     if (range && !range.isCollapsed()) {
       this.forEachNodeInSelection((node, nodeIndex, startOffset, endOffset) => {
@@ -1350,11 +1256,10 @@ export class Selection extends EventTarget {
 
   /**
    * Applies a node style to every node the selection touches.
-   * @param {!NodeStyle} nodeStyle
-   * @param {?Object|string} configuration The style's configuration.
+   * @param configuration The style's configuration.
    */
-  updateNodeStyle(nodeStyle, configuration) {
-    const range = this.range_;
+  updateNodeStyle<K extends NodeStyle>(nodeStyle: K, configuration: NodeStylesModel[K]): void {
+    const range = this.range;
 
     if (range) {
       this.forEachNodeInSelection((loopNode) => {
@@ -1370,10 +1275,10 @@ export class Selection extends EventTarget {
   /**
    * Builds the range again from its node offsets, after a change laid its nodes out again, so its lines
    * and bounds are current.
-   * @param {boolean=} opt_refreshSelection Whether to redraw the selection too.
+   * @param refreshSelection Whether to redraw the selection too.
    */
-  refreshSelectionRange(opt_refreshSelection) {
-    const range = this.range_;
+  refreshSelectionRange(refreshSelection?: boolean): void {
+    const range = this.range!;
     const startNodeRangeOffset = range.getStartRangeOffset();
     const endNodeRangeOffset = range.getEndRangeOffset();
     const startNodeOffsetInfo = startNodeRangeOffset.getNodeOffsetInfo();
@@ -1382,11 +1287,11 @@ export class Selection extends EventTarget {
     const endNode = endNodeOffsetInfo.getRootNode();
     const startNodeOffset = startNodeOffsetInfo.getRootNodeOffset();
     const endNodeOffset = endNodeOffsetInfo.getRootNodeOffset();
-    const startOffset = /** @type {!RangeOffset} */(startNode.getRangeOffsetForOffset(startNodeOffset));
-    const endOffset = /** @type {!RangeOffset} */(endNode.getRangeOffsetForOffset(endNodeOffset));
+    const startOffset = startNode.getRangeOffsetForOffset(startNodeOffset)!;
+    const endOffset = endNode.getRangeOffsetForOffset(endNodeOffset)!;
     const updatedRange = new Range(startOffset, endOffset);
 
-    if (opt_refreshSelection) {
+    if (refreshSelection) {
       this.setAndUpdateSelection(updatedRange);
     } else {
       this.setSelectionRange(updatedRange);
@@ -1394,25 +1299,24 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @param {number} x Horizontal coordinate in the viewport.
-   * @param {number} y Vertical coordinate in the viewport.
-   * @return {?RangeOffset} The offset in the text closest to the point, or null if no node is there.
+   * @param x Horizontal coordinate in the viewport.
+   * @param y Vertical coordinate in the viewport.
+   * @return The offset in the text closest to the point, or null if no node is there.
    */
-  getRangeOffsetFromPoint(x, y) {
-    /** @type {?Node} */
-    const node = this.getNodeFromPoint_(x, y);
+  getRangeOffsetFromPoint(x: number, y: number): RangeOffset | null {
+    const node = this.getNodeFromPoint(x, y);
     return node ? node.getRangeOffsetFromPoint(x, y) : null;
   }
 
   /**
-   * @param {number} x Horizontal coordinate in the viewport.
-   * @param {number} y Vertical coordinate in the viewport.
-   * @return {?Range} The range of the word closest to the point.
+   * @param x Horizontal coordinate in the viewport.
+   * @param y Vertical coordinate in the viewport.
+   * @return The range of the word closest to the point, null if it has no word, or undefined if
+   *     the point resolves to no offset.
    */
-  getWordRangeOffsetFromPoint(x, y) {
+  getWordRangeOffsetFromPoint(x: number, y: number): Range | null | undefined {
     const rangeInPoint = this.getRangeOffsetFromPoint(x, y);
-    /** @type {?Range} */
-    let wordRange;
+    let wordRange: Range | null | undefined;
 
     if (rangeInPoint) {
       const nodeOffsetInfo = rangeInPoint.getNodeOffsetInfo();
@@ -1433,29 +1337,25 @@ export class Selection extends EventTarget {
     return wordRange;
   }
 
-  /**
-   * @return {?Range}
-   */
-  getSelectionRange() {
-    return this.range_;
+  getSelectionRange(): Range | null {
+    return this.range;
   }
 
   /**
    * Sets the range without redrawing the selection; setAndUpdateSelection redraws it.
-   * @param {!Range} range
-   * @param {(boolean|SelectionScroll)=} opt_scrollToSelection How to scroll to it: true keeps its end in
+   * @param scrollToSelection How to scroll to it: true keeps its end in
    *    view; SelectionScroll.RESTORE keeps the view while some of it is in view, and goes to its start
    *    otherwise. No scrolling by default, or while a mouse selection is dragged.
    */
-  setSelectionRange(range, opt_scrollToSelection) {
-    this.range_ = range;
+  setSelectionRange(range: Range, scrollToSelection?: boolean | SelectionScroll): void {
+    this.range = range;
 
-    if (opt_scrollToSelection && !this.isSelectionUsingMouseInProgress_) {
-      const restored = opt_scrollToSelection === SelectionScroll.RESTORE;
-      if (restored && this.isInView_(range)) {
+    if (scrollToSelection && !this.isSelectionUsingMouseInProgress) {
+      const restored = scrollToSelection === SelectionScroll.RESTORE;
+      if (restored && this.isInView(range)) {
         return;
       }
-      this.scrollIntoView_(restored ? range.getStartRangeOffset() : range.getEndRangeOffset());
+      this.scrollIntoView(restored ? range.getStartRangeOffset() : range.getEndRangeOffset());
     }
   }
 
@@ -1464,12 +1364,10 @@ export class Selection extends EventTarget {
    * bottom edges; the view stays while the caret is inside those. A scroll within a view's height is instant, so a
    * key pressed again right away sees where the view is. A longer jump goes most of the way at once and scrolls the
    * last view smoothly: smooth scrolling takes longer the farther it goes.
-   * @param {!RangeOffset} rangeOffset
-   * @private
    */
-  scrollIntoView_(rangeOffset) {
-    const container = this.editorContainerElement_;
-    const view = this.getViewBounds_();
+  private scrollIntoView(rangeOffset: RangeOffset): void {
+    const container = this.editorContainerElement!;
+    const view = this.getViewBounds();
     const caret = rangeOffset.getViewportBounds();
     const margin = Math.min(caret.height, view.height / 4);
     let delta = 0;
@@ -1491,21 +1389,18 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @return {!DOMRect} The scroll container's bounds in the viewport. They are read each time: the page around the
+   * @return The scroll container's bounds in the viewport. They are read each time: the page around the
    *     editor can move it without resizing the window.
-   * @private
    */
-  getViewBounds_() {
-    return /** @type {!Element} */ (this.editorContainerElement_).getBoundingClientRect();
+  private getViewBounds(): DOMRect {
+    return this.editorContainerElement!.getBoundingClientRect();
   }
 
   /**
-   * @param {!Range} range
-   * @return {boolean} Whether some of the range is in the view.
-   * @private
+   * @return Whether some of the range is in the view.
    */
-  isInView_(range) {
-    const view = this.getViewBounds_();
+  private isInView(range: Range): boolean {
+    const view = this.getViewBounds();
     const start = range.getStartRangeOffset().getViewportBounds();
     const end = range.getEndRangeOffset().getViewportBounds();
     return start.top < view.top + view.height && end.top + end.height > view.top;
@@ -1513,13 +1408,11 @@ export class Selection extends EventTarget {
 
   /**
    * Finds the top-level node at a point or closest to it.
-   * @param {number} x Horizontal coordinate in the viewport.
-   * @param {number} y Vertical coordinate in the viewport.
-   * @return {?Node}
-   * @private
+   * @param x Horizontal coordinate in the viewport.
+   * @param y Vertical coordinate in the viewport.
    */
-  getNodeFromPoint_(x, y) {
-    const getNodeElementFromPoint = (x, y) => {
+  private getNodeFromPoint(x: number, y: number): Node | null {
+    const getNodeElementFromPoint = (x: number, y: number): Element | null => {
       const receiver = document.elementFromPoint(x, y);
       if (receiver) {
         return receiver.classList.contains(nodeClass) ? receiver : getAncestorByClass(receiver, nodeClass);
@@ -1527,11 +1420,10 @@ export class Selection extends EventTarget {
       return null;
     };
     const nodeClass = Node.CSS_CLASS;
-    const doc = this.document_;
+    const doc = this.document;
     const documentContentEl = doc.getDocumentContent().getRootElement();
     let contentPaddingRight = 0;
     let contentPaddingLeft = 0;
-    let documentBounds = 0;
     let contentRight = 0;
     let contentLeft = 0;
     let nodeElement = getNodeElementFromPoint(x, y);
@@ -1540,7 +1432,7 @@ export class Selection extends EventTarget {
     if (nodeElement == null) {
       contentPaddingRight = parseInt(getComputedStyle(documentContentEl, 'paddingRight'), 10) || 0;
       contentPaddingLeft = parseInt(getComputedStyle(documentContentEl, 'paddingLeft'), 10) || 0;
-      documentBounds = getBounds(documentContentEl);
+      const documentBounds = getBounds(documentContentEl!);
       contentLeft = documentBounds.left + 1;
       contentRight = contentLeft + documentBounds.width - contentPaddingRight - 1;
       x = Math.max(x, contentLeft + contentPaddingLeft);
@@ -1558,8 +1450,8 @@ export class Selection extends EventTarget {
     if (nodeElement == null && firstElement?.isConnected && lastElement?.isConnected) {
       const firstNode = doc.getNodeAt(0);
       const lastNode = doc.getNodeAt(doc.getDocumentContent().getNodeCount() - 1);
-      const firstNodeBounds = getBounds(firstNode.getElement());
-      const lastNodeBounds = getBounds(lastNode.getElement());
+      const firstNodeBounds = getBounds(firstNode!.getElement()!);
+      const lastNodeBounds = getBounds(lastNode!.getElement()!);
       y = Math.max(y, firstNodeBounds.top + 1);
       y = Math.min(y, lastNodeBounds.top + lastNodeBounds.height - 1);
 
@@ -1569,7 +1461,7 @@ export class Selection extends EventTarget {
     // A short line leaves nothing at x: step left from the right edge until a node is hit.
     if (nodeElement == null) {
       let delta = 0;
-      let loopPosition;
+      let loopPosition: number;
       x = contentRight - contentPaddingRight;
 
       do {
@@ -1585,7 +1477,7 @@ export class Selection extends EventTarget {
     }
 
     // Inside a branch, take the topmost branch node.
-    let loopNodeEl = nodeElement;
+    let loopNodeEl: Element | null = nodeElement;
     while (loopNodeEl) {
       loopNodeEl = getAncestorByClass(loopNodeEl.parentElement, nodeClass);
       nodeElement = loopNodeEl || nodeElement;
@@ -1600,44 +1492,39 @@ export class Selection extends EventTarget {
    * A caret takes the preceding character's styles, or the first character's at the start of a node.
    * In an empty node it takes the node's default styles. A selection of just a paragraph break reads
    * the same styles as a caret at the end of the first paragraph.
-   * @return {{
-   *    styles: !Object<string, ?Object>,
-   *    fontDetails: !FontDetails
-   * }}
    */
-  getTextStyles() {
+  getTextStyles(): {styles: TextStyleConfigurations, fontDetails: FontDetails} {
     // TODO: Split this method: the collapsed and the range cases share little.
-    let range = this.range_;
-    let doc = this.document_;
-    let fontsManager = this.fontsManager_;
-    let defaultTextConfiguration = doc.getRuntimeTextStylesConfiguration().getDefaultTextStylesConfiguration();
-    /** @type {!Object<string, ?Object>} */
-    let selectionTextConfiguration = {};
+    let range = this.range;
+    let doc = this.document;
+    let fontsManager = this.fontsManager;
+    let defaultTextConfiguration: TextStyleConfigurations =
+        doc.getRuntimeTextStylesConfiguration().getDefaultTextStylesConfiguration();
+    let selectionTextConfiguration: TextStyleConfigurations = {};
 
     if (range !== null) {
-      /** @type {!FontDetails} */
-      let fontStylesDetails;
+      let fontStylesDetails: FontDetails | undefined;
 
       // A range needs the caret rule only if it contributes no styles of its own. Otherwise the
       // preceding character could make a selection in a single font look mixed.
-      let caretOffset;
+      let caretOffset: RangeOffset | undefined;
 
       if (range.isCollapsed()) {
         caretOffset = range.getStartRangeOffset();
       } else {
-        const stylesMap = new Map();
-        const stylesSetToNull = new Set();
+        const stylesMap = new Map<string, object | null>();
+        const stylesSetToNull = new Set<string>();
         const textStyles = env['textStyles'];
         const stylesCount = Object.keys(textStyles).length;
-        const fontDetailsSetToNull = new Set();
+        const fontDetailsSetToNull = new Set<keyof FontDetails>();
         const fontDetailsCount = Object.keys(new FontDetails()).length;
-        const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo();
+        const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo()!;
 
-        let loopNode;
-        let loopNodeStyles;
-        let loopStartOffset;
-        let loopEndOffset;
-        let loopNodeContent;
+        let loopNode: Node;
+        let loopNodeStyles: Partial<Record<TextStyle, object | null>>;
+        let loopStartOffset: number;
+        let loopEndOffset: number;
+        let loopNodeContent: Content;
 
         for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
           // Once every style and font detail differs, the rest of the nodes can't change the result.
@@ -1645,7 +1532,7 @@ export class Selection extends EventTarget {
             break;
           }
 
-          loopNode = doc.getNodeAt(i);
+          loopNode = doc.getNodeAt(i)!;
 
           loopStartOffset = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
           loopEndOffset =
@@ -1669,8 +1556,8 @@ export class Selection extends EventTarget {
             loopNodeStyles = loopNode.getContent().getDefaultStyles();
           }
 
-          let nodeFontStyles =
-              loopNodeStyles['font'].hasOwnProperty('length') ? loopNodeStyles['font'] : [loopNodeStyles['font']];
+          let nodeFontStyles = (loopNodeStyles['font']!.hasOwnProperty('length') ?
+              loopNodeStyles['font'] : [loopNodeStyles['font']]) as FontConfiguration[];
 
           nodeFontStyles.forEach((fontConfig) => {
             let font = fontsManager.getFontFromVariationDescription(fontConfig['variation']);
@@ -1681,13 +1568,15 @@ export class Selection extends EventTarget {
               return;
             }
 
-            for (let prop in fontStylesDetails) {
+            const common: Record<keyof FontDetails, FontDetails[keyof FontDetails]> = fontStylesDetails;
+            for (let name in fontStylesDetails) {
+              const prop = name as keyof FontDetails;
               if (!fontDetailsSetToNull.has(prop)) {
                 if (fontDetails[prop] !== fontStylesDetails[prop]) {
                   fontDetailsSetToNull.add(prop);
-                  fontStylesDetails[prop] = null;
+                  common[prop] = null;
                 } else {
-                  fontStylesDetails[prop] = fontDetails[prop];
+                  common[prop] = fontDetails[prop];
                 }
               }
             }
@@ -1698,24 +1587,26 @@ export class Selection extends EventTarget {
 
           const contentLength = loopNodeContent.getLength();
 
-          for (let key in defaultTextConfiguration) {
+          for (let name in defaultTextConfiguration) {
+            const key = name as TextStyle;
             let hashVal = stylesMap.get(key);
             // The style's one configuration across this node's selected text, if it has one.
-            let styleDef;
+            let styleDef: object | null | undefined;
 
             // Several configurations, each over some offsets.
             if (loopNodeStyles[key] != null && loopNodeStyles[key].hasOwnProperty('length')) {
+              const configurations = loopNodeStyles[key] as Array<StyleModelBase & Record<string, unknown>>;
               let length = 1;
               // Whether the configurations together cover all the selected text.
               let fullCoverage = false;
-              length = loopNodeStyles[key].length;
+              length = configurations.length;
 
-              const offsets = [];
+              const offsets: OffsetsModel[] = [];
 
-              for (let j = 0; j < loopNodeStyles[key].length; j++) {
-                offsets.push(...loopNodeStyles[key][j]['offsets']);
+              for (let j = 0; j < configurations.length; j++) {
+                offsets.push(...configurations[j]['offsets']);
               }
-              const commonInterval = this.getCommonInterval_(offsets);
+              const commonInterval = this.getCommonInterval(offsets);
 
               if (commonInterval) {
                 fullCoverage = contentLength === commonInterval['end'];
@@ -1727,9 +1618,9 @@ export class Selection extends EventTarget {
                 const hasGetCommonStylesConfiguration = textStyles[key].getCommonStylesConfiguration !==
                     BaseTextStyle.prototype.getCommonStylesConfiguration;
                 if (length > 1 && hasGetCommonStylesConfiguration) {
-                  styleDef = textStyles[key].getCommonStylesConfiguration(loopNodeStyles[key]);
+                  styleDef = textStyles[key].getCommonStylesConfiguration(configurations);
                 } else if (length === 1) {
-                  styleDef = loopNodeStyles[key][0];
+                  styleDef = configurations[0];
                 }
               }
             } else {
@@ -1743,7 +1634,7 @@ export class Selection extends EventTarget {
               stylesSetToNull.add(key);
               stylesMap.set(key, null);
             } else if (!stylesMap.has(key)) {
-              delete styleDef['offsets'];
+              delete (styleDef as Partial<StyleModelBase>)['offsets'];
               stylesMap.set(key, unsafeClone(styleDef));
             }
           }
@@ -1767,7 +1658,6 @@ export class Selection extends EventTarget {
         let nodeOffset = caretOffset.getNodeOffsetInfo().getNodeOffset();
 
         if (nodeInOffset.hasContent()) {
-          /** @type {!Content} */
           let contentInOffset = nodeInOffset.getContentAt(Math.max(nodeOffset - 1, 0), Math.max(nodeOffset, 1));
           selectionTextConfiguration = contentInOffset.getDefaultStyles();
         } else {
@@ -1782,14 +1672,14 @@ export class Selection extends EventTarget {
           }
         }
 
-        let fontConf = selectionTextConfiguration['font'];
+        let fontConf = selectionTextConfiguration['font'] as FontConfiguration;
         let font = fontsManager.getFontFromVariationDescription(fontConf['variation']);
         fontStylesDetails = font.getFontDetails(fontConf['size']);
       }
 
       return {
         styles: selectionTextConfiguration,
-        fontDetails: fontStylesDetails
+        fontDetails: fontStylesDetails!
       };
     }
 
@@ -1801,12 +1691,9 @@ export class Selection extends EventTarget {
 
   /**
    * Merges intervals that together run from 0 without a gap. Sorts and changes the given intervals.
-   * @param {!Array<{start: number, end: number}>} offsets
-   * @return {{start: number, end: number} | null} The merged interval, or null if they don't start at 0
-   *     or leave a gap.
-   * @private
+   * @return The merged interval, or null if they don't start at 0 or leave a gap.
    */
-  getCommonInterval_(offsets) {
+  private getCommonInterval(offsets: OffsetsModel[]): OffsetsModel | null {
     offsets.sort((a, b) => a['start'] - b['start']);
     let result = offsets[0];
 
@@ -1828,38 +1715,40 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @return {!NodeStylesModel} The node styles of the nodes the selection touches. A style is null where
-   *     those nodes differ.
+   * @return The styles of the nodes the selection touches, or undefined without a range. A style is null
+   *     where those nodes differ.
    */
-  getNodeStyles() {
-    let /** !NodeStylesModel|!Object */ nodeStyles;
+  getNodeStyles(): NodeStylesModel | undefined {
+    let nodeStyles: NodeStylesModel | undefined;
 
     this.forEachNodeInSelection((node, nodeIndex, start, end) => {
-      const loopStyles = /** @type {!Object} */ (node.getNodeStyles(start, end));
+      const loopStyles = node.getNodeStyles(start, end);
 
       if (nodeStyles === undefined) {
         nodeStyles = unsafeClone(loopStyles);
       } else {
-        for (let key in nodeStyles) {
+        const common: Record<NodeStyle, NodeStylesModel[NodeStyle]> = nodeStyles;
+        for (let name in nodeStyles) {
+          const key = name as NodeStyle;
           if (nodeStyles[key] !== loopStyles[key]) {
-            nodeStyles[key] = null;
+            common[key] = null;
           } else {
-            nodeStyles[key] = unsafeClone(loopStyles[key]);
+            common[key] = unsafeClone(loopStyles[key]);
           }
         }
       }
     });
 
-    return /** @type {!NodeStylesModel} */(nodeStyles);
+    return nodeStyles;
   }
 
   /**
-   * @return {!Array<!NodeModel>} Models of the selected nodes, cut to the selected content of the nodes
+   * @return Models of the selected nodes, cut to the selected content of the nodes
    *     selected in part. Empty for a collapsed selection.
    */
-  toModelList() {
-    const range = this.range_;
-    const result = [];
+  toModelList(): NodeModel[] {
+    const range = this.range!;
+    const result: NodeModel[] = [];
 
     if (!range.isCollapsed()) {
       this.forEachNodeInSelection((node) => {
@@ -1871,12 +1760,12 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @return {string} HTML of the selected content. Empty for a collapsed selection.
+   * @return HTML of the selected content. Empty for a collapsed selection.
    */
-  toHtml() {
-    const result = [];
+  toHtml(): string {
+    const result: string[] = [];
 
-    if (!this.range_.isCollapsed()) {
+    if (!this.range!.isCollapsed()) {
       this.forEachNodeInSelection((node, nodeIndex, start, end) => {
         result.push(node.getOuterHtml(start, end));
       });
@@ -1886,12 +1775,12 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @return {string} The selected text, a line per node. Empty for a collapsed selection.
+   * @return The selected text, a line per node. Empty for a collapsed selection.
    */
-  toPlainText() {
-    const result = [];
+  toPlainText(): string {
+    const result: string[] = [];
 
-    if (!this.range_.isCollapsed()) {
+    if (!this.range!.isCollapsed()) {
       this.forEachNodeInSelection((node, nodeIndex, start, end) => {
         result.push(node.toPlainText(start, end));
       });
@@ -1904,20 +1793,20 @@ export class Selection extends EventTarget {
    * Calls a function for each top-level node the selection touches, in document order, with the node,
    * its index, the selected start and end offsets in it, and the document. The node indexes are computed
    * once, before the first call, so a callback that adds or removes nodes shifts the rest.
-   * @param {(node: Node, index: number, start: number, end: number, document: Document) => void} callback
    */
-  forEachNodeInSelection(callback) {
-    const range = this.range_;
-    const document = this.document_;
+  forEachNodeInSelection(
+      callback: (node: Node, index: number, start: number, end: number, document: Document) => void): void {
+    const range = this.range;
+    const document = this.document;
 
     if (range) {
-      const {bottomNodeIndex, topNodeIndex, bottomOffset, topOffset} = this.getRangeOffsetsInfo();
-      for (let i = topNodeIndex, loopNode, loopStart, loopEnd; i <= bottomNodeIndex; i++) {
+      const {bottomNodeIndex, topNodeIndex, bottomOffset, topOffset} = this.getRangeOffsetsInfo()!;
+      for (let i = topNodeIndex, loopNode: Node | null, loopStart: number, loopEnd: number; i <= bottomNodeIndex; i++) {
         loopNode = document.getNodeAt(i);
         if (loopNode) {
           loopStart = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
           loopEnd = i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : loopNode.getLength();
-          callback(/** @type {!Node} */(loopNode), i, loopStart, loopEnd, document);
+          callback(loopNode, i, loopStart, loopEnd, document);
         }
       }
     }
@@ -1926,11 +1815,9 @@ export class Selection extends EventTarget {
   /**
    * Visits each paragraph and list item the selection touches in document order, including empty items
    * and items in nested lists. A collapsed selection visits the leaf containing the caret.
-   * @param {(node: LeafNode) => void} callback
    */
-  forEachLeafInSelection(callback) {
-    /** @type {(node: Node, start: number, end: number) => void} */
-    const visit = (node, start, end) => {
+  forEachLeafInSelection(callback: (node: LeafNode) => void): void {
+    const visit = (node: Node, start: number, end: number): void => {
       if (node instanceof LeafNode) {
         callback(node);
       } else if (node instanceof BranchNode) {
@@ -1943,15 +1830,15 @@ export class Selection extends EventTarget {
 }
 
 /**
- * @param {!RangeOffset} offset A position in a paragraph or list item.
- * @param {!DIRECTIONS} direction Which edge to use if the offset splits a grapheme.
- * @return {!RangeOffset} The same position at a boundary, preserving its line at a wrap.
+ * @param offset A position in a paragraph or list item.
+ * @param direction Which edge to use if the offset splits a grapheme.
+ * @return The same position at a boundary, preserving its line at a wrap.
  */
-function graphemeBoundary(offset, direction) {
+function graphemeBoundary(offset: RangeOffset, direction: DIRECTIONS): RangeOffset {
   const info = offset.getNodeOffsetInfo();
   const boundary = info.getNode().getContent().getGraphemeBoundary(info.getNodeOffset(), direction);
   if (boundary === info.getNodeOffset()) {
     return offset;
   }
-  return info.getRootNode().getRangeOffsetForOffset(info.getRootNodeOffset() + boundary - info.getNodeOffset());
+  return info.getRootNode().getRangeOffsetForOffset(info.getRootNodeOffset() + boundary - info.getNodeOffset())!;
 }

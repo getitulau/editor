@@ -23,7 +23,7 @@ import {listen} from '../events/events.ts';
 /** @import {NodeStyle} from '../style/node/node_style.ts' */
 /** @import {DocumentSettings} from '../document/document_settings.ts' */
 /** @import {Document} from '../document/document.js' */
-/** @import {Selection} from '../selection/selection.js' */
+/** @import {Selection} from '../selection/selection.ts' */
 /** @import {SelectionChangedEvent} from '../selection/selection_changed_event.ts' */
 
 // Instance returned by RuntimeTextStylesConfiguration.getInstance().

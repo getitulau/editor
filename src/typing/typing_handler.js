@@ -33,7 +33,7 @@ import {createDom} from '../utils/dom.ts';
 /** @import {BrowserEvent} from '../events/browser_event.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
-/** @import {Selection} from '../selection/selection.js' */
+/** @import {Selection} from '../selection/selection.ts' */
 /** @import {SelectionChangedEvent} from '../selection/selection_changed_event.ts' */
 
 /**

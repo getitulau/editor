@@ -20,7 +20,7 @@ import {PaginatedDocumentContent} from './paginated_document_content.ts';
 import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {Selection} from '../selection/selection.js';
+import {Selection} from '../selection/selection.ts';
 import {isEmpty, isObject} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
 import {dispose} from '../utils/disposable.ts';
