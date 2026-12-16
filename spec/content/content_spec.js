@@ -106,6 +106,33 @@ describe('Content', () => {
 
       expect(spaces.getHeight()).toBeGreaterThan(small.getHeight());
     });
+
+    it('includes a taller letter inserted at the end', () => {
+      const content = new Content('ab', {font: [font(12, 0, 2)]});
+      const tall = new Content('X', {font: [font(30, 0, 1)]});
+
+      content.insertContentAt(tall, 2);
+
+      expect(content.getHeight()).toBe(tall.getHeight());
+    });
+
+    it('measures only the text left after a cut', () => {
+      const content = new Content('abc', {font: [font(12, 0, 1), font(30, 1, 3)]});
+      const remaining = new Content('a', {font: [font(12, 0, 1)]});
+
+      content.cut(1);
+
+      expect(content.getHeight()).toBe(remaining.getHeight());
+    });
+
+    it('ignores a tall space that becomes a trailing space after a removal', () => {
+      const content = new Content('a b ', {font: [font(12, 0, 1), font(30, 1, 4)]});
+      const plain = new Content('a', {font: [font(12, 0, 1)]});
+
+      content.removeAt(2, 3);
+
+      expect(content.getHeight()).toBe(plain.getHeight());
+    });
   });
 
   describe('long text', () => {

@@ -705,11 +705,9 @@ export class Content {
     const textToInsert = clearVariationSelectors(content.getText());
 
     this.text = this.text.substr(0, textIndex) + textToInsert + this.text.substr(textIndex);
-
-    this.updateVisibleContentEndIndex();
-
     insertArrayAt(this.textCodePoints, content.getTextCodePoints(), offset);
 
+    this.updateVisibleContentEndIndex();
     this.offsetToIndexMap = null;
     this.graphemeInteriors = null;
 
@@ -932,11 +930,9 @@ export class Content {
 
     let text = this.text.slice(startIndex, endIndex);
     this.text = this.text.slice(0, startIndex) + this.text.slice(endIndex);
-
-    this.updateVisibleContentEndIndex();
-
     this.textCodePoints.splice(startOffset, endOffset - startOffset);
 
+    this.updateVisibleContentEndIndex();
     this.offsetToIndexMap = null;
     this.graphemeInteriors = null;
 
@@ -1044,11 +1040,9 @@ export class Content {
     }
 
     this.text = this.text.slice(0, startIndex) + this.text.slice(endIndex);
-
-    this.updateVisibleContentEndIndex();
-
     this.textCodePoints.splice(startOffset, endOffset - startOffset);
 
+    this.updateVisibleContentEndIndex();
     this.offsetToIndexMap = null;
     this.graphemeInteriors = null;
 
