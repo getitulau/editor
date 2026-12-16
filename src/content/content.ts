@@ -1082,7 +1082,7 @@ export class Content {
       let width = 0;
       for (let i = start; i < end; i++) {
         width += sizes[i].width;
-        if (this.textCodePoints[i] === KeyCodes.SPACE) {
+        if (this.textCodePoints[i] === KeyCodes.SPACE && i < this.visibleContentEndIndex) {
           width += spaceExtraWidth;
         }
       }

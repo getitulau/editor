@@ -27,6 +27,23 @@ test.describe('the caret', () => {
     expect(await texts(page)).toContain('Now: Explain how cells are organized and how they divide.');
   });
 
+  test('clicks between the two spaces at the end of a justified line', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('  Photosynthesis');
+    await page.getByRole('button', {name: 'Justify', exact: true}).click();
+
+    // End stops between the spaces because the second one wraps the line.
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('End');
+    const {x, y, height} = await page.locator('.itulau-caret').boundingBox();
+    await page.keyboard.press('Home');
+    await page.mouse.click(x, y + height / 2);
+    await page.keyboard.type('X');
+
+    expect((await texts(page))[0]).toMatch(/Biology +X/);
+  });
+
   test('keeps both letters after native forward movement in the input', async ({page}) => {
     await clickAt(page, 'Cells, membranes', 2);
     // Reproduce the native movement of macOS Control+F on every platform.

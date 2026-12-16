@@ -2880,6 +2880,7 @@ describe('Content', () => {
     });
 
     it.each([
+      ['space', ' '],
       ['tab', '\t'],
       ['nonbreaking space', '\u00a0'],
     ])('widens only the space between words when the text ends in a space and a %s', (_, suffix) => {
@@ -2894,6 +2895,12 @@ describe('Content', () => {
       expect(spaces).toHaveLength(1);
       expect(spaces[0].style.width).toBe('10px');
       expect(content.getOffsetWidth(0)).toBeCloseTo(width + 10);
+
+      // A click at any caret position must return to that offset, even between the trailing characters.
+      for (let offset = 0; offset <= content.getLength(); offset++) {
+        const x = content.getOffsetWidth(0, offset);
+        expect(content.getOffsetByX(x)).toBe(offset);
+      }
     });
 
     it('should render space extenders to justify text evenly', () => {
