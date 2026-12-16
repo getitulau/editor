@@ -632,7 +632,8 @@ export class LeafNode extends Node {
     const cuttedContent = this.content_.cut(startOffset, opt_endOffset);
 
     this.unselect();
-    this.dispatchEvent(new ContentRenderingReadyEvent(this, offsetInfo.getLineIndex()));
+    // A negative start or one past the end has no line. Render from the first line in that case.
+    this.dispatchEvent(new ContentRenderingReadyEvent(this, offsetInfo?.getLineIndex()));
     return cuttedContent;
   }
 

@@ -393,14 +393,9 @@ export class Content {
    *    default. A negative offset counts back from the end.
    */
   getContentAt(startOffset: number, endOffset?: number): Content {
-    // Negative offsets count back from the end.
-    let length = this.getLength();
-    startOffset = startOffset >= 0 ? startOffset : length + startOffset;
-    if (endOffset === undefined) {
-      endOffset = length;
-    } else {
-      endOffset = endOffset >= 0 ? endOffset : length + endOffset;
-    }
+    const length = this.getLength();
+    startOffset = resolveRangeOffset(startOffset, length);
+    endOffset = endOffset === undefined ? length : resolveRangeOffset(endOffset, length);
 
     const modifiedNodeStyles = BaseNodeStyle.getModifiedNodeStyles(env['nodeStyles'], this.nodeStyles);
     let startIndex = this.getTextIndexForOffset(startOffset);
@@ -837,14 +832,9 @@ export class Content {
   cut(startOffset: number, endOffset?: number): Content {
     this.resetCache();
 
-    // Negative offsets count back from the end.
-    let length = this.getLength();
-    startOffset = startOffset >= 0 ? startOffset : length + startOffset;
-    if (endOffset === undefined) {
-      endOffset = length;
-    } else {
-      endOffset = endOffset >= 0 ? endOffset : length + endOffset;
-    }
+    const length = this.getLength();
+    startOffset = resolveRangeOffset(startOffset, length);
+    endOffset = endOffset === undefined ? length : resolveRangeOffset(endOffset, length);
 
     let resultStyles: InlineStyles = {};
     let styles = this.styles;
@@ -966,14 +956,9 @@ export class Content {
   removeAt(startOffset: number, endOffset?: number): void {
     this.resetCache();
 
-    // Negative offsets count back from the end.
-    let length = this.getLength();
-    startOffset = startOffset >= 0 ? startOffset : length + startOffset;
-    if (endOffset === undefined) {
-      endOffset = length;
-    } else {
-      endOffset = endOffset >= 0 ? endOffset : length + endOffset;
-    }
+    const length = this.getLength();
+    startOffset = resolveRangeOffset(startOffset, length);
+    endOffset = endOffset === undefined ? length : resolveRangeOffset(endOffset, length);
 
     let startIndex = this.getTextIndexForOffset(startOffset);
     let endIndex = this.getTextIndexForOffset(endOffset);
@@ -1055,13 +1040,16 @@ export class Content {
   /**
    * Converts an offset, which counts code points, to an index in the UTF-16 text.
    * @param offset Offset in the text.
-   * @return The index; 0 for an offset out of range.
+   * @return The index, clamped to the start or end of the text for an offset outside it.
    */
   getTextIndexForOffset(offset: number): number {
     const length = this.textCodePoints.length;
+    if (offset >= length) {
+      return this.text.length;
+    }
     if (this.text.length === length) {
       // Every character is one UTF-16 unit: the index is the offset.
-      return offset >= 1 && offset <= length ? offset : 0;
+      return offset >= 1 ? offset : 0;
     }
     if (this.offsetToIndexMap === null) {
       this.offsetToIndexMap = this.buildIndexesMap();
@@ -1617,6 +1605,13 @@ export class Content {
 
     return offsetToIndex;
   }
+}
+
+/**
+ * Negative offsets count back from the end. Stop at zero so slice and splice don't count back a second time.
+ */
+function resolveRangeOffset(offset: number, length: number): number {
+  return offset < 0 ? Math.max(0, length + offset) : offset;
 }
 
 /**

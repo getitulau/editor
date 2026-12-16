@@ -1503,6 +1503,25 @@ describe('Content', () => {
   });
 
   describe('test .cut(...) method', () => {
+    it('cuts from the start when a negative offset reaches past it', () => {
+      const content = new Content('abc', {});
+      const cut = content.cut(-4, 2);
+
+      expect(cut.getText()).toBe('ab');
+      expect(content.getText()).toBe('c');
+      expect(content.getLength()).toBe(1);
+    });
+
+    it.each(['abc', 'a𐐀c'])('cuts to the end of "%s" when the end offset is past it', (text) => {
+      const content = new Content(text, {});
+      const cut = content.cut(1, 4);
+
+      expect(cut.getText()).toBe(text.slice(1));
+      expect(cut.getLength()).toBe(2);
+      expect(content.getText()).toBe('a');
+      expect(content.getLength()).toBe(1);
+    });
+
     it('should cut out all text', () => {
       const text = '𐐀Lorem 𝌆ipsum dolor 𝌆sit amet.';
       const content =
@@ -2177,6 +2196,15 @@ describe('Content', () => {
   });
 
   describe('test .removeAt(...) method', () => {
+    it('keeps the text and its styles when the range ends before the start of the text', () => {
+      const content = new Content('abc', {underline: [{offsets: [{start: 1, end: 3}]}]});
+
+      content.removeAt(0, -4);
+
+      expect(content.getText()).toBe('abc');
+      expect(content.getTextStyles().underline[0].offsets).toEqual([{start: 1, end: 3}]);
+    });
+
     it('should remove all content', () => {
       const text = '𐐀Lorem 𝌆ipsum dolor 𝌆sit amet.';
       const styles = {
@@ -2566,6 +2594,20 @@ describe('Content', () => {
   });
 
   describe('test .getContentAt(...) method', () => {
+    it('copies from the start when a negative offset reaches past it', () => {
+      const copy = new Content('abc', {}).getContentAt(-4, 2);
+
+      expect(copy.getText()).toBe('ab');
+      expect(copy.getLength()).toBe(2);
+    });
+
+    it.each(['abc', 'a𐐀c'])('returns empty content for a start past the end of "%s"', (text) => {
+      const copy = new Content(text, {}).getContentAt(4);
+
+      expect(copy.getText()).toBe('');
+      expect(copy.getLength()).toBe(0);
+    });
+
     it('should return content for specific offsets', () => {
       let lineContentText = '𐐀Lorem 	𝌆i psum dolor𝌆sitamet. 	Lorem ipsum ' +
           'dolor sit amet, consectetur adipiscing elit.';

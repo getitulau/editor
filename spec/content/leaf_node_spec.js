@@ -885,6 +885,25 @@ describe('LeafNode', () => {
   });
 
   describe('test .cut(...) method', () => {
+    it.each([
+      [4, '', 'abc'],
+      [-1, 'c', 'ab'],
+    ])('keeps the rendered text in sync after cutting from offset %i', (start, cut, remaining) => {
+      const content = new Content('abc', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 3}]}],
+      });
+      const leafNode = new LeafNodeWrapper(content);
+      leafNode.render(fakeParentElement);
+
+      try {
+        expect(leafNode.cut(start).getText()).toBe(cut);
+        expect(content.getText()).toBe(remaining);
+        expect(leafNode.getElement().textContent).toBe(remaining);
+      } finally {
+        dispose(leafNode);
+      }
+    });
+
     it('should cut content', () => {
       const text = '𐐀Lorem 𝌆"ƒ∂𐐀Lorem 𝌆ipsumµ≤ååßß∂∂ƒƒ©©˙˙∆∆.˚' +
           '…¬eƒ∂ƒπ´´˙ß∂©ƒ†ƒ"i psum dolor𝌆sitamet. Lorem ipsum dolor sit ' +
