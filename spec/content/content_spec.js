@@ -2932,6 +2932,47 @@ describe('Content', () => {
   });
 
   describe('test .fragmentText(...) method', () => {
+    it('moves a word after leading spaces to the next line when it fits there', () => {
+      const text = '  abcdef';
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const lines = content.fragmentText(content.getOffsetWidth(2) + 1);
+      expect(lines.map((line) => line.getText())).toEqual(['  ', 'abcdef']);
+    });
+
+    it.each([
+      ['no-break space', '\u00a0'],
+      ['figure space', '\u2007'],
+      ['narrow no-break space', '\u202f'],
+    ])('keeps a date together across a %s', (_, space) => {
+      const date = '12' + space + 'September';
+      const text = 'on ' + date;
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const lines = content.fragmentText(content.getOffsetWidth(0) - 1);
+      expect(lines.map((line) => line.getText())).toEqual(['on ', date]);
+    });
+
+    it('counts a nonbreaking space at the start of a word when fitting it on a line', () => {
+      const content = new Content('a \u00a0bb', {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 5}]}],
+      });
+      const lines = content.fragmentText(content.getOffsetWidth(0) - 1);
+      expect(lines.map((line) => line.getText())).toEqual(['a ', '\u00a0bb']);
+    });
+
+    it('keeps a space and a nonbreaking space at the end on the same line as the last word', () => {
+      const text = 'abc \u00a0';
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const lines = content.fragmentText(content.getOffsetWidth(0, 3) + 1);
+      expect(lines.map((line) => line.getText())).toEqual([text]);
+      expect(content.getLeadingWhitespaceWidth()).toBeCloseTo(content.getOffsetWidth(3));
+    });
+
     it('should split text into fragments by max width', () => {
       const text = 'Lorem0𐐀Lorem0𝌆ipsum0dolor0𝌆sit0amet.0𐐀Lorem0𝌆ipsum0elit.0'
           + 'Duis0sem0ƒ∂𐐀Lorem0𝌆ipsum0µ≤0ååßß0∂∂ƒƒ©©˙˙∆?∆.˚ibus0mi.0Nulla0ut0𐐀'

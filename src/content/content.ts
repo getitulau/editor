@@ -578,7 +578,7 @@ export class Content {
       let loopCharWidth = 0;
       let widthWithLeadingWhitespace = 0;
       let widthWithoutLeadingWhitespace = 0;
-      const loopEndOffsetWithoutLeadingWhitespace = loopStartOffset + getCharsCount(text.trim());
+      const loopEndOffsetWithoutLeadingWhitespace = loopStartOffset + getCharsCount(text.trimEnd());
 
       for (let j = loopStartOffset, k = j + 1; j < endOffset; j++, k++) {
         loopCharWidth = charsSizeMap[j].width;
@@ -1061,7 +1061,18 @@ export class Content {
    * Splits the text for line wrapping, keeping each word with the whitespace after it.
    */
   getWords(): string[] {
-    return this.text.split(/(\S+\s+)/).filter((item) => item.length > 0);
+    const visible = this.text.trimEnd();
+    // Match through the next run of whitespace, except for no-break, figure and narrow no-break spaces.
+    const words = visible.match(/.*?[^\S\u00a0\u2007\u202f]+|.+/gs);
+    if (!words) {
+      return this.text ? [this.text] : [];
+    }
+
+    // All trailing whitespace belongs to the last word, even a no-break space after a regular one.
+    if (visible.length < this.text.length) {
+      words[words.length - 1] += this.text.slice(visible.length);
+    }
+    return words;
   }
 
   /**

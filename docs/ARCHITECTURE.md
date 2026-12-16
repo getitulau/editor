@@ -19,9 +19,10 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 1. **Model.** `Document` turns the [JSON model](DOCUMENT_FORMAT.md) into nodes (`nodeFromModel`).
 2. **Nodes and content.** A leaf node (`Paragraph`, `ListItem`) holds a `Content`: its text, as Unicode code
    points, and the text styles over ranges of it. A branch node (`List`) holds other nodes.
-3. **Lines.** A leaf node breaks its content into `Line`s. It wraps at whitespace and breaks a word wider than
-   the line between graphemes. A single grapheme wider than the line stays intact. A line renders its runs of
-   text as HTML, maps offsets to x positions and back, and draws its part of the selection.
+3. **Lines.** A leaf node breaks its content into `Line`s. It wraps at whitespace except for no-break spaces
+   (U+00A0), figure spaces (U+2007) and narrow no-break spaces (U+202F). A word wider than the line breaks
+   between graphemes. A single grapheme wider than the line stays intact. A line renders its runs of text as
+   HTML, maps offsets to x positions and back, and draws its part of the selection.
 4. **Column.** `DocumentColumn` places the top-level nodes in one column, with or without pages. On pages,
    `pagination.ts` decides where each line goes.
 5. **View.** Only the nodes near the view are in the DOM.

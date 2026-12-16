@@ -44,6 +44,19 @@ test.describe('the caret', () => {
     expect((await texts(page))[0]).toMatch(/Biology +X/);
   });
 
+  test('keeps the caret aligned with right-aligned text after mixed trailing spaces', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.getByRole('button', {name: 'Align right', exact: true}).click();
+    await clickAt(page, 'Biology');
+    const caret = page.locator('.itulau-caret');
+    const start = await caret.boundingBox();
+
+    await page.keyboard.press('End');
+    await page.keyboard.insertText(' \u00a0');
+    await page.keyboard.press('Home');
+    expect((await caret.boundingBox()).x).toBe(start.x);
+  });
+
   test('keeps both letters after native forward movement in the input', async ({page}) => {
     await clickAt(page, 'Cells, membranes', 2);
     // Reproduce the native movement of macOS Control+F on every platform.
@@ -214,6 +227,15 @@ test.describe('graphemes', () => {
     await page.keyboard.press('ControlOrMeta+Shift+z');
     await page.keyboard.type('?');
     expect(await texts(page)).toContain('🇺🇦?Labs: 30%');
+  });
+
+  test('wraps before a date joined by a nonbreaking space', async ({page}) => {
+    const date = '12\u00a0September';
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('End');
+    await page.keyboard.insertText(' ' + date);
+    const lines = page.locator('.itulau-paragraph').first().locator('.itulau-line');
+    expect(await lines.allTextContents()).toEqual(['Biology 101: Introduction to Biology', date]);
   });
 
   test('wraps a long word between graphemes and moves to the end of the first line', async ({page}) => {
