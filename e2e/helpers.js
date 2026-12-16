@@ -96,8 +96,9 @@ export function linesOutsidePages(page) {
     const pages = document.querySelector('.itulau-pages');
     const frames = [...document.querySelectorAll('.itulau-page')];
     const pageHeight = parseFloat(frames[0].style.height);
-    const pitch = frames.length > 1 ?
-      parseFloat(frames[1].style.top) - parseFloat(frames[0].style.top) : pageHeight + 16;
+    // The DOM holds the pages near the view, not always in page order.
+    const tops = frames.map((frame) => parseFloat(frame.style.top)).sort((a, b) => a - b);
+    const pitch = tops.length > 1 ? tops[1] - tops[0] : pageHeight + 16;
     const marginTop = document.querySelector('.itulau-line').getBoundingClientRect().top -
         pages.getBoundingClientRect().top;
     const outside = new Set();

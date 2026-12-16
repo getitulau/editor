@@ -9,6 +9,7 @@ import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.ts';
 import {BaseNodeStyle} from '../../src/style/node/base_node_style.ts';
 import {Content} from '../../src/content/content.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
+import {Line} from '../../src/content/line.js';
 import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
@@ -100,7 +101,25 @@ describe('Content', () => {
       expect(withBigSpace.getHeight()).toBe(plain.getHeight());
     });
 
-    it('measures text of spaces alone by its spaces', () => {
+    it.each([
+      ['a trailing tab', 'a\t'],
+      ['a trailing tab after a surrogate pair', '𐐀\t'],
+      ['a tab between trailing spaces', 'a \t '],
+      ['a trailing nonbreaking space', 'a\u00a0'],
+      ['a trailing em space', 'a\u2003'],
+      ['only two spaces in different sizes', '  '],
+    ])('matches the rendered height of a line with %s', (_, text) => {
+      const content = new Content(text, {font: [font(12, 0, 1), font(30, 1, [...text].length)]});
+      const line = new Line(content);
+      line.render(document.body);
+      try {
+        expect(content.getHeight()).toBe(line.getElement().getBoundingClientRect().height);
+      } finally {
+        line.dispose();
+      }
+    });
+
+    it('keeps the font height of a line made of spaces', () => {
       const spaces = new Content('  ', {'font': [font(30, 0, 2)]});
       const small = new Content('  ', {'font': [font(12, 0, 2)]});
 
@@ -2846,6 +2865,35 @@ describe('Content', () => {
       const dom = convertStringToDom(content.toHtmlString(true));
 
       expect(dom.textContent).toEqual(text.trimEnd());
+    });
+
+    it('renders the tab between letters and keeps a trailing tab as text in untrimmed HTML', () => {
+      const text = 'a\tb\t\u00a0';
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const line = convertStringToDom(content.toHtmlString(true));
+      const untrimmed = convertStringToDom(content.toHtmlString());
+
+      expect(line.textContent).toBe('a' + ' '.repeat(8) + 'b');
+      expect(untrimmed.textContent).toBe(line.textContent + '\t\u00a0');
+    });
+
+    it.each([
+      ['tab', '\t'],
+      ['nonbreaking space', '\u00a0'],
+    ])('widens only the space between words when the text ends in a space and a %s', (_, suffix) => {
+      const text = 'a b ' + suffix;
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      }, {textAlign: TextAlign.JUSTIFY});
+      const width = content.getOffsetWidth(0);
+      content.setJustifyOffset(10);
+
+      const spaces = convertStringToDom(content.toHtmlString(true)).querySelectorAll('.itulau-space');
+      expect(spaces).toHaveLength(1);
+      expect(spaces[0].style.width).toBe('10px');
+      expect(content.getOffsetWidth(0)).toBeCloseTo(width + 10);
     });
 
     it('should render space extenders to justify text evenly', () => {

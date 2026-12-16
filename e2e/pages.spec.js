@@ -26,6 +26,55 @@ for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
   });
 }
 
+test('keeps the page margins after a large trailing tab, undo and redo', async ({page}) => {
+  const errors = await open(page, '?copies=3');
+  const heading = 'Course description';
+  await clickAt(page, heading, heading.length);
+  const size = page.getByRole('combobox', {name: 'Font size'});
+  await expect(size).toHaveValue('16');
+  await size.fill('30');
+  await size.press('Enter');
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await expect(size).toHaveValue('30');
+
+  // A trailing tab is invisible. Check the caret to tell whether the tab is there.
+  const caret = page.locator('.itulau-caret');
+  const before = (await caret.boundingBox()).x;
+  await page.keyboard.press('Tab');
+  const after = (await caret.boundingBox()).x;
+  expect(after).toBeGreaterThan(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  expect((await caret.boundingBox()).x).toBe(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  expect((await caret.boundingBox()).x).toBe(after);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('keeps the page margins after a line of two spaces in different sizes', async ({page}) => {
+  const errors = await open(page, '?copies=3');
+  const heading = 'Course description';
+  await clickAt(page, heading, heading.length);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  const size = page.getByRole('combobox', {name: 'Font size'});
+  await size.fill('30');
+  await size.press('Enter');
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await expect(size).toHaveValue('30');
+
+  const caret = page.locator('.itulau-caret');
+  const before = (await caret.boundingBox()).x;
+  await page.keyboard.press('Space');
+
+  expect((await caret.boundingBox()).x).toBeGreaterThan(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('opens a paper size it does not know on Letter, switches the paper from the side panel and keeps editing',
     async ({page}) => {
   // The URL names any paper; the side panel offers only the sizes the editor knows.

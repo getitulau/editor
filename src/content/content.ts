@@ -104,7 +104,7 @@ export class Content {
 
   private justifyOffset: number;
 
-  /** Index of the last character that isn't a trailing space. */
+  /** Index of the last code point left by trimEnd(), or -1 if none remain. */
   private visibleContentEndIndex: number;
 
   /** The segments and their styles, cached until the text or formatting changes. */
@@ -648,15 +648,15 @@ export class Content {
   }
 
   /**
-   * @return The height of the tallest character, in pixels, as the line renders: the spaces after the last
-   *     visible character collapse, so they don't count unless the text has nothing else. Cached.
+   * @return The height of the tallest character left by trimEnd(), in pixels. On a line of whitespace,
+   *     the first character sets the font of the zero-width space that gives the line its height. Cached.
    */
   getHeight(): number {
     if (this.heightCache !== null) {
       return this.heightCache;
     }
     const sizeMap = this.getCharsSizeMap();
-    const end = this.visibleContentEndIndex >= 0 ? this.visibleContentEndIndex + 1 : sizeMap.length;
+    const end = this.visibleContentEndIndex >= 0 ? this.visibleContentEndIndex + 1 : 1;
     let height = 0;
 
     for (let i = 0; i < end; i++) {
@@ -1177,7 +1177,6 @@ export class Content {
 
     if (this.hasContent()) {
       const textCodePoints = this.textCodePoints;
-      const length = this.getLength();
       const text = trimEnd ? this.text.trimEnd() : this.text;
       let textArrayShift = 0;
       let textArray = text.split('');
@@ -1194,18 +1193,8 @@ export class Content {
       const renderers = env['char-renderers'];
       const charCodesMap = new Map<number, number[]>(); // A code point to its offsets.
 
-      // Trailing spaces and tabs get no renderer.
-      let trimEndCount = 0;
-      for (let i = length - 1; i >= 0; i--) {
-        const code = textCodePoints[i];
-        if (code === 32 || code === 9) {
-          trimEndCount++;
-        } else {
-          break;
-        }
-      }
-
-      for (let i = 0, l = length; i < l - trimEndCount; i++) {
+      // Leave trailing whitespace as text in untrimmed HTML. A renderer would put it back on a trimmed line.
+      for (let i = 0; i <= this.visibleContentEndIndex; i++) {
         let code = textCodePoints[i];
         if (charCodesMap.has(code)) {
           charCodesMap.get(code)!.push(i);
@@ -1358,17 +1347,12 @@ export class Content {
   }
 
   /**
-   * Finds the last character that isn't a trailing space.
+   * Line height, custom characters and justification share the boundary set by trimEnd().
    */
   private updateVisibleContentEndIndex(): void {
-    let lastNonSpaceIndex = this.textCodePoints.length - 1;
-    let spaceCode = KeyCodes.SPACE;
-
-    while (this.textCodePoints[lastNonSpaceIndex] === spaceCode) {
-      lastNonSpaceIndex--;
-    }
-
-    this.visibleContentEndIndex = lastNonSpaceIndex;
+    // Each trimmed character takes one UTF-16 code unit, so the length difference also counts code points.
+    const trailingCount = this.text.length - this.text.trimEnd().length;
+    this.visibleContentEndIndex = this.textCodePoints.length - trailingCount - 1;
   }
 
   /**
