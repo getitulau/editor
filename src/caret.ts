@@ -10,9 +10,7 @@ import {RuntimeTextStylesConfiguration} from './text/runtime_text_styles_configu
 import {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_styles_configuration_event_type.ts';
 import {getBounds, setUnselectable} from './utils/style.ts';
 import {Component} from './ui/component.ts';
-import {listen} from './events/events.ts';
 import type {RangeOffset} from './range/range_offset.ts';
-import type {Event} from './events/event.ts';
 
 export class Caret extends Component {
   /** CSS class of the caret element. */
@@ -48,14 +46,10 @@ export class Caret extends Component {
   override enterDocument(): void {
     super.enterDocument();
 
-    listen(
-        this.runtimeTextStylesConfiguration,
-        RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
-        this.handleRuntimeFontConfigurationChange, false, this);
-    listen(
-        this.runtimeTextStylesConfiguration,
-        RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE,
-        this.handleRuntimeFontConfigurationChange, false, this);
+    this.getHandler().listen(this.runtimeTextStylesConfiguration, [
+      RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
+      RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE,
+    ], this.updateCaretTilt);
   }
 
   /**
@@ -111,13 +105,6 @@ export class Caret extends Component {
         }
       }, 400);
     }, 1000);
-  }
-
-  /**
-   * Handles the font and selection changes of RuntimeTextStylesConfiguration.
-   */
-  private handleRuntimeFontConfigurationChange(e: Event): void {
-    this.updateCaretTilt();
   }
 
   /**

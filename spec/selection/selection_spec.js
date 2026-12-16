@@ -25,6 +25,7 @@ import {ListItem} from '../../src/content/list_item.ts';
 import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
+import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
@@ -213,6 +214,23 @@ describe('Selection', () => {
   describe('test selection initialization', () => {
     it('should render caret to the document', () => {
       expect(caret).not.toBeNull();
+    });
+
+    it.each([
+      RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
+      RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE,
+    ])('listens for %s only while the caret is in the document', (type) => {
+      const component = selection.getCaret();
+      const styles = doc.getRuntimeTextStylesConfiguration();
+      const listeners = () => (styles.listeners[type] ?? []).filter((key) => key.scope === component);
+
+      expect(listeners()).toHaveLength(1);
+      component.exitDocument();
+      expect.soft(listeners()).toHaveLength(0);
+      component.enterDocument();
+      expect(listeners()).toHaveLength(1);
+      dispose(doc);
+      expect(listeners()).toHaveLength(0);
     });
   });
 
