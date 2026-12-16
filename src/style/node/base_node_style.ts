@@ -70,11 +70,11 @@ export abstract class BaseNodeStyle {
    * @param nodeType Type of the node, required for LEAF_NODE and BRANCH_NODE
    * @return CSS properties by camel-cased name, merged across the styles.
    */
-  static getStylesheetsMapFor(envNodeStyles: Record<string, BaseNodeStyle>, nodeStyles: NodeStylesModel,
+  static getStylesheetsMapFor(envNodeStyles: Record<string, BaseNodeStyle>, nodeStyles: Partial<NodeStylesModel>,
       area: APPLICABLE_AREA, nodeType?: NodeType): Record<string, string> {
     let map = {};
 
-    forEach(nodeStyles as unknown as Record<string, NodeStyleConfiguration | null>, (configuration, key) => {
+    forEach(nodeStyles, (configuration: NodeStyleConfiguration | null, key) => {
       const nodeStyle = envNodeStyles[key];
 
       if (nodeStyle.applicableFor().has(area)) {

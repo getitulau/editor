@@ -7,7 +7,7 @@
  * Document#getSelection and listen for SelectionEventType.SELECTION_CHANGED.
  */
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
-import {BranchNode} from '../content/branch_node.js';
+import {BranchNode} from '../content/branch_node.ts';
 import {Caret} from '../caret.js';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {FontDetails} from '../fonts/font_details.ts';

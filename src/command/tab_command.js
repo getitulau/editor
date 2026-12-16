@@ -7,7 +7,7 @@
  * Shift+Tab does nothing. IndentCommand, OutdentCommand or InsertTextCommand does the work and carries the history.
  * Run new TabCommand(shift) through the command manager.
  */
-import {BranchNode} from '../content/branch_node.js';
+import {BranchNode} from '../content/branch_node.ts';
 import {Command} from './command.ts';
 import {IndentCommand} from './indent_command.ts';
 import {InsertTextCommand} from './insert_text_command.ts';

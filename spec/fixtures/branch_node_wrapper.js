@@ -6,7 +6,7 @@
  * content is ready, as the document column would, and measures its own width, as there are no document
  * settings to take the width from.
  */
-import {BranchNode} from '../../src/content/branch_node.js';
+import {BranchNode} from '../../src/content/branch_node.ts';
 import {NodeEventType} from '../../src/content/node_event_type.ts';
 import {getSize} from '../../src/utils/style.ts';
 

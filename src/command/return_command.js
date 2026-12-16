@@ -6,9 +6,9 @@
  * item it moves a nested item out one level and turns a top-level item into a paragraph. A selection is removed first.
  * Run new ReturnCommand() through the command manager.
  */
-import {BranchNode} from '../content/branch_node.js';
+import {BranchNode} from '../content/branch_node.ts';
 import {Command} from './command.ts';
-import {List} from '../content/list.js';
+import {List} from '../content/list.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */

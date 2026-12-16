@@ -6,7 +6,7 @@
  * a branch node such as a list splits the node it lands in. A selection is removed first. Run
  * new InsertContentCommand(models) through the command manager.
  */
-import {BranchNode} from '../content/branch_node.js';
+import {BranchNode} from '../content/branch_node.ts';
 import {Command} from './command.ts';
 import {Content} from '../content/content.ts';
 import {LeafNode} from '../content/leaf_node.ts';

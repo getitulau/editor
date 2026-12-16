@@ -22,7 +22,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {ListItem} from '../../src/content/list_item.ts';
-import {List} from '../../src/content/list.js';
+import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {SelectionEventType} from '../../src/selection/selection_event_type.ts';

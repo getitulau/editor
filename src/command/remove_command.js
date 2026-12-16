@@ -8,7 +8,7 @@
  */
 import {Command} from './command.ts';
 import {DIRECTIONS} from '../base.ts';
-import {List} from '../content/list.js';
+import {List} from '../content/list.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {Range} from '../range/range.ts';
 /** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */

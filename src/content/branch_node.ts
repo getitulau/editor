@@ -16,7 +16,7 @@
  *  - the node's length is the sum of its children's lengths plus the number of
  *    children, less one.
  */
-import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
+import {APPLICABLE_AREA, BaseNodeStyle, type NodeStyleConfiguration} from '../style/node/base_node_style.ts';
 import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {Content} from './content.ts';
@@ -24,7 +24,7 @@ import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS} from '../base.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
-import {Node} from './node.ts';
+import {Node, type StylePreprocessor, type TextStyleRange} from './node.ts';
 import {NodeEventType} from './node_event_type.ts';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
@@ -32,110 +32,95 @@ import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
-import {NumberRange} from '../utils/math.ts';
-/** @import {NodeStyle} from '../style/node/node_style.ts' */
-/** @import {GRANULARITY} from '../base.ts' */
+import {NumberRange, type Rect} from '../utils/math.ts';
+import type {NodeStyle} from '../style/node/node_style.ts';
+import type {GRANULARITY} from '../base.ts';
+import type {TextStyle} from '../style/text/text_style.ts';
+import type {Component} from '../ui/component.ts';
 
 /**
  * A node made of other nodes.
- * @extends {Node}
  */
-export class BranchNode extends Node {
+export abstract class BranchNode extends Node {
+  /** CSS class every branch node's element has. */
+  static override readonly CSS_CLASS: string = 'itulau-branch-node';
+
+  /** The child nodes the node starts with. */
+  private readonly nodes: Node[];
+
+  /** The node's own styles. */
+  private nodeStyles: Partial<NodeStylesModel> | null | undefined;
+
+  /** The node's selected range. */
+  private selectionRange: NodeRange | null;
+
   /**
-   * @param {!Array<!BranchNode|!Node>=} opt_nodes The child nodes.
-   * @param {?Partial<NodeStylesModel>=} opt_nodeStyles The node's own styles, such as its indent.
+   * Arguments of the select() call that drew the current selection, so the same
+   * call again leaves the children alone.
    */
-  constructor(opt_nodes, opt_nodeStyles) {
+  private selectionKey: string | null;
+
+  /** The same arguments, to draw the selection again. */
+  private selectionArgs: Parameters<Node['select']> | null;
+
+  /**
+   * @param nodes The child nodes.
+   * @param nodeStyles The node's own styles, such as its indent.
+   */
+  constructor(nodes?: Node[], nodeStyles?: Partial<NodeStylesModel> | null) {
     super();
 
-    /**
-     * The child nodes the node starts with.
-     * @const {!Array<!Node>}
-     * @private
-     */
-    this.nodes_ = opt_nodes || [];
+    this.nodes = nodes || [];
+    this.nodeStyles = nodeStyles;
+    this.selectionRange = null;
+    this.selectionKey = null;
+    this.selectionArgs = null;
 
-    /**
-     * The node's own styles.
-     * @type {?Partial<NodeStylesModel>|undefined}
-     * @private
-     */
-    this.nodeStyles_ = opt_nodeStyles;
-
-    /**
-     * The node's selected range.
-     * @type {?NodeRange}
-     * @private
-     */
-    this.selectionRange_ = null;
-
-    /**
-     * Arguments of the select() call that drew the current selection, so the same
-     * call again leaves the children alone.
-     * @type {?string}
-     * @private
-     */
-    this.selectionKey_ = null;
-
-    /**
-     * The same arguments, to draw the selection again.
-     * @type {?Array<*>}
-     * @private
-     */
-    this.selectionArgs_ = null;
-
-    this.initialize_();
+    this.initialize();
   }
 
-  /** @override */
-  enterDocument() {
+  override enterDocument(): void {
     // Styles get their defaults here rather than in the constructor: a default can depend on the
     // parent node, which a node has once it is in the document.
-    this.nodeStyles_ = this.initializeNodeStyles_(this.nodeStyles_);
-    this.applyNodeStyles_();
+    this.nodeStyles = this.initializeNodeStyles(this.nodeStyles);
+    this.applyNodeStyles();
     super.enterDocument();
   }
 
   /**
    * Fills in the default configuration of the branch node styles a model leaves out.
-   * @param {?NodeStylesModel|?Object|undefined} model
-   * @return {!NodeStylesModel}
-   * @protected
    */
-  initializeNodeStyles_(model) {
+  protected initializeNodeStyles(model?: Partial<NodeStylesModel> | null): Partial<NodeStylesModel> {
     model = model || {};
-    /** @type {!Object<string, !BaseNodeStyle>} */
+    const styles: Record<string, NodeStyleConfiguration | null> = model;
     const nodeStyles = env['nodeStyles'];
 
     for (let nodeStyle in nodeStyles) {
       const area = APPLICABLE_AREA.BRANCH_NODE;
 
       if (!model.hasOwnProperty(nodeStyle) && nodeStyles[nodeStyle].applicableFor().has(area)) {
-        model[nodeStyle] = nodeStyles[nodeStyle].getDefaultConfiguration(area, this.getNodeType());
+        styles[nodeStyle] = nodeStyles[nodeStyle].getDefaultConfiguration(area, this.getNodeType());
       }
     }
 
-    return /** @type {!NodeStylesModel} */ (model);
+    return model;
   }
 
   /**
    * Adds the child nodes the node starts with.
-   * @private
    */
-  initialize_() {
-    this.nodes_.forEach(node => {
+  private initialize(): void {
+    this.nodes.forEach(node => {
       this.addChild(node, true);
     });
   }
 
-  /** @override */
-  addChildAt(child, index, render = false) {
+  override addChildAt(child: Component | null, index: number, render = false): void {
     super.addChildAt(child, index, render);
     this.dispatchEvent(NodeEventType.CHILDREN_CHANGE);
   }
 
-  /** @override */
-  removeChild(child, unrender = false) {
+  override removeChild(child: string | Component | null, unrender = false): Component | null {
     const removed = super.removeChild(child, unrender);
     if (removed) {
       this.dispatchEvent(NodeEventType.CHILDREN_CHANGE);
@@ -145,22 +130,20 @@ export class BranchNode extends Node {
 
   /**
    * Renders every child again, as after a change to the branch node that affects them.
-   * @override
    */
-  renderContent() {
+  override renderContent(): void {
     this.forEachChild((child) => {
-      child.renderContent();
+      (child as Node).renderContent();
     });
   }
 
   /**
    * Sets the branch node's styles, as inline styles, on its element or on another element.
-   * @param {!Element=} opt_element The element to style; the node's own element by default.
-   * @protected
+   * @param target The element to style; the node's own element by default.
    */
-  applyNodeStyles_(opt_element) {
+  protected applyNodeStyles(target?: Element): void {
     // TODO: Skip the update when the element already has these styles.
-    const element = opt_element || this.getElement();
+    const element = target || this.getElement();
     if (element) {
       const nodeStyles = BaseNodeStyle.getStylesheetsMapFor(
           env['nodeStyles'], this.getBranchNodeStyles(), APPLICABLE_AREA.BRANCH_NODE, this.getNodeType());
@@ -168,34 +151,30 @@ export class BranchNode extends Node {
     }
   }
 
-  /** @override */
-  getCssClass() {
+  override getCssClass(): string {
     return BranchNode.CSS_CLASS;
   }
 
   /**
    * The length follows the offset rules for branch nodes.
-   * @return {number}
-   * @override
    */
-  getLength() {
+  override getLength(): number {
     let length = 0;
     this.forEachChild((child) => {
-      length += child.getLength();
+      length += (child as Node).getLength();
     });
 
     return length + Math.max(this.getChildCount() - 1, 0);
   }
 
   /**
-   * @return {number} The sum of the children's heights.
-   * @override
+   * @return The sum of the children's heights.
    */
-  getHeight() {
+  override getHeight(): number {
     let height = 0;
 
     this.forEachChild((child) => {
-      height += child.getHeight();
+      height += (child as Node).getHeight();
     });
 
     // TODO: Add the height that branch node styles add, if any.
@@ -206,17 +185,15 @@ export class BranchNode extends Node {
   /**
    * The width the node has: the parent branch node's width, or the document's content width for a
    * top-level node, less the indents.
-   * @return {number}
-   * @override
    */
-  getWidth() {
+  override getWidth(): number {
     let width = 0;
-    const parent = /** @type {!BranchNode|null} */(this.getParent());
+    const parent = this.getParent();
 
     if (parent instanceof BranchNode) {
       const parentWidth = parent.getBranchNodeStyles().width;
       const parentIndent = parent.getBranchNodeStyles().indent ?? 0;
-      width += parentWidth !== DEFAULT_WIDTH_VALUE ? /** @type {number} */(parentWidth) : parent.getWidth();
+      width += parentWidth !== DEFAULT_WIDTH_VALUE ? parentWidth as number : parent.getWidth();
       width -= parentIndent;
     } else {
       const documentSettings = getActiveDocumentSettings();
@@ -228,14 +205,13 @@ export class BranchNode extends Node {
     return width;
   }
 
-  /** @override */
-  hasContent() {
+  override hasContent(): boolean {
     const length = this.getChildCount();
-    let loopChild;
+    let loopChild: Node;
 
     for (let i = 0; i < length; i++) {
 
-      loopChild = this.getChildNodeAt(i);
+      loopChild = this.getChildNodeAt(i)!;
       if (loopChild.hasContent()) {
         return true;
       }
@@ -243,45 +219,43 @@ export class BranchNode extends Node {
     return false;
   }
 
-  /** @override */
-  applyTextStyle(textStyle, configuration, opt_startOffset = 0, opt_endOffset = this.getLength()) {
-    if (opt_startOffset === opt_endOffset) { return; }
+  override applyTextStyle(textStyle: TextStyle, configuration: Record<string, unknown>, startOffset = 0,
+      endOffset = this.getLength()): void {
+    if (startOffset === endOffset) { return; }
 
     let loopOffset = 0;
     let childCount = this.getChildCount();
 
     for (let i = 0; i < childCount; i++) {
       if (i > 0) { loopOffset++; }
-      if (loopOffset > opt_endOffset) { break; }
+      if (loopOffset > endOffset) { break; }
 
-      let loopNode = this.getChildNodeAt(i);
+      let loopNode = this.getChildNodeAt(i)!;
       let loopNodeLength = loopNode.getLength();
       let endLoopOffset = loopOffset + loopNodeLength;
-      let isStartOffsetInRange = opt_startOffset >= loopOffset && opt_startOffset < endLoopOffset;
-      let isEndOffsetInRange = opt_endOffset > loopOffset && opt_endOffset <= endLoopOffset;
-      let isInRange = opt_startOffset < loopOffset && opt_endOffset > endLoopOffset;
+      let isStartOffsetInRange = startOffset >= loopOffset && startOffset < endLoopOffset;
+      let isEndOffsetInRange = endOffset > loopOffset && endOffset <= endLoopOffset;
+      let isInRange = startOffset < loopOffset && endOffset > endLoopOffset;
 
       // The range starts in this child, ends in it, or covers it.
       if (isStartOffsetInRange || isEndOffsetInRange || isInRange) {
-        let startOffset = isStartOffsetInRange ? opt_startOffset - loopOffset : 0;
-        let endOffset = isEndOffsetInRange ? opt_endOffset - loopOffset : loopNodeLength;
+        let childStart = isStartOffsetInRange ? startOffset - loopOffset : 0;
+        let childEnd = isEndOffsetInRange ? endOffset - loopOffset : loopNodeLength;
 
-        loopNode.applyTextStyle(textStyle, configuration, startOffset, endOffset);
+        loopNode.applyTextStyle(textStyle, configuration, childStart, childEnd);
       }
 
       loopOffset += loopNodeLength;
     }
   }
 
-  /** @override */
-  clearTextStyles(textStyle, opt_startOffset, opt_endOffset) {
+  override clearTextStyles(textStyle: TextStyle, startOffset?: number, endOffset?: number): void {
     this.forEachChildInOffset((child, start, end) => {
       child.clearTextStyles(textStyle, start, end);
-    }, true, opt_startOffset, opt_endOffset);
+    }, true, startOffset, endOffset);
   }
 
-  /** @override */
-  applyTextStyles(styles) {
+  override applyTextStyles(styles: TextStyleRange[]): void {
     const stylesLength = styles.length;
 
     if (stylesLength > 0) {
@@ -290,10 +264,10 @@ export class BranchNode extends Node {
 
       for (let i = 0; i < childCount; i++) {
         if (i > 0) { loopStartOffset++; }
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let loopEndOffset = loopStartOffset + child.getLength();
         let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
-        let loopStyles = [];
+        let loopStyles: TextStyleRange[] = [];
 
         for (let i = 0; i < stylesLength; i++) {
           let style = styles[i];
@@ -317,22 +291,21 @@ export class BranchNode extends Node {
 
   /**
    * Combines the node styles of the children in a range: a style the children differ in is null.
-   * @param {number=} opt_startOffset The zero-based offset at which to begin.
-   * @param {number=} opt_endOffset The zero-based offset before which to end.
-   * @return {!NodeStylesModel}
-   * @override
+   * @param startOffset The zero-based offset at which to begin.
+   * @param endOffset The zero-based offset before which to end.
    */
-  getNodeStyles(opt_startOffset = 0, opt_endOffset = this.getLength()) {
+  override getNodeStyles(startOffset = 0, endOffset = this.getLength()): NodeStylesModel {
     const childCount = this.getChildCount();
-    const extractionRange = new NumberRange(opt_startOffset, opt_endOffset);
+    const extractionRange = new NumberRange(startOffset, endOffset);
     let loopStartOffset = 0;
-    let /** !NodeStylesModel|!Object */ nodeStyles = new NodeStylesModel();
+    const nodeStyles = new NodeStylesModel();
+    const common: Record<NodeStyle, NodeStylesModel[NodeStyle]> = nodeStyles;
     let initialized = false;
-    let loopStyles;
+    let loopStyles: NodeStylesModel;
 
-    for (let i = 0; i < childCount && loopStartOffset <= opt_endOffset; i++) {
+    for (let i = 0; i < childCount && loopStartOffset <= endOffset; i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(extractionRange, loopRange);
@@ -340,14 +313,15 @@ export class BranchNode extends Node {
       if (intersection != null) {
         const start = intersection.start - loopStartOffset;
         const end = intersection.end - loopStartOffset;
-        loopStyles = /** @type {!Object} */ (child.getNodeStyles(start, end));
+        loopStyles = child.getNodeStyles(start, end);
 
         if (initialized) {
-          for (let key in nodeStyles) {
+          for (const name in nodeStyles) {
+            const key = name as NodeStyle;
             if (nodeStyles[key] !== loopStyles[key]) {
-              nodeStyles[key] = null;
+              common[key] = null;
             } else {
-              nodeStyles[key] = unsafeClone(loopStyles[key]);
+              common[key] = unsafeClone(loopStyles[key]);
             }
           }
         } else {
@@ -359,42 +333,39 @@ export class BranchNode extends Node {
       loopStartOffset = loopEndOffset;
     }
 
-    return /** @type {!NodeStylesModel} */(nodeStyles);
+    return nodeStyles;
   }
 
   /**
-   * @return {!NodeStylesModel} The branch node's own styles.
+   * @return The branch node's own styles.
    */
-  getBranchNodeStyles() {
-    return /** @type {!NodeStylesModel} */(this.nodeStyles_ || {});
+  getBranchNodeStyles(): Partial<NodeStylesModel> {
+    return this.nodeStyles || {};
   }
 
   /**
    * Sets one of the branch node's own styles and renders the node again.
-   * @param {!NodeStyle} nodeStyle
-   * @param {?Object|string|number} configuration
    */
-  setBranchNodeStyle(nodeStyle, configuration) {
-    const model = /** @type {!Object<string, ?Object|string|number>} */ (this.nodeStyles_);
+  setBranchNodeStyle<K extends NodeStyle>(nodeStyle: K, configuration: NodeStylesModel[K]): void {
+    const model = this.nodeStyles!;
     model[nodeStyle] = configuration;
 
-    this.applyNodeStyles_();
+    this.applyNodeStyles();
     this.dispatchEvent(new ContentRenderingReadyEvent(this));
   }
 
   /**
-   * @return {!Content} A new Content with the content of all the children, one after another.
-   * @override
+   * @return A new Content with the content of all the children, one after another.
    */
-  getContent() {
+  override getContent(): Content {
     const content = new Content('', {});
     this.forEachChild((child) => {
-      content.appendText(child.getContent());
+      content.appendText((child as Node).getContent());
     });
 
     // Empty content takes its default text styles from the first child.
     if (content.getLength() === 0) {
-      content.setDefaultStyles(this.getChildNodeAt(0).getContent().getDefaultStyles());
+      content.setDefaultStyles(this.getChildNodeAt(0)!.getContent().getDefaultStyles());
     }
 
     return content;
@@ -402,37 +373,34 @@ export class BranchNode extends Node {
 
   /**
    * The offsets follow the offset rules for branch nodes.
-   * @param {number} startOffset The zero-based offset at which to begin.
-   * @param {number=} opt_endOffset The zero-based offset before which to end; the end of the node by default.
-   * @return {!Content}
-   * @override
+   * @param startOffset The zero-based offset at which to begin.
+   * @param endOffset The zero-based offset before which to end; the end of the node by default.
    */
-  getContentAt(startOffset, opt_endOffset = this.getLength()) {
+  override getContentAt(startOffset: number, endOffset = this.getLength()): Content {
     let content = new Content('', {});
 
     this.forEachChildInOffset((child, start, end) => {
       let loopContent = child.getContentAt(start, end);
       content.appendText(loopContent);
-    }, false, startOffset, opt_endOffset);
+    }, false, startOffset, endOffset);
 
     return content;
   }
 
-  /** @override */
-  modifyTextStylesAndUpdate(startOffset, endOffset, textStyle, configuration, stylePreprocessor,
-      opt_data, opt_thisArg) {
+  override modifyTextStylesAndUpdate(startOffset: number, endOffset: number | undefined, textStyle: TextStyle,
+      configuration: Record<string, unknown>, stylePreprocessor: StylePreprocessor, data?: object,
+      thisArg?: object): void {
     this.forEachChildInOffset((child, start, end) => {
-      child.modifyTextStylesAndUpdate(start, end, textStyle, configuration, stylePreprocessor, opt_data, opt_thisArg);
+      child.modifyTextStylesAndUpdate(start, end, textStyle, configuration, stylePreprocessor, data, thisArg);
     }, false, startOffset, endOffset);
   }
 
   /**
    * Inserts content into the child at an offset, which follows the offset rules for branch nodes.
-   * @param {!Content} content The content to insert.
-   * @param {number} offset The offset to insert at. Can't be negative.
-   * @override
+   * @param content The content to insert.
+   * @param offset The offset to insert at. Can't be negative.
    */
-  insertContentAt(content, offset) {
+  override insertContentAt(content: Content, offset: number): void {
     if (content.getLength() === 0) { return; }
 
     let childCount = this.getChildCount();
@@ -441,7 +409,7 @@ export class BranchNode extends Node {
     for (let i = 0; i < childCount && loopOffset <= offset; i++) {
       if (i > 0) { loopOffset++; }
 
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let childLength = child.getLength();
 
       if (offset >= loopOffset && offset <= loopOffset + childLength) {
@@ -456,33 +424,33 @@ export class BranchNode extends Node {
   /**
    * Selects the range in each child it covers. Every child but the last in the range selects an extra
    * space at its end, which shows the selection going on to the next child.
-   * @param {number=} opt_startOffset The start of the selection; the start of the node by default.
-   * @param {number=} opt_endOffset The end of the selection; the end of the node by default.
-   * @param {boolean=} opt_addExtraSpace Whether to draw an extra space at the end of the node.
-   * @param {boolean=} opt_isDocumentSelectionCollapsed Whether the document's selection is collapsed.
-   * @override
+   * @param startOffset The start of the selection; the start of the node by default.
+   * @param endOffset The end of the selection; the end of the node by default.
+   * @param addExtraSpace Whether to draw an extra space at the end of the node.
+   * @param isDocumentSelectionCollapsed Whether the document's selection is collapsed.
    */
-  select(opt_startOffset = 0, opt_endOffset = this.getLength(), opt_addExtraSpace, opt_isDocumentSelectionCollapsed) {
+  override select(startOffset = 0, endOffset = this.getLength(), addExtraSpace?: boolean,
+      isDocumentSelectionCollapsed?: boolean): void {
     // Extending a selection selects every node in it again; only the changed ones redraw.
-    const key = `${opt_startOffset}:${opt_endOffset}:${!!opt_addExtraSpace}:${!!opt_isDocumentSelectionCollapsed}`;
-    if (this.selectionRange_ && key === this.selectionKey_) {
+    const key = `${startOffset}:${endOffset}:${!!addExtraSpace}:${!!isDocumentSelectionCollapsed}`;
+    if (this.selectionRange && key === this.selectionKey) {
       return;
     }
     this.unselect();
 
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
-    let rangeToSelect = new NumberRange(opt_startOffset, opt_endOffset);
-    let startNodeOffsetInfo;
-    let endNodeOffsetInfo;
-    let loopOffsetInfo;
-    let child;
-    let endChildInSelection;
+    let rangeToSelect = new NumberRange(startOffset, endOffset);
+    let startNodeOffsetInfo: NodeOffsetInfo | undefined;
+    let endNodeOffsetInfo: NodeOffsetInfo;
+    let loopOffsetInfo: NodeOffsetInfo;
+    let child: Node;
+    let endChildInSelection: Node | undefined;
 
-    for (let i = 0; i < childCount && (loopStartOffset < opt_endOffset || loopStartOffset === 0); i++) {
+    for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) { loopStartOffset++; }
 
-      child = this.getChildNodeAt(i);
+      child = this.getChildNodeAt(i)!;
       let childLength = child.getLength();
       let loopEndOffset = loopStartOffset + childLength;
       let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
@@ -491,12 +459,12 @@ export class BranchNode extends Node {
       if (intersection) {
         let startSelection = intersection.start - loopStartOffset;
         let endSelection = intersection.end - loopStartOffset;
-        child.select(startSelection, endSelection, opt_addExtraSpace || loopEndOffset < opt_endOffset,
-            opt_isDocumentSelectionCollapsed);
+        child.select(startSelection, endSelection, addExtraSpace || loopEndOffset < endOffset,
+            isDocumentSelectionCollapsed);
         endChildInSelection = child;
 
         if (startNodeOffsetInfo === undefined) {
-          loopOffsetInfo = child.getSelectionRange().getStartOffset();
+          loopOffsetInfo = child.getSelectionRange()!.getStartOffset();
           startNodeOffsetInfo =
               new NodeOffsetInfo(loopOffsetInfo.getNode(),
                   loopOffsetInfo.getLine(),
@@ -504,7 +472,7 @@ export class BranchNode extends Node {
                   loopOffsetInfo.getLineOffset(),
                   loopOffsetInfo.getNodeOffset(),
                   this,
-                  opt_startOffset);
+                  startOffset);
         }
       }
 
@@ -512,73 +480,67 @@ export class BranchNode extends Node {
     }
 
     if (endChildInSelection && startNodeOffsetInfo) {
-      loopOffsetInfo = endChildInSelection.getSelectionRange().getEndOffset();
+      loopOffsetInfo = endChildInSelection.getSelectionRange()!.getEndOffset();
       endNodeOffsetInfo =
           new NodeOffsetInfo(loopOffsetInfo.getNode(), loopOffsetInfo.getLine(),
               loopOffsetInfo.getLineIndex(), loopOffsetInfo.getLineOffset(),
-              loopOffsetInfo.getNodeOffset(), this, opt_endOffset);
+              loopOffsetInfo.getNodeOffset(), this, endOffset);
 
-      this.selectionRange_ =
+      this.selectionRange =
           new NodeRange(startNodeOffsetInfo, endNodeOffsetInfo);
-      this.selectionKey_ = key;
-      this.selectionArgs_ = [opt_startOffset, opt_endOffset, opt_addExtraSpace, opt_isDocumentSelectionCollapsed];
+      this.selectionKey = key;
+      this.selectionArgs = [startOffset, endOffset, addExtraSpace, isDocumentSelectionCollapsed];
     }
   }
 
-  /** @override */
-  refreshSelection() {
-    const args = this.selectionArgs_;
+  override refreshSelection(): void {
+    const args = this.selectionArgs;
     if (args) {
       this.unselect();
       this.select(...args);
     }
   }
 
-  /** @override */
-  showContent() {
-    this.forEachChild((child) => /** @type {!Node} */(child).showContent());
+  override showContent(): void {
+    this.forEachChild((child) => (child as Node).showContent());
   }
 
-  /** @override */
-  unselect() {
-    this.selectionKey_ = null;
-    this.selectionArgs_ = null;
-    if (this.selectionRange_) {
-      let selectionRange = this.selectionRange_;
-      let startOffset = /** @type {number} */ (selectionRange.getStartOffset().getBranchNodeOffset());
-      let endOffset = /** @type {number} */  (selectionRange.getEndOffset().getBranchNodeOffset());
+  override unselect(): void {
+    this.selectionKey = null;
+    this.selectionArgs = null;
+    if (this.selectionRange) {
+      let selectionRange = this.selectionRange;
+      let startOffset = selectionRange.getStartOffset().getBranchNodeOffset()!;
+      let endOffset = selectionRange.getEndOffset().getBranchNodeOffset()!;
 
       this.forEachChildInOffset((child) => {
         child.unselect();
       }, true, startOffset, endOffset);
 
-      this.selectionRange_ = null;
+      this.selectionRange = null;
     }
   }
 
-  /** @override */
-  getSelectionRange() {
-    return this.selectionRange_;
+  override getSelectionRange(): NodeRange | null {
+    return this.selectionRange;
   }
 
-  /** @override */
-  isSelectedEntirely() {
-    const selectionRange = this.selectionRange_;
+  override isSelectedEntirely(): boolean {
+    const selectionRange = this.selectionRange;
 
     return selectionRange != null &&
         selectionRange.getStartOffset().getBranchNodeOffset() === 0 &&
         selectionRange.getEndOffset().getBranchNodeOffset() === this.getLength();
   }
 
-  /** @override */
-  getSelectedContent() {
-    let selectedContent = null;
-    const selectionRange = this.selectionRange_;
+  override getSelectedContent(): Content | null {
+    let selectedContent: Content | null = null;
+    const selectionRange = this.selectionRange;
 
     if (selectionRange != null) {
       const startOffset =
-          /** @type {number} */(selectionRange.getStartOffset().getBranchNodeOffset());
-      const endOffset = /** @type {number} */(selectionRange.getEndOffset().getBranchNodeOffset());
+          selectionRange.getStartOffset().getBranchNodeOffset()!;
+      const endOffset = selectionRange.getEndOffset().getBranchNodeOffset()!;
       selectedContent = this.getContentAt(startOffset, endOffset);
     }
 
@@ -587,17 +549,16 @@ export class BranchNode extends Node {
 
   /**
    * Applies a node style to the selected children, or to every child when the node has no selection.
-   * @param {!NodeStyle} nodeStyle Node style.
-   * @param {?Object|string|number} configuration The style's configuration.
-   * @override
+   * @param nodeStyle Node style.
+   * @param configuration The style's configuration.
    */
-  applyNodeStyle(nodeStyle, configuration) {
-    const selectionRange = this.selectionRange_;
-    let startOffset, endOffset;
+  override applyNodeStyle<K extends NodeStyle>(nodeStyle: K, configuration: NodeStylesModel[K]): void {
+    const selectionRange = this.selectionRange;
+    let startOffset: number, endOffset: number;
 
     if (selectionRange) {
-      startOffset = /** @type {number} */ (selectionRange.getStartOffset().getBranchNodeOffset());
-      endOffset = /** @type {number} */ (selectionRange.getEndOffset().getBranchNodeOffset());
+      startOffset = selectionRange.getStartOffset().getBranchNodeOffset()!;
+      endOffset = selectionRange.getEndOffset().getBranchNodeOffset()!;
     } else {
       startOffset = 0;
       endOffset = this.getLength();
@@ -609,7 +570,7 @@ export class BranchNode extends Node {
 
     for (let i = 0; i < childCount && loopStartOffset <= endOffset; i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopContentRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(contentRange, loopContentRange);
@@ -623,17 +584,15 @@ export class BranchNode extends Node {
   }
 
   /**
-   * @param {boolean=} selectedContentOnly Whether to include only the selected children. A node without
+   * @param selectedContentOnly Whether to include only the selected children. A node without
    *    a selection gives its whole model.
-   * @return {!BranchNodeModel}
-   * @override
    */
-  toModel(selectedContentOnly) {
-    const selectionRange = this.selectionRange_;
+  override toModel(selectedContentOnly?: boolean): BranchNodeModel {
+    const selectionRange = this.selectionRange;
     const startNodeOffset = selectionRange?.getStartOffset().getBranchNodeOffset();
     const endNodeOffset = selectionRange?.getEndOffset().getBranchNodeOffset();
-    const startOffset = /** @type {number} */ (selectedContentOnly && startNodeOffset ? startNodeOffset : 0);
-    const endOffset = /** @type {number} */ (selectedContentOnly && endNodeOffset ? endNodeOffset : this.getLength());
+    const startOffset = selectedContentOnly && startNodeOffset ? startNodeOffset : 0;
+    const endOffset = selectedContentOnly && endNodeOffset ? endNodeOffset : this.getLength();
     const childCount = this.getChildCount();
     const contentRange = new NumberRange(startOffset, endOffset);
     const model = new BranchNodeModel();
@@ -643,13 +602,13 @@ export class BranchNode extends Node {
 
     for (let i = 0, loopStartOffset = 0; i < childCount && loopStartOffset <= endOffset; i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopContentRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(contentRange, loopContentRange);
 
       if (intersection) {
-        model.childNodes.push(child.toModel(selectedContentOnly));
+        model.childNodes.push(child.toModel(selectedContentOnly) as BranchNodeModel['childNodes'][number]);
       }
 
       loopStartOffset = loopEndOffset;
@@ -660,21 +619,21 @@ export class BranchNode extends Node {
 
   /**
    * Converts an offset in a descendant node to an offset in this node.
-   * @param {!NodeOffsetInfo} offsetInfo The offset in the descendant.
-   * @return {number} The offset in this node.
+   * @param offsetInfo The offset in the descendant.
+   * @return The offset in this node.
    */
-  getOffsetForInnerNode(offsetInfo) {
+  getOffsetForInnerNode(offsetInfo: NodeOffsetInfo): number {
     let child = offsetInfo.getNode();
     let offset = offsetInfo.getNodeOffset();
-    let parent;
+    let parent: Component | null;
 
-    while(parent = /** @type {!Node} */(child.getParent())) {
+    while (parent = child.getParent()) {
       // TODO: indexOfChild searches the children one by one; a map from child to index would not.
       if (parent instanceof BranchNode) {
         let childIndex = parent.indexOfChild(child);
 
         for (let i = childIndex - 1; i >= 0; i--) {
-          offset += parent.getChildNodeAt(i).getLength() + 1;
+          offset += parent.getChildNodeAt(i)!.getLength() + 1;
         }
 
         child = parent;
@@ -686,10 +645,9 @@ export class BranchNode extends Node {
     return offset;
   }
 
-  /** @override */
-  getRangeOffsetForOffset(offset, opt_considerEndOfLineOffset) {
+  override getRangeOffsetForOffset(offset: number, considerEndOfLineOffset?: boolean): RangeOffset | null {
     let length = this.getLength();
-    let rangeOffset = null;
+    let rangeOffset: RangeOffset | null = null;
 
     if (offset >= 0 && offset <= length) {
       let childCount = this.getChildCount();
@@ -698,11 +656,11 @@ export class BranchNode extends Node {
       for (let i = 0; i < childCount && loopOffset <= offset; i++) {
         if (i > 0) { loopOffset++; }
 
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let childLength = child.getLength();
 
         if (offset >= loopOffset && offset <= loopOffset + childLength) {
-          let loopRangeOffset = child.getRangeOffsetForOffset(offset - loopOffset, opt_considerEndOfLineOffset);
+          let loopRangeOffset = child.getRangeOffsetForOffset(offset - loopOffset, considerEndOfLineOffset)!;
           let loopOffsetInfo = loopRangeOffset.getNodeOffsetInfo();
           let nodeOffsetInfo = new NodeOffsetInfo(
               loopOffsetInfo.getNode(), loopOffsetInfo.getLine(),
@@ -719,10 +677,9 @@ export class BranchNode extends Node {
     return rangeOffset;
   }
 
-  /** @override */
-  getWordRangeOffsetFromOffset(offset) {
+  override getWordRangeOffsetFromOffset(offset: number): Range | null {
     let length = this.getLength();
-    let range = null;
+    let range: Range | null = null;
 
     if (offset >= 0 && offset < length) {
       let childCount = this.getChildCount();
@@ -731,7 +688,7 @@ export class BranchNode extends Node {
       for (let i = 0; i < childCount && loopOffset <= offset; i++) {
         if (i > 0) { loopOffset++; }
 
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let childLength = child.getLength();
 
         if (offset >= loopOffset && offset <= loopOffset + childLength) {
@@ -753,46 +710,42 @@ export class BranchNode extends Node {
     return range;
   }
 
-  /** @override */
-  getBottommostOffsetByX(x) {
-    const lastNode = this.getChildNodeAt(this.getChildCount() - 1);
+  override getBottommostOffsetByX(x: number): RangeOffset {
+    const lastNode = this.getChildNodeAt(this.getChildCount() - 1)!;
     const lastNodeBottommostOffsetByX = lastNode.getBottommostOffsetByX(x);
     return this.getRangeOffsetForChildRangeOffset(lastNodeBottommostOffsetByX);
   }
 
-  /** @override */
-  getTopmostOffsetByX(x) {
-    const firstNode = this.getChildNodeAt(0);
+  override getTopmostOffsetByX(x: number): RangeOffset {
+    const firstNode = this.getChildNodeAt(0)!;
     const firstNodeTopmostOffsetByX = firstNode.getTopmostOffsetByX(x);
     return this.getRangeOffsetForChildRangeOffset(firstNodeTopmostOffsetByX);
   }
 
   /**
    * Gets the start of the last leaf node in the tree. A branch node has at least one leaf node.
-   * @return {!RangeOffset}
    */
-  getBottommostLeafNodeOffset() {
-    let bottomNode = this.getChildNodeAt(this.getChildCount() - 1);
+  getBottommostLeafNodeOffset(): RangeOffset {
+    let bottomNode = this.getChildNodeAt(this.getChildCount() - 1)!;
 
     while (bottomNode instanceof BranchNode) {
-      bottomNode = bottomNode.getChildNodeAt(bottomNode.getChildCount() - 1);
+      bottomNode = bottomNode.getChildNodeAt(bottomNode.getChildCount() - 1)!;
     }
 
     return this.getRangeOffsetForChildRangeOffset(
-        /** @type {!RangeOffset} */(bottomNode.getRangeOffsetForOffset(0)));
+        bottomNode.getRangeOffsetForOffset(0)!);
   }
 
   /**
    * Gets the start of the leaf node above the node at an offset, in this node's tree.
-   * @param {!RangeOffset} offset
-   * @return {!RangeOffset|undefined} Undefined when no leaf node is above.
+   * @return Undefined when no leaf node is above.
    */
-  getInnerNodeAboveNodeInOffset(offset) {
+  getInnerNodeAboveNodeInOffset(offset: RangeOffset): RangeOffset | undefined {
     let currentNode = offset.getNode();
-    let parent = /** @type {!Node} */(currentNode.getParent());
-    let currentNodeIndex;
-    let nodeAbove;
-    let rangeOffset;
+    let parent = currentNode.getParent();
+    let currentNodeIndex: number;
+    let nodeAbove: Node | null | undefined;
+    let rangeOffset: RangeOffset | undefined;
 
     while (parent instanceof BranchNode && !nodeAbove) {
       currentNodeIndex = parent.indexOfChild(currentNode);
@@ -801,19 +754,19 @@ export class BranchNode extends Node {
         nodeAbove = parent.getChildNodeAt(currentNodeIndex - 1);
 
         // A branch node above: go down to its last leaf node.
-        while(nodeAbove instanceof BranchNode) {
+        while (nodeAbove instanceof BranchNode) {
           nodeAbove = nodeAbove.getChildNodeAt(nodeAbove.getChildCount() - 1);
         }
       } else {
         currentNode = parent;
-        parent = /** @type {!Node} */(currentNode.getParent());
+        parent = currentNode.getParent();
       }
     }
 
     if (nodeAbove) {
       rangeOffset =
           this.getRangeOffsetForChildRangeOffset(
-              /** @type {!RangeOffset} */(nodeAbove.getRangeOffsetForOffset(0)));
+              nodeAbove.getRangeOffsetForOffset(0)!);
     }
 
     return rangeOffset;
@@ -821,16 +774,15 @@ export class BranchNode extends Node {
 
   /**
    * Gets the start, or the end, of the leaf node below the node at an offset, in this node's tree.
-   * @param {!RangeOffset} offset
-   * @param {boolean=} opt_endNodeOffset Whether to get the end of the node below instead of its start.
-   * @return {!RangeOffset|undefined} Undefined when no leaf node is below.
+   * @param endNodeOffset Whether to get the end of the node below instead of its start.
+   * @return Undefined when no leaf node is below.
    */
-  getInnerNodeBelowNodeInOffset(offset, opt_endNodeOffset = false) {
+  getInnerNodeBelowNodeInOffset(offset: RangeOffset, endNodeOffset = false): RangeOffset | undefined {
     let currentNode = offset.getNode();
-    let parent = /** @type {!Node} */(currentNode.getParent());
-    let currentNodeIndex = parent.indexOfChild(currentNode);
-    let nodeBelow;
-    let rangeOffset;
+    let parent = currentNode.getParent();
+    let currentNodeIndex = parent!.indexOfChild(currentNode);
+    let nodeBelow: Node | null | undefined;
+    let rangeOffset: RangeOffset | undefined;
 
     while (!nodeBelow && parent instanceof BranchNode) {
       if (currentNodeIndex < parent.getChildCount() - 1) {
@@ -843,16 +795,15 @@ export class BranchNode extends Node {
       } else {
         currentNode = parent;
         parent = parent.getParent();
-        currentNodeIndex = parent.indexOfChild(currentNode);
+        currentNodeIndex = parent!.indexOfChild(currentNode);
       }
     }
 
     if (nodeBelow) {
-      let nodeBelowOffset = opt_endNodeOffset ? nodeBelow.getLength() : 0;
+      let nodeBelowOffset = endNodeOffset ? nodeBelow.getLength() : 0;
       rangeOffset =
           this.getRangeOffsetForChildRangeOffset(
-              /** @type {!RangeOffset} */
-              (nodeBelow.getRangeOffsetForOffset(nodeBelowOffset)));
+              nodeBelow.getRangeOffsetForOffset(nodeBelowOffset)!);
     }
 
     return rangeOffset;
@@ -860,10 +811,8 @@ export class BranchNode extends Node {
 
   /**
    * Converts a range offset in a descendant node to one that also carries the offset in this node.
-   * @param {!RangeOffset} childRangeOffset
-   * @return {!RangeOffset}
    */
-  getRangeOffsetForChildRangeOffset(childRangeOffset) {
+  getRangeOffsetForChildRangeOffset(childRangeOffset: RangeOffset): RangeOffset {
     const firstNodeOffsetInfo = childRangeOffset.getNodeOffsetInfo();
     const nodeOffsetInfo = new NodeOffsetInfo(
         firstNodeOffsetInfo.getNode(), firstNodeOffsetInfo.getLine(),
@@ -875,31 +824,28 @@ export class BranchNode extends Node {
         childRangeOffset.getNodeBounds());
   }
 
-  /** @override */
-  getOffsetBelow(startOffset, x) {
+  override getOffsetBelow(startOffset: RangeOffset, x: number): RangeOffset | undefined {
     const offset =
-        /** @type {number} */
-        (startOffset.getNodeOffsetInfo().getBranchNodeOffset());
+        startOffset.getNodeOffsetInfo().getBranchNodeOffset()!;
     let childCount = this.getChildCount();
     let length = this.getLength();
     let loopOffset = 0;
     let i = 0;
-    let rangeOffset;
+    let rangeOffset: RangeOffset | undefined;
 
     // Ask the child at the offset.
     if (offset >= 0 && offset <= length) {
-      while(i < childCount && loopOffset <= offset) {
+      while (i < childCount && loopOffset <= offset) {
         if (i > 0) { loopOffset++; }
 
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let childLength = child.getLength();
 
         if (offset >= loopOffset && offset <= loopOffset + childLength) {
           if (child instanceof BranchNode) {
             let currentOffsetInfo = startOffset.getNodeOffsetInfo();
             let startOffsetBranchNodeOffset =
-                /** @type {number} */
-                (startOffset.getNodeOffsetInfo().getBranchNodeOffset());
+                startOffset.getNodeOffsetInfo().getBranchNodeOffset()!;
             let nodeOffsetInfo = new NodeOffsetInfo(
                 currentOffsetInfo.getNode(), currentOffsetInfo.getLine(),
                 currentOffsetInfo.getLineIndex(), currentOffsetInfo.getLineOffset(),
@@ -922,7 +868,7 @@ export class BranchNode extends Node {
 
     // On the child's last line: the first line of the next child.
     if (!rangeOffset && i + 1 < childCount) {
-      rangeOffset = this.getChildNodeAt(i + 1).getTopmostOffsetByX(x);
+      rangeOffset = this.getChildNodeAt(i + 1)!.getTopmostOffsetByX(x);
     }
 
     if (rangeOffset) {
@@ -932,31 +878,28 @@ export class BranchNode extends Node {
     return rangeOffset;
   }
 
-  /** @override */
-  getOffsetAbove(startOffset, x) {
+  override getOffsetAbove(startOffset: RangeOffset, x: number): RangeOffset | undefined {
     const offset =
-        /** @type {number} */
-        (startOffset.getNodeOffsetInfo().getBranchNodeOffset());
+        startOffset.getNodeOffsetInfo().getBranchNodeOffset()!;
     let childCount = this.getChildCount();
     let length = this.getLength();
     let loopOffset = 0;
     let i = 0;
-    let rangeOffset;
+    let rangeOffset: RangeOffset | undefined;
 
     // Ask the child at the offset.
     if (offset >= 0 && offset <= length) {
-      while(i < childCount && loopOffset <= offset) {
+      while (i < childCount && loopOffset <= offset) {
         if (i > 0) { loopOffset++; }
 
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let childLength = child.getLength();
 
         if (offset >= loopOffset && offset <= loopOffset + childLength) {
           if (child instanceof BranchNode) {
             let currentOffsetInfo = startOffset.getNodeOffsetInfo();
             let startBranchNodeOffset =
-                /** @type {number} */
-                (startOffset.getNodeOffsetInfo().getBranchNodeOffset());
+                startOffset.getNodeOffsetInfo().getBranchNodeOffset()!;
             let nodeOffsetInfo = new NodeOffsetInfo(
                 currentOffsetInfo.getNode(), currentOffsetInfo.getLine(),
                 currentOffsetInfo.getLineIndex(), currentOffsetInfo.getLineOffset(),
@@ -979,7 +922,7 @@ export class BranchNode extends Node {
 
     // On the child's first line: the last line of the child before.
     if (!rangeOffset && i - 1 >= 0) {
-      rangeOffset = this.getChildNodeAt(i - 1).getBottommostOffsetByX(x);
+      rangeOffset = this.getChildNodeAt(i - 1)!.getBottommostOffsetByX(x);
     }
 
     if (rangeOffset) {
@@ -992,23 +935,21 @@ export class BranchNode extends Node {
   /**
    * Moving back from the start of a child goes to the end of the child before; moving forward from
    * the end of a child goes to the start of the next.
-   * @param {number} offset Zero-based node offset.
-   * @param {!DIRECTIONS} direction The direction in which to move.
-   * @param {!GRANULARITY} granularity The size of the step: GRANULARITY.CHAR or GRANULARITY.WORD only.
-   * @return {?RangeOffset}
-   * @override
+   * @param offset Zero-based node offset.
+   * @param direction The direction in which to move.
+   * @param granularity The size of the step: GRANULARITY.CHAR or GRANULARITY.WORD only.
    */
-  getRangeOffsetAround(offset, direction, granularity) {
+  override getRangeOffsetAround(offset: number, direction: DIRECTIONS, granularity: GRANULARITY): RangeOffset | null {
     let childCount = this.getChildCount();
     let length = this.getLength();
     let loopOffset = 0;
-    let rangeOffset = null;
+    let rangeOffset: RangeOffset | null = null;
 
     if (offset >= 0 && offset <= length) {
       for (let i = 0; i < childCount && loopOffset <= offset; i++) {
         if (i > 0) { loopOffset++; }
 
-        let child = this.getChildNodeAt(i);
+        let child = this.getChildNodeAt(i)!;
         let childLength = child.getLength();
 
         if (offset === loopOffset && direction === DIRECTIONS.BACKWARD) {
@@ -1042,26 +983,24 @@ export class BranchNode extends Node {
   /**
    * Finds the child at y with a binary search and asks it. A point above or below the node resolves to
    * its first or last child.
-   * @param {number} x Horizontal coordinate in the viewport.
-   * @param {number} y Vertical coordinate in the viewport.
-   * @return {?RangeOffset}
-   * @override
+   * @param x Horizontal coordinate in the viewport.
+   * @param y Vertical coordinate in the viewport.
    */
-  getRangeOffsetFromPoint(x, y) {
+  override getRangeOffsetFromPoint(x: number, y: number): RangeOffset | null {
     this.requestAttach();
-    const nodeBounds = getBounds(this.getElement());
+    const nodeBounds = getBounds(this.getElement()!);
     const innerY = Math.min(Math.max(y - nodeBounds.top, 0), nodeBounds.height);
     const searchYCoordinate = nodeBounds.top + innerY;
     let startChildIndex = 0;
     let endChildIndex = this.getChildCount() - 1;
-    let loopIndex;
-    let loopChild;
-    let loopBounds;
+    let loopIndex: number;
+    let loopChild: Node;
+    let loopBounds: Rect;
 
     while (startChildIndex <= endChildIndex) {
       loopIndex = Math.floor((startChildIndex + endChildIndex) / 2);
-      loopChild = /** @type {!Node} */(this.getChildNodeAt(loopIndex));
-      loopBounds = getBounds(loopChild.getElement());
+      loopChild = this.getChildNodeAt(loopIndex)!;
+      loopBounds = getBounds(loopChild.getElement()!);
 
       if (searchYCoordinate >= loopBounds.top &&
           searchYCoordinate <= loopBounds.top + loopBounds.height) {
@@ -1073,7 +1012,7 @@ export class BranchNode extends Node {
       }
     }
 
-    let rangeOffset = loopChild.getRangeOffsetFromPoint(x, y);
+    let rangeOffset = loopChild!.getRangeOffsetFromPoint(x, y);
 
     if (rangeOffset) {
       rangeOffset = this.getRangeOffsetForChildRangeOffset(rangeOffset);
@@ -1083,39 +1022,35 @@ export class BranchNode extends Node {
   }
 
   /**
-   * @param {number} index Zero-based index.
-   * @return {?Node} The child node at the index, or null if there is none.
+   * @param index Zero-based index.
+   * @return The child node at the index, or null if there is none.
    */
-  getChildNodeAt(index) {
-    return /** @type {!Node} */ (this.getChildAt(index));
+  getChildNodeAt(index: number): Node | null {
+    return this.getChildAt(index) as Node | null;
   }
 
   /**
    * Subclasses implement it.
-   * @override
    */
-  getOuterHtml(startOffset, opt_endOffset) {
+  override getOuterHtml(startOffset: number, endOffset?: number): string {
     throw new Error('getOuterHtml method not implemented');
   }
 
   /**
    * A branch node has no text of its own to append to: use insertContentAt, or override it as List does.
-   * @param {!Content} content The content to append.
-   * @override
+   * @param content The content to append.
    */
-  appendText(content) {
+  override appendText(content: Content): void {
     throw new Error('Please use insertContentAt method to insert new content or implement appendText logic');
   }
 
   /**
    * The children's text in the range, one child per line.
-   * @param {number=} opt_startOffset The zero-based offset at which to begin.
-   * @param {number=} opt_endOffset The zero-based offset before which to end.
-   * @return {string}
-   * @override
+   * @param startOffset The zero-based offset at which to begin.
+   * @param endOffset The zero-based offset before which to end.
    */
-  toPlainText(opt_startOffset = 0, opt_endOffset = this.getLength()) {
-    const textArray = [];
+  override toPlainText(startOffset = 0, endOffset = this.getLength()): string {
+    const textArray: string[] = [];
 
     this.forEachChildInOffset((child, start, end) => {
       if (child instanceof BranchNode) {
@@ -1123,81 +1058,76 @@ export class BranchNode extends Node {
       } else {
         textArray.push(child.getContentAt(start, end).getText());
       }
-    }, false, opt_startOffset, opt_endOffset);
+    }, false, startOffset, endOffset);
 
     return textArray.join('\n');
   }
 
   /**
    * Subclasses implement it.
-   * @override
    */
-  removeAt(startOffset, opt_endOffset = this.getLength(), opt_currentSelectionRange) {
+  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null): void {
     throw new Error('removeAt method not implemented');
   }
 
   /**
    * Subclasses implement it.
-   * @override
    */
-  getNodeType() {
+  override getNodeType(): BranchNodeModel['nodeType'] {
     throw new Error('getNodeType method not implemented');
   }
 
   /**
    * Subclasses implement it.
-   * @override
    */
-  split(nodeOffsetInfo) {
+  override split(nodeOffsetInfo: NodeOffsetInfo): Node {
     throw new Error('split method not implemented');
   }
 
   /**
    * Inserts a node at an offset, which follows the offset rules for branch nodes. Subclasses implement it.
-   * @param {!Node} node The node to insert.
-   * @param {number} offset The offset to insert the node at.
-   * @return {?RangeOffset} The offset at the end of the inserted node.
+   * @param node The node to insert.
+   * @param offset The offset to insert the node at.
+   * @return The offset at the end of the inserted node.
    */
-  insertNodeAt(node, offset) {
+  insertNodeAt(node: Node, offset: number): RangeOffset | null {
     throw new Error('insertNodeAt method not implemented');
   }
 
   /**
    * Starts a new line at an offset, as Enter does inside the node. Subclasses implement it.
-   * @param {!NodeOffsetInfo} nodeOffsetInfo
-   * @return {?RangeOffset} The offset where the new line starts.
+   * @return The offset where the new line starts.
    */
-  newLine(nodeOffsetInfo) {
+  newLine(nodeOffsetInfo: NodeOffsetInfo): RangeOffset | null {
     throw new Error('newLine method not implemented');
   }
 
   /**
    * Whether the node holds a single leaf node, directly or through nested branch nodes of one.
    * Subclasses implement it.
-   * @return {boolean}
    */
-  isSingleChildNode() {
+  isSingleChildNode(): boolean {
     throw new Error('isSingleChildNode method not implemented');
   }
 
   /**
    * Calls a function for each child in a range, in order, with the child's part of the range.
-   * @param {function(!Node, number, number): void} callback Called with the child and the start and end
+   * @param callback Called with the child and the start and end
    *    of the range in the child's own offsets.
-   * @param {boolean=} ignoreCollapsedIntersection Whether to call it also for a child the range only
+   * @param ignoreCollapsedIntersection Whether to call it also for a child the range only
    *    touches, with an empty part. By default those are skipped.
-   * @param {number=} opt_startOffset The zero-based offset at which to begin.
-   * @param {number=} opt_endOffset The zero-based offset before which to end.
+   * @param startOffset The zero-based offset at which to begin.
+   * @param endOffset The zero-based offset before which to end.
    */
-  forEachChildInOffset(
-      callback, ignoreCollapsedIntersection = false, opt_startOffset = 0, opt_endOffset = this.getLength()) {
+  forEachChildInOffset(callback: (child: Node, start: number, end: number) => void,
+      ignoreCollapsedIntersection = false, startOffset = 0, endOffset = this.getLength()): void {
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
-    let contentRange = new NumberRange(opt_startOffset, opt_endOffset);
+    let contentRange = new NumberRange(startOffset, endOffset);
 
-    for (let i = 0; i < childCount && (loopStartOffset < opt_endOffset || loopStartOffset === 0); i++) {
+    for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(contentRange, loopRange);
@@ -1207,7 +1137,7 @@ export class BranchNode extends Node {
       if (intersection != null && startEndIntersection) {
         const start = intersection.start - loopStartOffset;
         const end = intersection.end - loopStartOffset;
-        callback(/** @type {!Node} */(child), start, end);
+        callback(child, start, end);
       }
 
       loopStartOffset = loopEndOffset;
@@ -1216,18 +1146,11 @@ export class BranchNode extends Node {
 
   /**
    * Moves every child of another branch node to the end of this one.
-   * @param {!BranchNode} fromNode The node to take the children from; it is left empty.
+   * @param fromNode The node to take the children from; it is left empty.
    */
-  merge(fromNode) {
+  merge(fromNode: BranchNode): void {
     while (fromNode.getChildCount() !== 0) {
       this.addChild(fromNode.removeChild(fromNode.getChildNodeAt(0), true), true);
     }
   }
 }
-
-/**
- * CSS class every branch node's element has.
- * @type {string}
- * @override
- */
-BranchNode.CSS_CLASS = 'itulau-branch-node';

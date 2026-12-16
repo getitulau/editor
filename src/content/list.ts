@@ -7,7 +7,7 @@
  * In the JSON model it is a node with `nodeType: 'list'` and child nodes.
  */
 import {APPLICABLE_AREA} from '../style/node/base_node_style.ts';
-import {BranchNode} from './branch_node.js';
+import {BranchNode} from './branch_node.ts';
 import {Content} from './content.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {LeafNode} from './leaf_node.ts';
@@ -19,77 +19,76 @@ import {env} from '../env.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
-/** @import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts' */
-/** @import {Component} from '../ui/component.ts' */
-/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
-/** @import {Node} from './node.ts' */
-/** @import {Range} from '../range/range.ts' */
-/** @import {RangeOffset} from '../range/range_offset.ts' */
+import type {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
+import type {Component} from '../ui/component.ts';
+import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
+import type {Node} from './node.ts';
+import type {Range} from '../range/range.ts';
+import type {RangeOffset} from '../range/range_offset.ts';
 
 /**
  * A list of items and nested lists.
- * @extends {BranchNode}
  */
 export class List extends BranchNode {
+  /** CSS class of a list's element. */
+  static override readonly CSS_CLASS = 'itulau-list';
+
+  /** A list contains list items and nested lists. */
+  declare getChildNodeAt: (index: number) => List | ListItem | null;
+
   /**
-   * @param {!Array<!List|!ListItem>=} opt_items The list's items and nested lists.
-   * @param {?Partial<NodeStylesModel>=} opt_nodeStyles The list's own styles, such as its indent.
+   * @param items The list's items and nested lists.
+   * @param nodeStyles The list's own styles, such as its indent.
    */
-  constructor(opt_items, opt_nodeStyles) {
-    super(opt_items, opt_nodeStyles);
+  constructor(items?: Array<List | ListItem>, nodeStyles?: Partial<NodeStylesModel> | null) {
+    super(items, nodeStyles);
   }
 
-  /** @override */
-  getCssClass() {
+  override getCssClass(): string {
     return List.CSS_CLASS;
   }
 
-  /** @override */
-  getNodeType() {
+  override getNodeType(): typeof NodeType.LIST {
     return NodeType.LIST;
   }
 
   /**
-   * @param {number} startOffset The zero-based offset at which to begin.
-   * @param {number=} opt_endOffset The zero-based offset before which to end; the end of the list by default.
-   * @return {string} The items in the range as a `<ul>` element with the list's styles.
-   * @override
+   * @param startOffset The zero-based offset at which to begin.
+   * @param endOffset The zero-based offset before which to end; the end of the list by default.
+   * @return The items in the range as a `<ul>` element with the list's styles.
    */
-  getOuterHtml(startOffset, opt_endOffset = this.getLength()) {
+  override getOuterHtml(startOffset: number, endOffset = this.getLength()): string {
     const element = createElement('ul');
-    const htmlList = [];
+    const htmlList: string[] = [];
 
     this.forEachChildInOffset((child, start, end) => {
       htmlList.push(child.getOuterHtml(start, end));
-    }, false, startOffset, opt_endOffset);
+    }, false, startOffset, endOffset);
 
     element.innerHTML = htmlList.join('');
-    this.applyNodeStyles_(element);
+    this.applyNodeStyles(element);
     return element.outerHTML;
   }
 
   /**
-   * @return {boolean} Whether the list holds a single item, directly or through nested lists of one.
-   * @override
+   * @return Whether the list holds a single item, directly or through nested lists of one.
    */
-  isSingleChildNode() {
+  override isSingleChildNode(): boolean {
     if (this.getChildCount() !== 1) {
       return false;
     }
 
-    const firstNode = this.getChildNodeAt(0);
-    return firstNode instanceof LeafNode ? true : (/** @type {!BranchNode} */(firstNode)).isSingleChildNode();
+    const firstNode = this.getChildNodeAt(0)!;
+    return firstNode instanceof LeafNode ? true : firstNode.isSingleChildNode();
   }
 
   /**
    * Splits the item at an offset into two items, as Enter does in a list.
-   * @param {!NodeOffsetInfo} nodeOffsetInfo
-   * @return {?RangeOffset} The offset at the start of the new item.
-   * @override
+   * @return The offset at the start of the new item.
    */
-  newLine(nodeOffsetInfo) {
+  override newLine(nodeOffsetInfo: NodeOffsetInfo): RangeOffset | null {
     const activeItem = nodeOffsetInfo.getNode();
-    const parentList = /** @type {!List} */ (activeItem.getParent());
+    const parentList = activeItem.getParent() as List;
     const activeItemIndex = parentList.indexOfChild(activeItem);
     const contentToMove = activeItem.split(nodeOffsetInfo);
     parentList.addChildAt(contentToMove, activeItemIndex + 1, true);
@@ -100,25 +99,24 @@ export class List extends BranchNode {
   /**
    * Removes a range across items. Items wholly in the range go, and the items where it starts and ends
    * are joined. A list left with no items keeps one empty item.
-   * @param {number} startOffset The zero-based offset at which to begin removing.
-   * @param {number=} opt_endOffset The zero-based offset before which to end removing.
-   * @param {?Range=} opt_currentSelectionRange The document's current selection.
-   * @override
+   * @param startOffset The zero-based offset at which to begin removing.
+   * @param endOffset The zero-based offset before which to end removing.
+   * @param currentSelectionRange The document's current selection.
    */
-  removeAt(startOffset, opt_endOffset = this.getLength(), opt_currentSelectionRange) {
-    const nodesToRemove = [];
+  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null): void {
+    const nodesToRemove: Array<List | ListItem> = [];
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
-    let contentRange = new NumberRange(startOffset, opt_endOffset);
-    let startNode = /** @type {?Node} */ (this.getRangeOffsetForOffset(startOffset, true)?.getNode());
-    let endNode = /** @type {?Node} */ (this.getRangeOffsetForOffset(opt_endOffset, true)?.getNode());
+    let contentRange = new NumberRange(startOffset, endOffset);
+    let startNode = this.getRangeOffsetForOffset(startOffset, true)?.getNode();
+    let endNode = this.getRangeOffsetForOffset(endOffset, true)?.getNode();
 
-    for (let i = 0; i < childCount && (loopStartOffset < opt_endOffset || loopStartOffset === 0); i++) {
+    for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) {
         loopStartOffset++;
       }
 
-      const child = this.getChildNodeAt(i);
+      const child = this.getChildNodeAt(i)!;
       const childLength = child.getLength();
       const loopEndOffset = loopStartOffset + childLength;
       const loopRange = new NumberRange(loopStartOffset, loopEndOffset);
@@ -131,14 +129,14 @@ export class List extends BranchNode {
         if (start === 0 && end === child.getLength()) {
           // A selection within this one item clears its text but keeps the item.
           if (child instanceof ListItem &&
-              opt_currentSelectionRange?.getStartRangeOffset().getNode() === child &&
-              opt_currentSelectionRange?.getEndRangeOffset().getNode() === child) {
+              currentSelectionRange?.getStartRangeOffset().getNode() === child &&
+              currentSelectionRange?.getEndRangeOffset().getNode() === child) {
             child.removeAt(start, end);
           } else {
             nodesToRemove.push(child);
           }
         } else {
-          child.removeAt(start, end, opt_currentSelectionRange);
+          child.removeAt(start, end, currentSelectionRange);
         }
       }
 
@@ -151,7 +149,7 @@ export class List extends BranchNode {
 
     // Join the items where the range started and ended.
     if (startNode !== endNode && startNode?.isInDocument() && endNode?.isInDocument()) {
-      const endNodeParent = endNode.getParent();
+      const endNodeParent = endNode.getParent()!;
       startNode.appendText(endNode.getContent());
       endNodeParent.removeChild(endNode, true);
       List.removeParentEmptyList(endNodeParent);
@@ -166,22 +164,19 @@ export class List extends BranchNode {
   /**
    * Indents the items in a range one level. Each item moves into a nested list, joining a nested list
    * next to it when there is one. It stops at an item that would get too narrow.
-   * @param {number=} opt_startOffset
-   * @param {number=} opt_endOffset
-   * @return {boolean} Whether any item moved.
-   * @override
+   * @return Whether any item moved.
    */
-  increaseIndent(opt_startOffset = 0, opt_endOffset = this.getLength()) {
-    const nodesToModify = [];
+  override increaseIndent(startOffset = 0, endOffset = this.getLength()): boolean {
+    const nodesToModify: Array<List | ListItem> = [];
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
-    let contentRange = new NumberRange(opt_startOffset, opt_endOffset);
+    let contentRange = new NumberRange(startOffset, endOffset);
     let result = false;
     let nodesNotModified = false;
 
-    for (let i = 0; i < childCount && (loopStartOffset < opt_endOffset || loopStartOffset === 0); i++) {
+    for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(contentRange, loopRange);
@@ -203,7 +198,7 @@ export class List extends BranchNode {
     for (let item of nodesToModify) {
       let loopNode = item;
       while (!(loopNode instanceof ListItem)) {
-        loopNode = loopNode.getChildNodeAt(0);
+        loopNode = loopNode.getChildNodeAt(0)!;
       }
 
       if (loopNode.getWidth() - DEFAULT_INDENT_STEP < DEFAULT_INDENT_STEP) {
@@ -211,7 +206,7 @@ export class List extends BranchNode {
         break;
       }
 
-      const parentList = /** @type {!List} */(item.getParent());
+      const parentList = item.getParent() as List;
       const index = parentList.indexOfChild(item);
       const neighborAbove = parentList.getChildNodeAt(index - 1);
       const neighborBelow = parentList.getChildNodeAt(index + 1);
@@ -224,7 +219,7 @@ export class List extends BranchNode {
         neighborAbove.addChild(item, true);
         let neighborBelowChildCount = neighborBelow.getChildCount();
         while (neighborBelowChildCount-- > 0) {
-          const item = /** @type {!List} */(neighborBelow).getChildNodeAt(0);
+          const item = neighborBelow.getChildNodeAt(0);
           neighborAbove.addChild(neighborBelow.removeChild(item, true), true);
         }
         parentList.removeChild(neighborBelow, true);
@@ -237,8 +232,8 @@ export class List extends BranchNode {
         // A new nested list copies this list's styles. With no indent, it takes the default one.
         const parentListNodeStyles = unsafeClone(this.getBranchNodeStyles());
         if (parentListNodeStyles?.indent === 0) {
-          parentListNodeStyles.indent =
-              env['nodeStyles'].indent.getDefaultConfiguration(APPLICABLE_AREA.BRANCH_NODE, this.getNodeType());
+          parentListNodeStyles.indent = env['nodeStyles'].indent.getDefaultConfiguration(
+              APPLICABLE_AREA.BRANCH_NODE, this.getNodeType()) as number;
         }
 
         parentList.addChildAt(new List([item], parentListNodeStyles), index, true);
@@ -250,22 +245,18 @@ export class List extends BranchNode {
 
   /**
    * Outdents the items in a range one level.
-   * @param {number=} opt_startOffset
-   * @param {number=} opt_endOffset
-   * @return {boolean} Whether any item moved or lost its indent.
-   * @override
+   * @return Whether any item moved or lost its indent.
    */
-  decreaseIndent(opt_startOffset = 0, opt_endOffset = this.getLength()) {
+  override decreaseIndent(startOffset = 0, endOffset = this.getLength()): boolean {
     let result = false;
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
-    const contentRange = new NumberRange(opt_startOffset, opt_endOffset);
-    /** @type {!Array<?Node>} */
-    const itemsToDecrease = [];
+    const contentRange = new NumberRange(startOffset, endOffset);
+    const itemsToDecrease: ListItem[] = [];
 
-    for (let i = 0; i < childCount && (loopStartOffset < opt_endOffset || loopStartOffset === 0); i++) {
+    for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) { loopStartOffset++; }
-      let child = this.getChildNodeAt(i);
+      let child = this.getChildNodeAt(i)!;
       let loopEndOffset = loopStartOffset + child.getLength();
       let loopRange = new NumberRange(loopStartOffset, loopEndOffset);
       let intersection = NumberRange.intersection(contentRange, loopRange);
@@ -288,7 +279,7 @@ export class List extends BranchNode {
     }
 
     for (let item of itemsToDecrease) {
-      result = this.decreaseItemIndent_(/** @type {!ListItem} */(item)) || result;
+      result = this.decreaseItemIndent(item) || result;
     }
 
     return result;
@@ -297,12 +288,10 @@ export class List extends BranchNode {
   /**
    * Moves an item out of its nested list to the level above. For an item of a top-level list, it
    * clears the list's indent instead.
-   * @param {!ListItem} item
-   * @return {boolean} Whether anything changed.
-   * @private
+   * @return Whether anything changed.
    */
-  decreaseItemIndent_(item) {
-    const parent = item.getParent();
+  private decreaseItemIndent(item: ListItem): boolean {
+    const parent = item.getParent() as List;
     const parentParent = parent.getParent();
 
     if (parentParent instanceof List) {
@@ -317,11 +306,11 @@ export class List extends BranchNode {
         parentParent.addChildAt(parent.removeChild(item, true), parentIndex + 1, true);
       } else {
         // In the middle, the list splits around it.
-        const itemsToMove = [];
-        let child;
+        const itemsToMove: Array<List | ListItem> = [];
+        let child: Component | null;
 
-        while(child = parent.getChildAt(index + 1)) {
-          itemsToMove.push(parent.removeChild(child, true));
+        while (child = parent.getChildAt(index + 1)) {
+          itemsToMove.push(parent.removeChild(child, true) as List | ListItem);
         }
 
         parentParent.addChildAt(parent.removeChild(item, true), parentIndex + 1, true);
@@ -345,64 +334,55 @@ export class List extends BranchNode {
 
   /**
    * Splits the list at an offset: this list keeps the items before it.
-   * @param {!NodeOffsetInfo} nodeOffsetInfo
-   * @return {!Node} A new list with the items after the offset. At offset 0, this list itself,
+   * @return A new list with the items after the offset. At offset 0, this list itself,
    *    removed from its parent.
-   * @override
    */
-  split(nodeOffsetInfo) {
+  override split(nodeOffsetInfo: NodeOffsetInfo): List {
     const offset = nodeOffsetInfo.getRootNodeOffset();
 
     if (offset === 0) {
-      return /** @type {!List} */(this.getParent().removeChild(this, true));
+      return this.getParent()!.removeChild(this, true) as List;
     }
 
-    /**
-     * @type {!Array<{child: !Node, move: boolean}>}
-     */
-    const nodesToInsert = [];
+    const nodesToInsert: Array<{child: Node, move: boolean}> = [];
 
-    /**
-     * @type {!Array<!Node>}
-     */
-    const nodes = [];
+    const nodes: Node[] = [];
 
     this.forEachChildInOffset((child, start, end) => {
       if (start === 0 && child.getLength() === end) {
         nodesToInsert.push({child, move: true});
       } else {
-        const childToInsert = child.split(child.getRangeOffsetForOffset(start).getNodeOffsetInfo());
+        const childToInsert = child.split(child.getRangeOffsetForOffset(start)!.getNodeOffsetInfo());
         nodesToInsert.push({child: childToInsert, move: false});
       }
     }, true, offset);
 
     for (let nodeInfo of nodesToInsert) {
       if (nodeInfo.move) {
-        let parent = nodeInfo.child.getParent();
+        let parent = nodeInfo.child.getParent()!;
         parent.removeChild(nodeInfo.child, true);
       }
       nodes.push(nodeInfo.child);
     }
 
-    return new List(/** @type {!Array<!List|!ListItem>} */(nodes), unsafeClone(this.getBranchNodeStyles()));
+    return new List(nodes as Array<List | ListItem>, unsafeClone(this.getBranchNodeStyles()));
   }
 
   /**
    * Appends the content to the list's last item.
-   * @param {!Content} content The content to append.
-   * @override
+   * @param content The content to append.
    */
-  appendText(content) {
+  override appendText(content: Content): void {
     this.insertContentAt(content, this.getLength());
   }
 
   /**
    * Removes the list's first item, from a nested list too, and returns it. Lists left empty go.
-   * @return {?ListItem} The item, or null for a list with no items.
+   * @return The item, or null for a list with no items.
    */
-  shiftLine() {
+  shiftLine(): ListItem | null {
     if (this.getChildCount() > 0) {
-      const firstListItem = /** @type {!ListItem} */ (this.getRangeOffsetForOffset(0).getNodeOffsetInfo().getNode());
+      const firstListItem = this.getRangeOffsetForOffset(0)!.getNodeOffsetInfo().getNode() as ListItem;
       let parent = firstListItem.getParent();
 
       if (parent != null) {
@@ -418,34 +398,32 @@ export class List extends BranchNode {
 
   /**
    * Takes the items in a range out of the list as paragraphs, as turning a list off does.
-   * @param {number} startOffset
-   * @param {number=} opt_endOffset
-   * @return {!Array<!Node>} The paragraphs, then a list of the items after the range, if any. None of
+   * @return The paragraphs, then a list of the items after the range, if any. None of
    *    them is in the document yet.
    */
-  extractListItemsInRange(startOffset, opt_endOffset = this.getLength()) {
-    let startRangeOffset = this.getRangeOffsetForOffset(startOffset, true);
-    const endRangeOffset = this.getRangeOffsetForOffset(opt_endOffset, true);
+  extractListItemsInRange(startOffset: number, endOffset = this.getLength()): Node[] {
+    let startRangeOffset = this.getRangeOffsetForOffset(startOffset, true)!;
+    const endRangeOffset = this.getRangeOffsetForOffset(endOffset, true)!;
     const startInnerNodeOffset = startRangeOffset.getNodeOffsetInfo().getNodeOffset();
-    const listItems = [];
-    const result = [];
+    const listItems: ListItem[] = [];
+    const result: Node[] = [];
 
     if (startInnerNodeOffset !== 0) {
-      startRangeOffset = this.getRangeOffsetForOffset(startOffset - startInnerNodeOffset, true);
+      startRangeOffset = this.getRangeOffsetForOffset(startOffset - startInnerNodeOffset, true)!;
     }
 
-    const nodeBelow = /** @type {!List} */(this.split(startRangeOffset.getNodeOffsetInfo()));
+    const nodeBelow = this.split(startRangeOffset.getNodeOffsetInfo());
 
     // Take every item from the first in the range to the last.
     if (startRangeOffset.getNodeOffsetInfo().getLine() !== endRangeOffset.getNodeOffsetInfo().getLine()) {
       const endRangeNode = endRangeOffset.getNodeOffsetInfo().getNode();
-      while (nodeBelow.getRangeOffsetForOffset(0, true).getNodeOffsetInfo().getNode() !== endRangeNode) {
-        listItems.push(nodeBelow.shiftLine());
+      while (nodeBelow.getRangeOffsetForOffset(0, true)!.getNodeOffsetInfo().getNode() !== endRangeNode) {
+        listItems.push(nodeBelow.shiftLine()!);
       }
-      listItems.push(nodeBelow.shiftLine());
+      listItems.push(nodeBelow.shiftLine()!);
     } else {
       // The range is within one item.
-      listItems.push(nodeBelow.shiftLine());
+      listItems.push(nodeBelow.shiftLine()!);
     }
 
     for (const item of listItems) {
@@ -462,31 +440,26 @@ export class List extends BranchNode {
   /**
    * Fills in the default configuration of the styles a model leaves out. A top-level list has no
    * indent by default.
-   * @param {?NodeStylesModel|?Object|undefined} model
-   * @return {!NodeStylesModel}
-   * @override
    */
-  initializeNodeStyles_(model) {
-    model = /** @type {!NodeStylesModel} */(model || {});
+  protected override initializeNodeStyles(model?: Partial<NodeStylesModel> | null): Partial<NodeStylesModel> {
+    model = model || {};
     const isFirstLevel = !(this.getParent() instanceof List);
     if (isFirstLevel && (model == null || model.indent == null)) {
       model.indent = 0;
     }
 
-    return super.initializeNodeStyles_(model);
+    return super.initializeNodeStyles(model);
   }
 
   /**
-   * @param {boolean=} selectedContentOnly Whether to include only the selected children.
-   * @return {!BranchNodeModel}
-   * @override
+   * @param selectedContentOnly Whether to include only the selected children.
    */
-  toModel(selectedContentOnly) {
+  override toModel(selectedContentOnly?: boolean): BranchNodeModel {
     const model = super.toModel(selectedContentOnly);
     // The model leaves out an indent of 0, the indent style's default, but a nested list without one loads
     // one indent step in.
     if (this.getParent() instanceof List && this.getBranchNodeStyles().indent === 0) {
-      model.nodeStyles.indent = 0;
+      model.nodeStyles!.indent = 0;
     }
 
     return model;
@@ -494,20 +467,19 @@ export class List extends BranchNode {
 
   /**
    * A list takes no nodes other than its items: it inserts nothing.
-   * @param {!Node} node The node to insert.
-   * @param {number} offset The offset to insert the node at.
-   * @return {?RangeOffset} Always null.
-   * @override
+   * @param node The node to insert.
+   * @param offset The offset to insert the node at.
+   * @return Always null.
    */
-  insertNodeAt(node, offset) {
+  override insertNodeAt(node: Node, offset: number): null {
     return null;
   }
 
   /**
    * Removes a list left with no items, and each enclosing list that becomes empty in turn.
-   * @param {?List|?Component} parent The list to check.
+   * @param parent The list to check.
    */
-  static removeParentEmptyList(parent) {
+  static removeParentEmptyList(parent: Component | null): void {
     while (parent instanceof List && parent.getChildCount() === 0) {
       let child = parent;
       parent = parent.getParent();
@@ -518,10 +490,3 @@ export class List extends BranchNode {
     }
   }
 }
-
-/**
- * CSS class of a list's element.
- * @type {string}
- * @override
- */
-List.CSS_CLASS = 'itulau-list';

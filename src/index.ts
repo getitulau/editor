@@ -19,7 +19,7 @@ export {setFocusToEditor} from './base.ts';
 export {DocumentType} from './document/document_type.ts';
 export {PaperSize} from './document/paper_size.ts';
 export {PaginatedDocumentContent} from './document/paginated_document_content.ts';
-export {List} from './content/list.js';
+export {List} from './content/list.ts';
 export {Range} from './range/range.ts';
 
 export {FontStylesCommand} from './command/font_styles_command.ts';

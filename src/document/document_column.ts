@@ -12,7 +12,7 @@
  * with the document settings and ColumnOptions, render it, and add the nodes as
  * its children.
  */
-import {BranchNode} from '../content/branch_node.js';
+import {BranchNode} from '../content/branch_node.ts';
 import {Component} from '../ui/component.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {LeafNode} from '../content/leaf_node.ts';

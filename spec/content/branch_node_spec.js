@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/branch_node.js. Nodes render into a detached
+ * @fileoverview Specs for src/content/branch_node.ts. Nodes render into a detached
  * parent element through the fixture wrappers in spec/fixtures.
  */
 import {BranchNodeModel, LeafNodeModel, NodeContentModel, TextAlign} from '../../src/typedefs.ts';
-import {BranchNode} from '../../src/content/branch_node.js';
+import {BranchNode} from '../../src/content/branch_node.ts';
 import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.ts';

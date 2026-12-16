@@ -13,7 +13,7 @@ import {DocumentType} from './document_type.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {ListItem} from '../content/list_item.ts';
-import {List} from '../content/list.js';
+import {List} from '../content/list.ts';
 import {NodeType} from '../content/node_type.ts';
 import {PagelessDocumentContent} from './pageless_document_content.js';
 import {PaginatedDocumentContent} from './paginated_document_content.ts';

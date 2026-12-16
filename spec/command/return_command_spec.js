@@ -8,7 +8,7 @@ import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {ListItem} from '../../src/content/list_item.ts';
-import {List} from '../../src/content/list.js';
+import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {ReturnCommand} from '../../src/command/return_command.js';

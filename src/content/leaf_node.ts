@@ -8,7 +8,7 @@
  * for it. Subclasses add their node type, CSS class and how they split.
  */
 import {APPLICABLE_AREA, BaseNodeStyle, type NodeStyleConfiguration} from '../style/node/base_node_style.ts';
-import {BranchNode} from './branch_node.js';
+import {BranchNode} from './branch_node.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
