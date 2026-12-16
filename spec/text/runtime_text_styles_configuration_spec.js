@@ -13,7 +13,7 @@ import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
-import {Paragraph} from '../../src/content/paragraph.js';
+import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';

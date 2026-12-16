@@ -6,10 +6,10 @@
  * selected items back into paragraphs instead. Run new ListCommand() through the command manager.
  */
 import {BaseNodeStyle} from '../style/node/base_node_style.ts';
-import {LeafNode} from '../content/leaf_node.js';
-import {ListItem} from '../content/list_item.js';
+import {LeafNode} from '../content/leaf_node.ts';
+import {ListItem} from '../content/list_item.ts';
 import {List} from '../content/list.js';
-import {Paragraph} from '../content/paragraph.js';
+import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {env} from '../env.ts';

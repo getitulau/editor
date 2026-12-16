@@ -6,7 +6,7 @@
  * otherwise it runs RemoveCommand to remove what is before the caret or the selected range.
  */
 import {Command} from './command.ts';
-import {LeafNode} from '../content/leaf_node.js';
+import {LeafNode} from '../content/leaf_node.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';

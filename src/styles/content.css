@@ -48,7 +48,7 @@
 }
 
 /*
- * The list item's indent leaves room for its bullet. It's the bullet width in list_item.js
+ * The list item's indent leaves room for its bullet. It's the bullet width in list_item.ts
  * (DEFAULT_BULLET_WIDTH_PIXELS), which the item's lines are narrower by: the two must match.
  */
 .itulau-list-item {

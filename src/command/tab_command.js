@@ -11,7 +11,7 @@ import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
 import {IndentCommand} from './indent_command.ts';
 import {InsertTextCommand} from './insert_text_command.ts';
-import {LeafNode} from '../content/leaf_node.js';
+import {LeafNode} from '../content/leaf_node.ts';
 import {OutdentCommand} from './outdent_command.ts';
 /** @import {Document} from '../document/document.js' */
 

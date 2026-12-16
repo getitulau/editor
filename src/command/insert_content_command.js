@@ -9,7 +9,7 @@
 import {BranchNode} from '../content/branch_node.js';
 import {Command} from './command.ts';
 import {Content} from '../content/content.ts';
-import {LeafNode} from '../content/leaf_node.js';
+import {LeafNode} from '../content/leaf_node.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */

@@ -9,11 +9,11 @@ import {BranchNodeModel, LeafNodeModel, NodeContentModel, TextAlign} from '../..
 import {BranchNode} from '../../src/content/branch_node.js';
 import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
-import {LeafNode} from '../../src/content/leaf_node.js';
+import {LeafNode} from '../../src/content/leaf_node.ts';
 import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {NodeType} from '../../src/content/node_type.ts';
-import {Paragraph} from '../../src/content/paragraph.js';
+import {Paragraph} from '../../src/content/paragraph.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {BranchNodeWrapper} from '../fixtures/branch_node_wrapper.js';
 import {LeafNodeWrapper} from '../fixtures/leaf_node_wrapper.js';

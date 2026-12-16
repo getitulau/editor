@@ -9,7 +9,7 @@ import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {List} from '../../src/content/list.js';
-import {Paragraph} from '../../src/content/paragraph.js';
+import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';

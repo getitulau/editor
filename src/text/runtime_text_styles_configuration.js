@@ -11,7 +11,7 @@ import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.ts';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
-import {LeafNode} from '../content/leaf_node.js';
+import {LeafNode} from '../content/leaf_node.ts';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {TextStyle} from '../style/text/text_style.ts';

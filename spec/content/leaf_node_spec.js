@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/leaf_node.js. Nodes render through
+ * @fileoverview Specs for src/content/leaf_node.ts. Nodes render through
  * LeafNodeWrapper from spec/fixtures.
  */
 import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
-import {LeafNode} from '../../src/content/leaf_node.js';
+import {LeafNode} from '../../src/content/leaf_node.ts';
 import {LineRange} from '../../src/range/line_range.ts';
 import {Line} from '../../src/content/line.ts';
 import {NodeRange} from '../../src/range/node_range.ts';

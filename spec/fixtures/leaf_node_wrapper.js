@@ -6,7 +6,7 @@
  * content is ready, as the document column would, and measures its own width, as there are no document
  * settings to take the width from.
  */
-import {LeafNode} from '../../src/content/leaf_node.js';
+import {LeafNode} from '../../src/content/leaf_node.ts';
 import {NodeEventType} from '../../src/content/node_event_type.ts';
 import {getSize} from '../../src/utils/style.ts';
 

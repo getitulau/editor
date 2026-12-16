@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/paragraph.js.
+ * @fileoverview Specs for src/content/paragraph.ts.
  */
 import {Content} from '../../src/content/content.ts';
 import {NodeType} from '../../src/content/node_type.ts';
 import {ParagraphWrapper} from '../fixtures/paragraph_wrapper.js';
-import {Paragraph} from '../../src/content/paragraph.js';
+import {Paragraph} from '../../src/content/paragraph.ts';
 import {createElement} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 /** @import {NodeOffsetInfo} from '../../src/range/node_offset_info.ts' */

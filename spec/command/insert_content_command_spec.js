@@ -8,9 +8,9 @@ import {BranchNodeModel, DocumentModel, NodeModel, LeafNodeModel} from '../../sr
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.js';
-import {LeafNode} from '../../src/content/leaf_node.js';
+import {LeafNode} from '../../src/content/leaf_node.ts';
 import {List} from '../../src/content/list.js';
-import {Paragraph} from '../../src/content/paragraph.js';
+import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {waitFor} from '../helpers.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';

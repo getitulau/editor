@@ -5,7 +5,7 @@
  * @fileoverview Converts pasted text to node models. Create a ClipboardConverter
  * and call plainTextToNodes() with the clipboard's text.
  */
-import {Paragraph} from '../content/paragraph.js';
+import {Paragraph} from '../content/paragraph.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {canonicalizeNewlines} from './string.ts';
 /** @import {NodeModel} from '../typedefs.ts' */
