@@ -9,12 +9,12 @@
  */
 import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.js';
-import {ContentRenderingReadyEvent} from './content_rendering_ready_event.js';
+import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.ts';
 import {LeafNodeModel} from '../typedefs.ts';
-import {Line} from './line.js';
+import {Line} from './line.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
 import {NodeStyle} from '../style/node/node_style.ts';

@@ -7,30 +7,28 @@
  */
 import {NodeEventType} from './node_event_type.ts';
 import {Event} from '../events/event.ts';
-/** @import {Node} from './node.js' */
+import type {Node} from './node.js';
 
 /**
  * A node's content is ready to render.
  */
 export class ContentRenderingReadyEvent extends Event {
+  private readonly startLineIndex: number;
+
   /**
-   * @param {!Node} target The node whose content is ready.
-   * @param {number=} opt_startLineIndex The first line to render again.
+   * @param target The node whose content is ready.
+   * @param startLineIndex The first line to render again.
    */
-  constructor(target, opt_startLineIndex = 0) {
+  constructor(target: Node, startLineIndex = 0) {
     super(NodeEventType.RENDERING_READY, target);
 
-    /**
-     * @const {number}
-     * @private
-     */
-    this.startLineIndex_ = opt_startLineIndex;
+    this.startLineIndex = startLineIndex;
   }
 
   /**
-   * @return {number} The first line to render again.
+   * @return The first line to render again.
    */
-  getStartLineIndex() {
-    return this.startLineIndex_;
+  getStartLineIndex(): number {
+    return this.startLineIndex;
   }
 }

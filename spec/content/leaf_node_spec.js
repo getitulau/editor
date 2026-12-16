@@ -9,7 +9,7 @@ import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.js';
 import {LineRange} from '../../src/range/line_range.ts';
-import {Line} from '../../src/content/line.js';
+import {Line} from '../../src/content/line.ts';
 import {NodeRange} from '../../src/range/node_range.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {Node} from '../../src/content/node.js';

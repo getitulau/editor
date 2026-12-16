@@ -29,7 +29,7 @@ and set `CI=1`.
 
 ## How the specs are organized
 
-- `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.js`.
+- `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.ts`.
 - `spec/setup.js` runs before every spec file outside `spec/release/`. It loads `page.css`, `fonts.css` and
   `editor.css`, and points `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
 - `spec/helpers.js` and `spec/test_events.js` hold shared helpers.

@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/content/line.js: rendering, selection, width and
+ * @fileoverview Specs for src/content/line.ts: rendering, selection, width and
  * alignment of a line.
  */
 import {Content} from '../../src/content/content.ts';
 import {getSize} from '../../src/utils/style.ts';
-import {Line} from '../../src/content/line.js';
+import {Line} from '../../src/content/line.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {TextAlign} from '../../src/typedefs.ts';
 import {isElementShown} from '../../src/utils/style.ts';

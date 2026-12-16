@@ -37,7 +37,7 @@ import {SelectionScroll} from './selection_scroll.ts';
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
 /** @import {Content} from '../content/content.ts' */
 /** @import {Document} from '../document/document.js' */
-/** @import {Line} from '../content/line.js' */
+/** @import {Line} from '../content/line.ts' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.

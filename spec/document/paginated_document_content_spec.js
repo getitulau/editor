@@ -11,7 +11,7 @@ import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
-import {Line} from '../../src/content/line.js';
+import {Line} from '../../src/content/line.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
 import {Range} from '../../src/range/range.ts';
 import {ReturnCommand} from '../../src/command/return_command.js';
