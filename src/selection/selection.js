@@ -8,7 +8,7 @@
  */
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {BranchNode} from '../content/branch_node.ts';
-import {Caret} from '../caret.js';
+import {Caret} from '../caret.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
@@ -16,7 +16,7 @@ import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {Node} from '../content/node.ts';
 import {Range} from '../range/range.ts';
-import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
+import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.ts';
 import {env} from '../env.ts';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.ts';
 import {getAncestorByClass, getElementByClass} from '../utils/dom.ts';

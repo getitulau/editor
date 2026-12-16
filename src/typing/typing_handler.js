@@ -20,7 +20,7 @@ import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
 import {RemoveCommand} from '../command/remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
-import {SelectionSource} from '../selection/selection_changed_event.js';
+import {SelectionSource} from '../selection/selection_changed_event.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.ts';
 import {TextStyle} from '../style/text/text_style.ts';
@@ -34,7 +34,7 @@ import {createDom} from '../utils/dom.ts';
 /** @import {Document} from '../document/document.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 /** @import {Selection} from '../selection/selection.js' */
-/** @import {SelectionChangedEvent} from '../selection/selection_changed_event.js' */
+/** @import {SelectionChangedEvent} from '../selection/selection_changed_event.ts' */
 
 /**
  * CSS class of the input element.

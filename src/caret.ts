@@ -11,70 +11,63 @@ import {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_style
 import {getBounds, setUnselectable} from './utils/style.ts';
 import {Component} from './ui/component.ts';
 import {listen} from './events/events.ts';
-/** @import {RangeOffset} from './range/range_offset.ts' */
+import type {RangeOffset} from './range/range_offset.ts';
+import type {Event} from './events/event.ts';
 
-/**
- * @extends {Component}
- */
 export class Caret extends Component {
+  /** CSS class of the caret element. */
+  static readonly CSS_CLASS = 'itulau-caret';
+
+  /** The caret keeps the default div created by Component. */
+  declare getElement: () => HTMLDivElement | null;
+
+  /** Stays true through the hidden part of each blink. */
+  private isVisible: boolean;
+
+  /** The blink interval. */
+  private blinkId?: number;
+
+  private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
+
   constructor() {
     super();
 
-    /**
-     * @type {boolean}
-     * @private
-     */
-    this.isVisible_ = false;
-
-    /**
-     * The blink interval.
-     * @type {number}
-     * @private
-     */
-    this.blinkId_;
-
-    /**
-     * @const {!RuntimeTextStylesConfiguration}
-     * @private
-     */
-    this.runtimeTextStylesConfiguration_ = RuntimeTextStylesConfiguration.getInstance();
+    this.isVisible = false;
+    this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
   }
 
-  /** @override */
-  createDom() {
+  override createDom(): void {
     super.createDom();
 
-    let element = this.getElement();
+    let element = this.getElement()!;
     element.classList.add(Caret.CSS_CLASS);
     setUnselectable(element, true);
     this.hide();
   }
 
-  /** @override */
-  enterDocument() {
+  override enterDocument(): void {
     super.enterDocument();
 
     listen(
-        this.runtimeTextStylesConfiguration_,
+        this.runtimeTextStylesConfiguration,
         RuntimeTextStylesConfigurationEventType.FONT_CONFIGURATION_CHANGE,
-        this.handleRuntimeFontConfigurationChange_, false, this);
+        this.handleRuntimeFontConfigurationChange, false, this);
     listen(
-        this.runtimeTextStylesConfiguration_,
+        this.runtimeTextStylesConfiguration,
         RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE,
-        this.handleRuntimeFontConfigurationChange_, false, this);
+        this.handleRuntimeFontConfigurationChange, false, this);
   }
 
   /**
    * Moves the caret to a range offset, at the height of the text there. Puts the offset's node in the DOM
    * if it is out of it, to measure it.
-   * @param {!RangeOffset} rangeOffset
    */
-  updateCaretPositionFromRangeOffset(rangeOffset) {
+  updateCaretPositionFromRangeOffset(rangeOffset: RangeOffset): void {
     rangeOffset.getNode().requestAttach();
     const offsetBounds = rangeOffset.getNodeBounds();
-    const element = this.getElement();
-    const parentBounds = getBounds(element.parentElement);
-    const nodeBounds = getBounds(rangeOffset.getNode().getElement());
+    const element = this.getElement()!;
+    const parentBounds = getBounds(element.parentElement!);
+    const nodeBounds = getBounds(rangeOffset.getNode().getElement()!);
     const leftDelta = nodeBounds.left - parentBounds.left;
     const caretLeft = leftDelta + offsetBounds.left;
     const caretTop = offsetBounds.top + nodeBounds.top - parentBounds.top;
@@ -84,37 +77,36 @@ export class Caret extends Component {
     element.style.height = offsetBounds.height + 'px';
   }
 
-  /** @override */
-  disposeInternal() {
+  protected override disposeInternal(): void {
     this.hide();
     super.disposeInternal();
   }
 
   /** Hides the caret and stops its blinking. */
-  hide() {
-    clearInterval(this.blinkId_);
-    this.isVisible_ = false;
-    this.getElement().style.visibility = 'hidden';
+  hide(): void {
+    clearInterval(this.blinkId);
+    this.isVisible = false;
+    this.getElement()!.style.visibility = 'hidden';
   }
 
   /** Shows the caret and starts it blinking. */
-  show() {
-    this.isVisible_ = true;
-    this.getElement().style.visibility = 'visible';
+  show(): void {
+    this.isVisible = true;
+    this.getElement()!.style.visibility = 'visible';
     this.restartTimer();
   }
 
   /** Restarts the blinking, so a caret just shown stays visible for a whole second first. */
-  restartTimer() {
-    clearInterval(this.blinkId_);
+  restartTimer(): void {
+    clearInterval(this.blinkId);
 
-    if (!this.isVisible_) { return; }
+    if (!this.isVisible) { return; }
 
-    const element = this.getElement();
-    this.blinkId_ = setInterval(() => {
+    const element = this.getElement()!;
+    this.blinkId = setInterval(() => {
       element.style.visibility = 'hidden';
       setTimeout(() => {
-        if (this.isVisible_) {
+        if (this.isVisible) {
           element.style.visibility = 'visible';
         }
       }, 400);
@@ -123,20 +115,17 @@ export class Caret extends Component {
 
   /**
    * Handles the font and selection changes of RuntimeTextStylesConfiguration.
-   * @param {!Event} e
-   * @private
    */
-  handleRuntimeFontConfigurationChange_(e) {
-    this.updateCaretTilt_();
+  private handleRuntimeFontConfigurationChange(e: Event): void {
+    this.updateCaretTilt();
   }
 
   /**
    * Leans the caret while the font at the selection is italic.
-   * @private
    */
-  updateCaretTilt_() {
+  private updateCaretTilt(): void {
     const element = this.getElement();
-    const fontDetails = this.runtimeTextStylesConfiguration_.getFontStyleConfiguration();
+    const fontDetails = this.runtimeTextStylesConfiguration.getFontStyleConfiguration();
 
     if (element) {
       if (fontDetails && fontDetails.fontStyle === 'italic') {
@@ -147,9 +136,3 @@ export class Caret extends Component {
     }
   }
 }
-
-/**
- * CSS class of the caret element.
- * @const {string}
- */
-Caret.CSS_CLASS = 'itulau-caret';

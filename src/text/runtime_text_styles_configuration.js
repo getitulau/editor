@@ -24,7 +24,7 @@ import {listen} from '../events/events.ts';
 /** @import {DocumentSettings} from '../document/document_settings.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {Selection} from '../selection/selection.js' */
-/** @import {SelectionChangedEvent} from '../selection/selection_changed_event.js' */
+/** @import {SelectionChangedEvent} from '../selection/selection_changed_event.ts' */
 
 // Instance returned by RuntimeTextStylesConfiguration.getInstance().
 let instance;
