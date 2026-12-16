@@ -6,7 +6,7 @@
  * caret rectangle there. Nodes build them, as Node#getRangeOffsetForOffset does.
  */
 import {getBounds} from '../utils/style.ts';
-import type {Node} from '../content/node.js';
+import type {Node} from '../content/node.ts';
 import type {NodeOffsetInfo} from './node_offset_info.ts';
 import type {Rect} from '../utils/math.ts';
 

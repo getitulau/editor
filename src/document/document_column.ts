@@ -23,7 +23,7 @@ import type {ContentRenderingReadyEvent} from '../content/content_rendering_read
 import type {DocumentSettings} from './document_settings.ts';
 import type {Line} from '../content/line.ts';
 import type {LinePlacement, PageFrame} from '../layout/pagination.ts';
-import type {Node} from '../content/node.js';
+import type {Node} from '../content/node.ts';
 
 /** How a column is set. */
 export interface ColumnOptions {

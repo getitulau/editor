@@ -7,7 +7,7 @@
  * one; leaf and branch nodes build them.
  */
 import type {Line} from '../content/line.ts';
-import type {Node} from '../content/node.js';
+import type {Node} from '../content/node.ts';
 
 export class NodeOffsetInfo {
   private readonly node: Node;

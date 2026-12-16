@@ -7,7 +7,7 @@
  */
 import {NodeEventType} from './node_event_type.ts';
 import {Event} from '../events/event.ts';
-import type {Node} from './node.js';
+import type {Node} from './node.ts';
 
 /**
  * A node's content is ready to render.

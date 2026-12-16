@@ -24,7 +24,7 @@ import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS} from '../base.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
-import {Node} from './node.js';
+import {Node} from './node.ts';
 import {NodeEventType} from './node_event_type.ts';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';

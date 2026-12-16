@@ -10,7 +10,7 @@ import {Command} from './command.ts';
 import {Range} from '../range/range.ts';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {assert} from '../utils/asserts.ts';
-import type {Node} from '../content/node.js';
+import type {Node} from '../content/node.ts';
 import type {Document} from '../document/document.js';
 import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
 

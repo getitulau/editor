@@ -31,7 +31,7 @@ import {createElement} from '../utils/dom.ts';
 /** @import {KeyHandler} from '../events/key_handler.ts' */
 /** @import {ShortcutHandler} from '../events/shortcut_handler.ts' */
 /** @import {DocumentContentBase} from './document_content_base.js' */
-/** @import {Node} from '../content/node.js' */
+/** @import {Node} from '../content/node.ts' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 
 /**

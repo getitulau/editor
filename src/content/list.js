@@ -22,7 +22,7 @@ import {createElement} from '../utils/dom.ts';
 /** @import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts' */
 /** @import {Component} from '../ui/component.ts' */
 /** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
-/** @import {Node} from './node.js' */
+/** @import {Node} from './node.ts' */
 /** @import {Range} from '../range/range.ts' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 

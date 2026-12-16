@@ -18,7 +18,7 @@ import {Line} from './line.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
-import {Node} from './node.js';
+import {Node} from './node.ts';
 import {moveByWord, wordRangeAt} from './word_boundaries.ts';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';

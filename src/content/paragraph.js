@@ -11,7 +11,7 @@ import {NodeType} from './node_type.ts';
 import {createElement} from '../utils/dom.ts';
 /** @import {Content} from './content.ts' */
 /** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
-/** @import {Node} from './node.js' */
+/** @import {Node} from './node.ts' */
 
 /**
  * A paragraph of formatted text.

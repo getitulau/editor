@@ -13,7 +13,7 @@ import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {Range} from '../range/range.ts';
 /** @import {NodeModel, BranchNodeModel, LeafNodeModel} from '../typedefs.ts' */
 /** @import {Document} from '../document/document.js' */
-/** @import {Node} from '../content/node.js' */
+/** @import {Node} from '../content/node.ts' */
 
 // TODO: Keep less than whole node models for undo. Every removal saves a full copy of each node it touches.
 

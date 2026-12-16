@@ -10,7 +10,7 @@ import {DocumentContentBase} from './document_content_base.js';
 import {removeNode} from '../utils/dom.ts';
 import {dispose} from '../utils/disposable.ts';
 /** @import {DocumentSettings} from './document_settings.ts' */
-/** @import {Node} from '../content/node.js' */
+/** @import {Node} from '../content/node.ts' */
 
 /**
  * Content of a pageless document.

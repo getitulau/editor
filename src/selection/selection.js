@@ -14,7 +14,7 @@ import {FontDetails} from '../fonts/font_details.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.js';
-import {Node} from '../content/node.js';
+import {Node} from '../content/node.ts';
 import {Range} from '../range/range.ts';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.js';
 import {env} from '../env.ts';

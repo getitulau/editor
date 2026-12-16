@@ -41,6 +41,6 @@ export {Identifiers, getReadableShortcut} from './shortcuts.ts';
 export {listen, listenOnce, unlisten} from './events/events.ts';
 
 export type {Command} from './command/command.ts';
-export type {Node} from './content/node.js';
+export type {Node} from './content/node.ts';
 export type {Component} from './ui/component.ts';
 export type {DocumentModel} from './typedefs.ts';

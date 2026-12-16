@@ -12,7 +12,7 @@ import {LineRange} from '../../src/range/line_range.ts';
 import {Line} from '../../src/content/line.ts';
 import {NodeRange} from '../../src/range/node_range.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
-import {Node} from '../../src/content/node.js';
+import {Node} from '../../src/content/node.ts';
 import {RangeOffset} from '../../src/range/range_offset.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {TextAlign} from '../../src/typedefs.ts';
