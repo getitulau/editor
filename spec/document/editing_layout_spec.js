@@ -24,6 +24,7 @@ import {Range} from '../../src/range/range.ts';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.ts';
 import {RemoveCommand} from '../../src/command/remove_command.js';
 import {ReturnCommand} from '../../src/command/return_command.js';
+import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 
@@ -140,11 +141,15 @@ describe('Layout after editing', () => {
     }
     // The engine finds its scroll container by id: hide the current one while the fresh document renders.
     container.id = '';
+    // The comparison document needs its own styles so that edits still apply to the original selection.
+    const styles = vi.spyOn(RuntimeTextStylesConfiguration, 'getInstance')
+        .mockReturnValue(new RuntimeTextStylesConfiguration());
     const fresh = create(settings, JSON.parse(JSON.stringify(models)));
     const layout = layoutOf(fresh.doc);
     const pages = fresh.doc.getDocumentContent().getPageCount?.();
     dispose(fresh.doc);
     fresh.container.remove();
+    styles.mockRestore();
     container.id = EditorRenderer.EDITOR_CONTENT_ID;
     // A document sets the settings every node reads; put the current one's back.
     setActiveDocumentSettings(doc.getDocumentSettings());
@@ -294,6 +299,7 @@ describe('Layout after editing', () => {
         }
         expect(gaps.length, `${gaps.join(' | ')} -- ${message()}`).toBe(0);
         fresh = freshLayout(settings);
+        expect(RuntimeTextStylesConfiguration.getInstance().getSelection()).toBe(doc.getSelection());
       } catch (e) {
         throw new Error(`${e.message} -- ${message()}`);
       }

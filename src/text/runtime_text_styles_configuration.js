@@ -79,12 +79,19 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
   }
 
   /**
-   * Connects the configuration to a document and its selection. Call it before any other method.
+   * Connects the shared configuration to a document and its selection until the document is disposed.
+   * Call it before reading or changing styles.
    * @param {!Document} doc
    */
   initialize(doc) {
     this.doc_ = doc;
     this.selection_ = doc.getSelection();
+    doc.addOnDisposeCallback(() => {
+      if (this.doc_ === doc) {
+        this.doc_ = null;
+        this.selection_ = null;
+      }
+    });
     this.init_();
   }
 
@@ -254,7 +261,7 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
    * @return {!DocumentSettings|undefined}
    */
   getDocumentSettings() {
-    return this.doc_.getDocumentSettings();
+    return this.doc_?.getDocumentSettings();
   }
 
   /**

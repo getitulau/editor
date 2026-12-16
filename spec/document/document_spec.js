@@ -181,6 +181,24 @@ describe('Document', () => {
     it('should initialize', () => {
       expect(doc.isInDocument()).toBeTruthy();
     });
+
+    it('releases the document and selection on disposal and follows the next document', () => {
+      const styles = doc.getRuntimeTextStylesConfiguration();
+      expect(styles.getDocument()).toBe(doc);
+      expect(styles.getSelection()).toBe(doc.getSelection());
+      expect(styles.getDocumentSettings()).toBe(doc.getDocumentSettings());
+
+      dispose(doc);
+      expect(styles.getDocument()).toBeNull();
+      expect(styles.getSelection()).toBeNull();
+      expect(styles.getDocumentSettings()).toBeUndefined();
+
+      doc = new Document(new KeyHandler(document));
+      doc.render(fakeEditorContainer);
+      expect(styles.getDocument()).toBe(doc);
+      expect(styles.getSelection()).toBe(doc.getSelection());
+      expect(styles.getDocumentSettings()).toBe(doc.getDocumentSettings());
+    });
   });
 
   describe('Models', () => {
