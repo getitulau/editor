@@ -131,7 +131,11 @@ export class Editor extends Component {
     setUnselectable(element, true, true);
 
     // The document is added once the fonts load, so its text is measured with them.
-    FontsManager.getInstance().preloadFonts(() => this.initializeDocument_());
+    FontsManager.getInstance().preloadFonts(() => {
+      if (!this.isDisposed()) {
+        this.initializeDocument_();
+      }
+    });
   }
 
   /** @override */

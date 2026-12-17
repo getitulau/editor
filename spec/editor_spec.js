@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests an editor rendered into a scroll container, the caret after an input method cancels
- * a composition, and when the editor handles Tab or leaves it to the browser.
+ * @fileoverview Tests closing an editor while fonts load, rendering into a scroll container, the caret after
+ * an input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
+import {FontsManager} from '../src/fonts/fonts_manager.ts';
 import {KeyCodes} from '../src/events/key_codes.ts';
 import {Range} from '../src/range/range.ts';
 import {dispose} from '../src/utils/disposable.ts';
@@ -26,6 +27,23 @@ function paragraph(text) {
     },
   };
 }
+
+describe('Editor while fonts load', () => {
+  it('leaves the document detached if the editor closes before the fonts finish loading', () => {
+    let finishLoading;
+    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockImplementation((done) => {
+      finishLoading = done;
+    });
+    const editor = new Editor();
+    editor.render(document.body);
+    editor.dispose();
+
+    finishLoading();
+
+    expect(editor.getChildCount()).toBe(0);
+    expect(editor.isReady()).toBe(false);
+  });
+});
 
 describe('Editor', () => {
   /** @type {!HTMLElement} */

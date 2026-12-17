@@ -32,8 +32,11 @@ listen(editor, EditorEventType.READY, () => {
 editor.render(document.getElementById('editor'));
 ```
 
-Call `editor.dispose()` to remove it. Configure the editor through `env`, before the document initializes; for
-example, `env['fonts']` names the fonts it loads ([Architecture](ARCHITECTURE.md#fonts)).
+Call `editor.dispose()` to remove the editor. You can do this while fonts are loading. In that case the editor
+won't take focus or fire `EditorEventType.READY` when they finish loading.
+
+Configure the editor through `env` before the document initializes. For example, `env['fonts']` names the fonts
+it loads ([Architecture](ARCHITECTURE.md#fonts)).
 
 ## Changing the document
 
