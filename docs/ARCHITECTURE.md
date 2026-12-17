@@ -125,10 +125,12 @@ the removal stays a separate undo step.
 
 ## Fonts
 
-- `FontsManager` loads the fonts named in `env['fonts']`, in three groups: `LoadOnly` (loaded but not offered,
-  such as Adobe NotDef), `Custom` (declared by `@font-face` rules) and `Google` (loaded from Google Fonts). It uses
-  the CSS Font Loading API. The defaults are the bundled fonts only, so the editor loads nothing from the network
-  unless a host adds a `Google` group.
+- Each editor passes the current `env.fonts` to `FontsManager` before laying out the document.
+  The manager loads `Custom` and `LoadOnly` through the CSS Font Loading API. The picker combines the weights
+  of each family in `Custom` and `Google`, leaving out `LoadOnly`.
+- Google Fonts is optional. When the editor reopens on the same page, it reuses pending and completed
+  Google Fonts requests by family, style and weight. A request covers all new variations. Their subsets load
+  before registration, so a failed request can be retried without adding the same face twice.
 - The editor bundles open fonts in `assets/fonts`, declared in `src/styles/fonts.css`: Adobe NotDef, Atkinson
   Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto.
   They are the defaults and what the specs measure with.

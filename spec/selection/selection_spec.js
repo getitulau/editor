@@ -8,7 +8,7 @@
  * the selection.
  */
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
+import {TEXT_STYLE_CONFIGURATION_TEMPLATE, loadFonts} from '../helpers.js';
 import {createElement, getElementByClass} from '../../src/utils/dom.ts';
 import {getBounds, getSize, setStyle} from '../../src/utils/style.ts';
 import {clone, unsafeClone} from '../../src/utils/object.ts';
@@ -28,7 +28,6 @@ import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {KeyCodes} from '../../src/events/key_codes.ts';
@@ -2650,9 +2649,7 @@ describe('Selection in a long document', () => {
   /** @type {number} The scroll position each spec starts from: the middle of the document. */
   let middle;
 
-  beforeAll(async () => {
-    await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
-  });
+  beforeAll(loadFonts);
 
   beforeEach(async () => {
     scroller = document.createElement('div');

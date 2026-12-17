@@ -5,13 +5,12 @@
  * @fileoverview Unit tests for src/document/document_column.ts. Each spec renders 200 paragraphs into a
  * scroll container 600px tall.
  */
-import '../helpers.js';
+import {loadFonts} from '../helpers.js';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {DocumentColumn} from '../../src/document/document_column.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
 import {dispose} from '../../src/utils/disposable.ts';
@@ -36,9 +35,7 @@ describe('DocumentColumn', () => {
   /** @type {!Document} */
   let doc;
 
-  beforeAll(async () => {
-    await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
-  });
+  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

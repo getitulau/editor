@@ -10,6 +10,7 @@ import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectVa
 import type {Key} from 'react-aria-components';
 import {useCallback, useMemo, useRef, useState} from 'react';
 import type {RefObject} from 'react';
+import {env} from '../index.ts';
 import {FONT_SIZES, describeWeight, getFontFamilies, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
 import {useEditorSession, useFormat} from './hooks.ts';
@@ -24,7 +25,7 @@ const SIZE_ITEMS = FONT_SIZES.map((id) => ({id}));
 export function FontFamilyPicker() {
   const session = useEditorSession();
   const {ready, fontFamily} = useFormat('ready', 'fontFamily');
-  const families = getFontFamilies();
+  const families = useMemo(getFontFamilies, [session, env.fonts]);
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
   const onSelectionChange = (key: Key | null) => {
@@ -60,7 +61,8 @@ export function FontFamilyPicker() {
 export function FontWeightPicker() {
   const session = useEditorSession();
   const {ready, fontFamily, fontWeight} = useFormat('ready', 'fontFamily', 'fontWeight');
-  const family = getFontFamilies().find((item) => item.name === fontFamily);
+  const families = useMemo(getFontFamilies, [session, env.fonts]);
+  const family = families.find((item) => item.name === fontFamily);
   const weights = family?.weights ?? NO_WEIGHTS;
   const items = useMemo(() => weights.map((weight) => ({id: String(weight), weight})), [weights]);
   const selected = fontWeight != null && weights.includes(fontWeight) ? String(fontWeight) : null;

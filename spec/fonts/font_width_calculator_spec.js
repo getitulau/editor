@@ -8,14 +8,12 @@ import {Size} from '../../src/utils/math.ts';
 import {toCharCode} from '../../src/i18n/uchar.ts';
 import {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
-import {env} from '../../src/env.ts';
+import {loadFonts} from '../helpers.js';
 
 
 describe('FontWidthCalculator', () => {
   /** @type {!FontWidthCalculator} */
   let fontWidthCalculator;
-
-  FontsManager.initialize(env['fonts']);
 
   /** @const {!FontsManager} */
   const fontsManager = FontsManager.getInstance();
@@ -31,11 +29,7 @@ describe('FontWidthCalculator', () => {
     }
   });
 
-  beforeAll(() => {
-    return new Promise((resolve, reject) => {
-      fontsManager.preloadFonts(resolve);
-    });
-  });
+  beforeAll(loadFonts);
 
   it('should measure text using DOM', () => {
     let font = fontsManager.getFontFromVariationDescription('Liberation Sans:i4');

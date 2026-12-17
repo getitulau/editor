@@ -5,11 +5,10 @@
  * @fileoverview Unit tests for src/document/paginated_document_content.ts, on a document
  * of Letter-size pages.
  */
-import '../helpers.js';
+import {loadFonts} from '../helpers.js';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Line} from '../../src/content/line.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
@@ -48,9 +47,7 @@ describe('PaginatedDocumentContent', () => {
   /** @type {!Document} */
   let doc;
 
-  beforeAll(async () => {
-    await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
-  });
+  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

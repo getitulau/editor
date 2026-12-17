@@ -4,7 +4,7 @@
 /**
  * @fileoverview The font text style: family, style, weight and size. Configuration: {'variation': fvd, 'size': pt},
  * where fvd is a font variation description such as 'Liberation Sans:n4' (see https://github.com/typekit/fvd) and the
- * size is in points. Creating it sets up the FontsManager with the fonts to load.
+ * size is in points.
  */
 import {BaseTextStyle} from './base_text_style.ts';
 import {FontsManager} from '../../fonts/fonts_manager.ts';
@@ -12,7 +12,6 @@ import {NOT_DEF_FONT} from '../../base.ts';
 import {clone, isEmpty} from '../../utils/object.ts';
 import type {Content} from '../../content/content.ts';
 import type {FontDetails} from '../../fonts/font_details.ts';
-import type {FontsMap} from '../../fonts/fonts_manager.ts';
 import type {FontStyleModel, StyleModelBase} from '../../typedefs.ts';
 
 type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
@@ -21,17 +20,7 @@ type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 type InlineFont = FontConfiguration & Partial<StyleModelBase>;
 
 export class FontTextStyle extends BaseTextStyle {
-  private readonly fontsManager: FontsManager;
-
-  /**
-   * @param defaultFontsConfiguration Fonts to load, as in env['fonts']
-   */
-  constructor(defaultFontsConfiguration: FontsMap) {
-    super();
-
-    FontsManager.initialize(defaultFontsConfiguration);
-    this.fontsManager = FontsManager.getInstance();
-  }
+  private readonly fontsManager = FontsManager.getInstance();
 
   /**
    * @param configuration {'variation': fvd, 'size': pt}

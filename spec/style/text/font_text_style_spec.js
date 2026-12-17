@@ -7,13 +7,12 @@
 import {BaseTextStyle} from '../../../src/style/text/base_text_style.ts';
 import {FontTextStyle} from '../../../src/style/text/font_text_style.ts';
 import {NOT_DEF_FONT} from '../../../src/base.ts';
-import {env} from '../../../src/env.ts';
 
 
 describe('FontTextStyle', () => {
   it('should create instance, return text style and default configuration',
       () => {
-    const fontTextStyle = new FontTextStyle(env['fonts']);
+    const fontTextStyle = new FontTextStyle();
     const testConfiguration = {
       variation: 'liberation sans:i4',
       size: '14'

@@ -31,7 +31,7 @@ function paragraph(text) {
 describe('Editor while fonts load', () => {
   it('leaves the document detached if the editor closes before the fonts finish loading', () => {
     let finishLoading;
-    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockImplementation((done) => {
+    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockImplementation((fonts, done) => {
       finishLoading = done;
     });
     const editor = new Editor();

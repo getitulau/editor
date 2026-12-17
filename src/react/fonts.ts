@@ -6,16 +6,13 @@
  * weights, and the preset sizes.
  */
 import {env} from '../index.ts';
-import {Font} from '../fonts/font.ts';
+import {FontsManager} from '../fonts/fonts_manager.ts';
 
 export interface FontFamily {
   readonly name: string;
   /** CSS weights, such as 400 and 700, from lightest to boldest. */
   readonly weights: readonly number[];
 }
-
-/** Font groups that load but aren't offered, such as the fallback font. */
-const HIDDEN_GROUPS = ['LoadOnly'];
 
 const WEIGHT_NAMES: Readonly<Record<number, string>> = {
   100: 'Thin',
@@ -33,26 +30,19 @@ const WEIGHT_NAMES: Readonly<Record<number, string>> = {
 export const FONT_SIZES: readonly string[] =
     ['6', '8', '9', '10', '11', '12', '14', '18', '24', '30', '36', '48', '60', '72'];
 
-let families: readonly FontFamily[] | null = null;
-
-/** @return The font families in the editor's configuration, by name. Read once: change env before the first call. */
+/** @return The families offered in the picker, with the weights from every visible group. */
 export function getFontFamilies(): readonly FontFamily[] {
-  if (!families) {
-    const configuration = env['fonts'];
-    const byName: Record<string, string[]> = {};
-    for (const [group, fonts] of Object.entries(configuration)) {
-      if (!HIDDEN_GROUPS.includes(group)) {
-        Object.assign(byName, fonts);
-      }
-    }
-    // Font reads each variation as the editor loads it, so a variation it can't read offers weight 400.
-    const weightOf = (name: string, variation: string) => Number(new Font(name, variation).getCssWeight());
-    families = Object.keys(byName).sort().map((name) => ({
-      name,
-      weights: [...new Set(byName[name].map((variation) => weightOf(name, variation)))].sort((a, b) => a - b),
-    }));
+  const manager = FontsManager.getInstance();
+  const byName = new Map<string, Set<number>>();
+  for (const font of [...manager.getFonts(env.fonts.Custom), ...manager.getFonts(env.fonts.Google)]) {
+    const name = font.getName();
+    const weights = byName.get(name) ?? new Set<number>();
+    weights.add(Number(font.getCssWeight()));
+    byName.set(name, weights);
   }
-  return families;
+  return Array.from(byName, ([name, weights]) => ({
+    name, weights: [...weights].sort((a, b) => a - b),
+  })).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
 
 /** @return The name of a weight, such as 'Bold' for 700. */

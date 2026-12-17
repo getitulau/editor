@@ -2,13 +2,15 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Helpers the specs share. Importing this module initializes the
- * fonts manager with the fonts in env.
+ * @fileoverview Helpers the specs share. Use beforeAll(loadFonts) before measuring text.
  */
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
 import {env} from '../src/env.ts';
 
-FontsManager.initialize(env['fonts']);
+/** @return {!Promise<void>} Resolves when the editor has loaded the configured fonts. */
+export function loadFonts() {
+  return new Promise((resolve) => FontsManager.getInstance().preloadFonts(env.fonts, resolve));
+}
 
 /**
  * Parses an HTML string into a document fragment.

@@ -46,8 +46,7 @@ The specs are JavaScript and use the Vitest globals: `describe`, `it`, `expect`,
 
 ## Writing a spec
 
-- Load the fonts before measuring anything:
-  `await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));`
+- Before measuring text, import `loadFonts` from `spec/helpers.js` and use `beforeAll(loadFonts)`.
 - Render a document into a container with the id `itulau-viewport` (`EditorRenderer.EDITOR_CONTENT_ID`), as the
   editor finds its scroll container by that id.
 - After a change, wait for the layout pass before you read the DOM: `await Promise.resolve()`.
@@ -68,8 +67,8 @@ the line heights, and Backspace at the start of the document.
 ## Fonts in the specs
 
 The specs measure with the bundled fonts: Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, and Roboto.
-Only `fonts_manager_spec.js` names a font that isn't bundled, Open Sans, to build a Google Fonts URL; it loads
-nothing.
+The font manager and session specs intercept Google Fonts requests and return CSS pointing at a bundled font.
+They check the requests and browser registrations without contacting Google.
 
 ## The interface
 

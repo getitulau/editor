@@ -8,22 +8,17 @@
 import {APPLICABLE_AREA} from '../../src/style/node/base_node_style.ts';
 import {BaseNodeStyle} from '../../src/style/node/base_node_style.ts';
 import {Content} from '../../src/content/content.ts';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {Line} from '../../src/content/line.ts';
 import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {env} from '../../src/env.ts';
 import {clone, equals} from '../../src/utils/object.ts';
-import {convertStringToDom, expectFontSize} from '../helpers.js';
+import {convertStringToDom, expectFontSize, loadFonts} from '../helpers.js';
 
 
 describe('Content', () => {
-  const fontsManager = FontsManager.getInstance();
-
-  beforeAll(() => new Promise((done) => {
-    fontsManager.preloadFonts(done);
-  }));
+  beforeAll(loadFonts);
 
   describe('variation selectors', () => {
     it('drops them and moves the style ranges to match', () => {
@@ -88,10 +83,6 @@ describe('Content', () => {
   });
 
   describe('getHeight', () => {
-    beforeAll(async () => {
-      await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
-    });
-
     const font = (size, start, end) => ({'variation': 'Liberation Sans:n4', 'size': size, 'offsets': [{start, end}]});
 
     it('leaves out the spaces after the last visible character, which collapse when the line renders', () => {

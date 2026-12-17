@@ -6,13 +6,12 @@
  * every edit the lines must stand where a document freshly built from the same models puts them: any change the
  * layout misses shows up as a line out of place. A failure names the seed and the edits that led to it.
  */
-import '../helpers.js';
+import {loadFonts} from '../helpers.js';
 import {BackspaceCommand} from '../../src/command/backspace_command.js';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.js';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
@@ -84,9 +83,7 @@ describe('Layout after editing', () => {
   /** @type {!Document} */
   let doc;
 
-  beforeAll(async () => {
-    await new Promise((resolve) => FontsManager.getInstance().preloadFonts(resolve));
-  });
+  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

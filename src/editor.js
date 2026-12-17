@@ -26,6 +26,7 @@ import {TypingEventType} from './typing/typing_event_type.ts';
 import {TypingHandler} from './typing/typing_handler.js';
 import {createDom} from './utils/dom.ts';
 import {dispose} from './utils/disposable.ts';
+import {env} from './env.ts';
 import {measurePerformance} from './base.ts';
 import {setUnselectable} from './utils/style.ts';
 /** @import {BrowserEvent} from './events/browser_event.ts' */
@@ -131,7 +132,7 @@ export class Editor extends Component {
     setUnselectable(element, true, true);
 
     // The document is added once the fonts load, so its text is measured with them.
-    FontsManager.getInstance().preloadFonts(() => {
+    FontsManager.getInstance().preloadFonts(env.fonts, () => {
       if (!this.isDisposed()) {
         this.initializeDocument_();
       }

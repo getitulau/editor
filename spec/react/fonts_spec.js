@@ -25,4 +25,31 @@ describe('getFontFamilies', () => {
       env['fonts'] = fonts;
     }
   });
+
+  it('offers the new families and weights when the host replaces the font list between documents', () => {
+    const fonts = env.fonts;
+    try {
+      env.fonts = {Custom: {'Liberation Sans': ['n4']}};
+      expect(getFontFamilies()).toEqual([{name: 'Liberation Sans', weights: [400]}]);
+
+      env.fonts = {Custom: {'Liberation Serif': ['i7']}, LoadOnly: {'Adobe NotDef': ['n4']}};
+      expect(getFontFamilies()).toEqual([{name: 'Liberation Serif', weights: [700]}]);
+    } finally {
+      env.fonts = fonts;
+    }
+  });
+
+  it('combines the weights of a family in both visible font groups', () => {
+    const fonts = env.fonts;
+    try {
+      env.fonts = {
+        Custom: {Roboto: ['n7', 'n4']},
+        Google: {Roboto: ['i4', 'n3']},
+        LoadOnly: {Roboto: ['n9']},
+      };
+      expect(getFontFamilies()).toEqual([{name: 'Roboto', weights: [300, 400, 700]}]);
+    } finally {
+      env.fonts = fonts;
+    }
+  });
 });
