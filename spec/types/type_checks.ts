@@ -71,7 +71,7 @@ target.dispatchEvent(payload);
 target.dispatchEvent({index: 2});
 
 // The document format, as docs/DOCUMENT_FORMAT.md describes it.
-const documentModel: DocumentModel = {
+assertType<DocumentModel>({
   title: 'Biology 101',
   settings: {type: 'pages', paperSize: 'Letter', margins: {top: 1}},
   content: [
@@ -99,13 +99,13 @@ const documentModel: DocumentModel = {
       ],
     },
   ],
-};
+});
 // @ts-expect-error A list item is only in a list.
-const listItemAtTop: DocumentModel['content'] = [{nodeType: 'list-item', content: emptyContent}];
+assertType<DocumentModel['content']>([{nodeType: 'list-item', content: emptyContent}]);
 // @ts-expect-error A list holds list items and lists.
-const paragraphInList: BranchNodeModel['childNodes'] = [{nodeType: 'paragraph', content: emptyContent}];
+assertType<BranchNodeModel['childNodes']>([{nodeType: 'paragraph', content: emptyContent}]);
 // @ts-expect-error A paragraph has content.
-const paragraphWithoutContent: DocumentModel['content'] = [{nodeType: 'paragraph'}];
+assertType<DocumentModel['content']>([{nodeType: 'paragraph'}]);
 
 // FontWidthCalculator measures characters for text styles and custom char renderers, at numeric or string sizes.
 const provider: CharSizeProvider = calculator;
@@ -115,12 +115,12 @@ tabRenderer.getWidth('Liberation Sans:n4', 14, provider);
 component.forEachChild((child) => child.getId());
 // @ts-expect-error A child can be any component.
 component.forEachChild((child: List) => child.getChildNodeAt(0));
-const listChild: ContentNode | null = list.getChildNodeAt(0);
+assertType<ContentNode | null>(list.getChildNodeAt(0));
 // @ts-expect-error A list's child is a node.
-const listChildText: string = list.getChildNodeAt(0);
+assertType<string>(list.getChildNodeAt(0));
 
 // A typing event's type is a TypingEventType and stays as dispatched.
-const typingEventType: TypingEventType = insertTextEvent.type;
+assertType<TypingEventType>(insertTextEvent.type);
 // @ts-expect-error The type is read-only.
 insertTextEvent.type = TypingEventType.UPDATE_IME;
 

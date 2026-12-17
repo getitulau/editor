@@ -36,7 +36,8 @@ and set `CI=1`.
 - `spec/fixtures/` holds wrappers that render a single node without a document.
 - `spec/types/` holds compile-time checks of the public types and of the contracts between the modules behind them,
   which `npm run typecheck` compiles and nothing runs. The line after each `@ts-expect-error` comment must not
-  compile.
+  compile. Use `assertType<T>(value)` to check that a value fits a type. An unused variable on that line can
+  satisfy `@ts-expect-error` even when the type is correct.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

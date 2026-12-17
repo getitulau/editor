@@ -100,7 +100,7 @@ export function deepEquals(a: unknown, b: unknown): boolean {
  * Checks whether an object has no enumerable properties.
  */
 export function isEmpty(object: object | null): boolean {
-  for (const key in object) {
+  for (const _key in object) {
     return false;
   }
   return true;
