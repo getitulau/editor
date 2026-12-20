@@ -11,14 +11,8 @@ import {Font} from './font.ts';
  * The fonts to use, as variations by family name under one of these keys:
  * - LoadOnly: fonts that are only loaded, such as the fallback font
  * - Custom: fonts declared by @font-face rules or registered on the page
- * - Google: fonts to load from fonts.google.com
  */
-export type FontsMap = Partial<Record<'LoadOnly' | 'Custom' | 'Google', Record<string, string[]>>>;
-
-/**
- * Google Fonts CSS API endpoint.
- */
-const GOOGLE_FONTS_CSS_URL = 'https://fonts.googleapis.com/css2';
+export type FontsMap = Partial<Record<'LoadOnly' | 'Custom', Record<string, string[]>>>;
 
 /**
  * How long to wait for fonts before initializing the editor anyway, in
@@ -26,19 +20,11 @@ const GOOGLE_FONTS_CSS_URL = 'https://fonts.googleapis.com/css2';
  */
 const FONTS_LOADING_TIMEOUT = 60000;
 
-/**
- * Matches a single @font-face rule and captures its declarations.
- */
-const FONT_FACE_RULE_REGEX = /@font-face\s*{([^}]*)}/g;
-
 export class FontsManager {
   private static readonly instance = new FontsManager();
 
   /** Fonts by font variation description. */
   private readonly fontsCache = new Map<string, Font>();
-
-  /** Each Google variation shares its request until its faces load, then stays registered on the page. */
-  private readonly googleLoads = new Map<string, Promise<void>>();
 
   /** @return The shared font manager. */
   static getInstance(): FontsManager {
@@ -71,16 +57,8 @@ export class FontsManager {
     const localFonts = [...this.getFonts(fonts.LoadOnly), ...this.getFonts(fonts.Custom)];
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    const requests = [loadLocalFonts(localFonts)];
-    if (fonts.Google) {
-      requests.push(...this.loadGoogleFonts(this.getFonts(fonts.Google)));
-    }
-    const loading = Promise.allSettled(requests).then((results) => {
-      for (const result of results) {
-        if (result.status === 'rejected') {
-          console.warn('Fonts loading failed:', result.reason);
-        }
-      }
+    const loading = Promise.all(localFonts.map((font) => document.fonts.load(font.toCssString()))).catch((error) => {
+      console.warn('Fonts loading failed:', error);
     });
 
     const timeout = new Promise<void>((resolve) => {
@@ -116,118 +94,4 @@ export class FontsManager {
 
     return fonts;
   }
-
-  /** Reuse pending and completed requests. Only new variations need another stylesheet. */
-  private loadGoogleFonts(fonts: Font[]): Set<Promise<void>> {
-    const loads = new Set<Promise<void>>();
-    const missing = new Map<string, Font>();
-    for (const font of fonts) {
-      const key = font.getName() + ':' + googleVariant(font);
-      const load = this.googleLoads.get(key);
-      if (load) {
-        loads.add(load);
-      } else {
-        missing.set(key, font);
-      }
-    }
-
-    if (missing.size) {
-      const load = loadGoogleFaces([...missing.values()]).catch((error) => {
-        for (const key of missing.keys()) {
-          this.googleLoads.delete(key);
-        }
-        throw error;
-      });
-      for (const key of missing.keys()) {
-        this.googleLoads.set(key, load);
-      }
-      loads.add(load);
-    }
-    return loads;
-  }
-}
-
-/**
- * Loads fonts declared in CSS or registered on the page.
- */
-function loadLocalFonts(fonts: Font[]): Promise<void> {
-  return Promise.all(fonts.map((font) => document.fonts.load(font.toCssString()))).then(() => {});
-}
-
-/**
- * Loads fonts from the Google Fonts CSS API. Every unicode-range subset of a
- * font is loaded, so text in any script is measured with the real glyphs.
- */
-async function loadGoogleFaces(fonts: Font[]): Promise<void> {
-  const response = await fetch(buildGoogleFontsCssUrl(fonts));
-
-  if (!response.ok) {
-    throw new Error(`Google Fonts request failed with status ${response.status}`);
-  }
-
-  const faces = parseFontFaces(await response.text());
-  // Register the whole batch together so retrying a failed subset doesn't duplicate the others.
-  await Promise.all(faces.map((face) => face.load()));
-  for (const face of faces) {
-    document.fonts.add(face);
-  }
-}
-
-/** The italic and weight axes that identify a variation in a Google Fonts request. */
-function googleVariant(font: Font): string {
-  return (font.getCssStyle() === 'normal' ? '0,' : '1,') + font.getCssWeight();
-}
-
-/**
- * Builds the Google Fonts CSS API URL that requests the given fonts.
- */
-export function buildGoogleFontsCssUrl(fonts: Font[]): string {
-  const families = new Map<string, Set<string>>();
-
-  for (const font of fonts) {
-    const variants = families.get(font.getName()) || new Set();
-    variants.add(googleVariant(font));
-    families.set(font.getName(), variants);
-  }
-
-  const params: string[] = [];
-  families.forEach((variants, name) => {
-    params.push(`family=${name.replace(/ /g, '+')}:ital,wght@${[...variants].sort().join(';')}`);
-  });
-
-  return `${GOOGLE_FONTS_CSS_URL}?${params.join('&')}`;
-}
-
-/**
- * Parses the @font-face rules of a stylesheet into font faces.
- * @param cssText Stylesheet text.
- */
-export function parseFontFaces(cssText: string): FontFace[] {
-  const faces = [];
-
-  for (const match of cssText.matchAll(FONT_FACE_RULE_REGEX)) {
-    const declarations: Record<string, string> = {};
-
-    for (const declaration of match[1].split(';')) {
-      const separatorIndex = declaration.indexOf(':');
-      if (separatorIndex > 0) {
-        const property = declaration.slice(0, separatorIndex).trim();
-        declarations[property] = declaration.slice(separatorIndex + 1).trim();
-      }
-    }
-
-    const family = (declarations['font-family'] || '').replace(/['"]/g, '');
-    const source = declarations['src'];
-
-    if (family && source) {
-      faces.push(new FontFace(family, source, {
-        style: declarations['font-style'] || 'normal',
-        weight: declarations['font-weight'] || '400',
-        stretch: declarations['font-stretch'] || 'normal',
-        unicodeRange: declarations['unicode-range'] || 'U+0-10FFFF',
-      }));
-    }
-  }
-
-  return faces;
 }

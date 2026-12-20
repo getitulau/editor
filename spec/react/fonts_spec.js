@@ -38,18 +38,4 @@ describe('getFontFamilies', () => {
       env.fonts = fonts;
     }
   });
-
-  it('combines the weights of a family in both visible font groups', () => {
-    const fonts = env.fonts;
-    try {
-      env.fonts = {
-        Custom: {Roboto: ['n7', 'n4']},
-        Google: {Roboto: ['i4', 'n3']},
-        LoadOnly: {Roboto: ['n9']},
-      };
-      expect(getFontFamilies()).toEqual([{name: 'Roboto', weights: [300, 400, 700]}]);
-    } finally {
-      env.fonts = fonts;
-    }
-  });
 });

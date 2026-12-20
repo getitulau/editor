@@ -67,30 +67,6 @@ describe('EditorSession', () => {
     }
   });
 
-  it('loads each Google font face once across layout changes', async () => {
-    const url = new URL('../../assets/fonts/liberation_sans/LiberationSans-Regular.ttf', import.meta.url);
-    const css = ['U+0000-00FF', 'U+0400-045F'].map((range) =>
-      `@font-face { font-family: Spec; src: url(${url}); unicode-range: ${range}; }`).join('\n');
-    const request = vi.spyOn(window, 'fetch').mockImplementation(async () => new Response(css));
-    const add = vi.spyOn(document.fonts, 'add');
-    env.fonts.Google = {Spec: ['n4']};
-    try {
-      await open('A4');
-      for (const flow of [true, false]) {
-        session.setLayout(flow);
-        await waitFor(() => session.getFormat().ready);
-      }
-
-      expect(request).toHaveBeenCalledOnce();
-      expect(add.mock.calls.map(([face]) => face.status)).toEqual(['loaded', 'loaded']);
-    } finally {
-      delete env.fonts.Google;
-      for (const [face] of add.mock.calls) {
-        document.fonts.delete(face);
-      }
-    }
-  });
-
   it('sets the pages on Letter when set on a paper size it does not know', async () => {
     await open('A4');
 

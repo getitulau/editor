@@ -42,10 +42,6 @@ Set `env.fonts` before opening a document. Each group lists families and their v
 
 - `Custom` holds fonts the page provides through CSS or the browser's `document.fonts`. The defaults are bundled.
 - `LoadOnly` loads fonts such as Adobe NotDef without offering them in the picker.
-- `Google` requests fonts from Google Fonts. Leave this group out to keep the editor's font requests local.
-
-The picker combines the weights from `Custom` and `Google` for a family in both. Switching between pages and
-flow reuses Google faces registered on the page. A failed request can be retried on the next open.
 
 If the host supplies fonts on demand, load and register the faces before using a family for the first time.
 The editor caches text measurements. For a saved document, make its fonts available before rendering it.

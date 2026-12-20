@@ -67,8 +67,6 @@ the line heights, and Backspace at the start of the document.
 ## Fonts in the specs
 
 The specs measure with the bundled fonts: Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, and Roboto.
-The font manager and session specs intercept Google Fonts requests and return CSS pointing at a bundled font.
-They check the requests and browser registrations without contacting Google.
 
 ## The interface
 

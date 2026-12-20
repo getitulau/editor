@@ -47,7 +47,7 @@ interface Environment {
  * Default fonts, by source, then by family, with the variations to load
  * ('n4' is normal 400, 'i7' italic 700). LoadOnly fonts are only loaded, such
  * as the fallback font. Custom fonts are registered on the page, here by
- * styles/fonts.css. A host can add a 'Google' group to load from Google Fonts.
+ * styles/fonts.css.
  */
 const defaultFontsConfiguration: FontsMap = {
   'LoadOnly': {

@@ -30,11 +30,11 @@ const WEIGHT_NAMES: Readonly<Record<number, string>> = {
 export const FONT_SIZES: readonly string[] =
     ['6', '8', '9', '10', '11', '12', '14', '18', '24', '30', '36', '48', '60', '72'];
 
-/** @return The families offered in the picker, with the weights from every visible group. */
+/** @return The visible font families and their weights. */
 export function getFontFamilies(): readonly FontFamily[] {
   const manager = FontsManager.getInstance();
   const byName = new Map<string, Set<number>>();
-  for (const font of [...manager.getFonts(env.fonts.Custom), ...manager.getFonts(env.fonts.Google)]) {
+  for (const font of manager.getFonts(env.fonts.Custom)) {
     const name = font.getName();
     const weights = byName.get(name) ?? new Set<number>();
     weights.add(Number(font.getCssWeight()));
