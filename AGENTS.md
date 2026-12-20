@@ -114,8 +114,9 @@ this repository. Keep every agent rule here.
 Update this section whenever the commands change.
 
 - Node 24 (`.nvmrc`). `npm ci` installs the dependencies.
-- `npm test`: every spec once, in Vitest browser mode through Playwright, headless. Locally the specs run in the
-  installed Google Chrome; on CI (`CI` set) in Playwright's Chromium. `npm run test:watch` reruns them on change.
+- `npm test` runs every spec in Vitest browser mode through Playwright, headless. It uses the installed Google
+  Chrome locally. With `CI` set, it runs each spec in Chromium, Firefox and WebKit. Install all three with
+  `npx playwright install chromium firefox webkit`. `npm run test:watch` reruns the specs on change.
   Specs in `spec/release/` run with `DEBUG` off and without the shared setup. See `docs/TESTING.md`.
 - `npm run dev`: Vite serves the example site (`example/`) at http://localhost:5173, on the showcase, a tour of what
   the editor renders. `?doc=syllabus` opens the short syllabus that the interface tests and benchmarks use instead.
@@ -125,8 +126,8 @@ Update this section whenever the commands change.
   `dist/react.js`, and the Tailwind CLI compiles the interface's styles into `dist/ui.css`. `npm run build:site`
   builds the example site into `example/dist`; `npm run preview:site` serves it.
 - `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
-  port 15110. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port; `--url` compares sites and
-  `--layout flow` opens the flow layout.
+  port 15110. These use Chromium on CI. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port.
+  `--url` compares sites and `--layout flow` opens the flow layout.
 - Baseline: 606 specs in 53 files, and 135 interface test runs (113 tests; the scrolling ones run again in a
   1076×700 window), all passing. `npm run test:coverage` reports how much of
   the engine the specs run (90% of statements); the interface tests cover `src/react/`.

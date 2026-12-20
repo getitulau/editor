@@ -1,7 +1,7 @@
 # Testing
 
-The specs, interface tests and benchmarks run in a real browser, because the editor measures real text. Locally
-that's the installed Google Chrome; on CI (with `CI` set), Playwright's Chromium.
+The editor draws real text, so tests run in a browser. They use the installed Google Chrome locally.
+With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The interface tests use Chromium.
 
 - **Specs** (`spec/`): Vitest in browser mode, through Playwright. They test the engine's parts, render nodes
   straight into the page, and read the DOM.
@@ -24,8 +24,8 @@ that's the installed Google Chrome; on CI (with `CI` set), Playwright's Chromium
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
 | `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pressing Enter, typing until a line wraps, pasting, selecting all, formatting and scrolling on 1, 10 and 55 copies of the syllabus (`?doc=syllabus`). `-- --copies 1,500,1000 --runs 3` sets the sizes and runs, `--layout flow` opens the documents in the flow layout, and `--url name=http://...` (once or more) compares sites already running, such as a build of an earlier revision. |
 
-The first local run needs Google Chrome installed. For Chromium instead, run `npx playwright install chromium`
-and set `CI=1`.
+To run the specs in all three browsers locally, run `npx playwright install chromium firefox webkit` and
+then `CI=1 npm test`.
 
 ## How the specs are organized
 
@@ -85,6 +85,6 @@ Look at a change to the interface in the example site too: `npm run dev`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Ubuntu: `npm ci`, Playwright's
-Chromium, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e`. When the interface tests fail, it
-keeps `e2e/output/` as an artifact for a week.
+`.github/workflows/ci.yml` runs on Ubuntu for every push to `main` and every pull request. It installs packages
+with `npm ci` and downloads the three browsers. It runs `npm run typecheck`, `npm test`, `npm run build` and
+`npm run test:e2e`. When the interface tests fail, it keeps `e2e/output/` as an artifact for a week.

@@ -1,5 +1,4 @@
-# Checks every push to main and every pull request: types, the specs in Chromium, the build, and the interface
-# tests on the built example site.
+# Check types, run the specs in three engines, build the library and test the example site in Chromium.
 name: CI
 
 on:
@@ -25,7 +24,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

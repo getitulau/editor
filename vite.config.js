@@ -3,8 +3,8 @@
 
 /**
  * @fileoverview Vite builds the editor as a library, dist/editor.js from src/index.ts and dist/react.js from
- * src/react/index.ts, and runs the specs in Vitest browser mode through Playwright: the installed Google Chrome
- * locally, Playwright's Chromium on CI. The example site has its own config, example/vite.config.ts.
+ * src/react/index.ts, and runs the specs in Vitest browser mode through Playwright. It uses the installed
+ * Google Chrome locally and Chromium, Firefox and WebKit on CI. The example has its own config in example/.
  */
 import {defineConfig} from 'vitest/config';
 import {playwright} from '@vitest/browser-playwright';
@@ -39,7 +39,8 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright({launchOptions: process.env.CI ? {} : {channel: 'chrome'}}),
-      instances: [{browser: 'chromium'}],
+      instances: process.env.CI ?
+          [{browser: 'chromium'}, {browser: 'firefox'}, {browser: 'webkit'}] : [{browser: 'chromium'}],
       viewport: {width: 1920, height: 1080},
       screenshotFailures: false,
     },
