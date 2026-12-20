@@ -2,16 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Helpers the specs share. Use beforeAll(loadFonts) before measuring text.
+ * @fileoverview Helpers to inspect the DOM and wait for the editor in browser specs.
  */
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
-import {env} from '../src/env.ts';
-
-/** @return {!Promise<void>} Resolves when the editor has loaded the configured fonts. */
-export function loadFonts() {
-  return FontsManager.getInstance().preloadFonts(env.fonts);
-}
-
 /**
  * Parses an HTML string into a document fragment.
  * @param {string} htmlString

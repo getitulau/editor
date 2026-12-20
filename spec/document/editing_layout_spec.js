@@ -6,7 +6,6 @@
  * every edit the lines must stand where a document freshly built from the same models puts them: any change the
  * layout misses shows up as a line out of place. A failure names the seed and the edits that led to it.
  */
-import {loadFonts} from '../helpers.js';
 import {BackspaceCommand} from '../../src/command/backspace_command.js';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -82,8 +81,6 @@ describe('Layout after editing', () => {
   let container;
   /** @type {!Document} */
   let doc;
-
-  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

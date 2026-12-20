@@ -8,7 +8,7 @@
  * the selection.
  */
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {TEXT_STYLE_CONFIGURATION_TEMPLATE, loadFonts} from '../helpers.js';
+import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
 import {createElement, getElementByClass} from '../../src/utils/dom.ts';
 import {getBounds, getSize, setStyle} from '../../src/utils/style.ts';
 import {clone, unsafeClone} from '../../src/utils/object.ts';
@@ -2455,55 +2455,57 @@ describe('Selection', () => {
       const expectedResult =
           `<p style="margin-left: 0px; width: auto;">` +
             `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666662000000002px;` +
+              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,z` +
                   `porttitorxauctorafelis.sPhasellusdsitgametspurusgegetgmetusaegestasfmolestie.gAliquamavitaeaturpis` +
                   `hultricies,aconguegorciaat,sconvallisaante.</span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
-                  `font-style:normal">Lorem </span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+                  `font-weight:400;font-style:normal">Lorem </span>` +
               `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
-                  `'Adobe NotDef';font-size:13.33333px;font-weight:400;font-style:normal">𐐀Lore</span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
-                  `font-style:normal">m 𝌆ipsum dolor 𝌆s</span>` +
+                  `'Adobe NotDef';font-size:13.333333333333334px;font-weight:400;font-style:normal">𐐀Lore</span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+                  `font-weight:400;font-style:normal">m 𝌆ipsum dolor 𝌆s</span>` +
               `<span style="background-color:#F4CCCC;font-family:'liberation sans', 'Adobe NotDef';` +
-                  `font-size:13.33333px;font-weight:400;font-style:normal">it amet. 𐐀Lo</span>` +
+                  `font-size:13.333333333333334px;font-weight:400;font-style:normal">it amet. 𐐀Lo</span>` +
               `<span style="background-color:#F4CCCC;text-decoration:line-through;text-decoration-thickness:7%;` +
-                  `font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
-                  `font-style:normal">rem 𝌆ipsum elit.</span>` +
+                  `font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+                  `font-weight:400;font-style:normal">rem 𝌆ipsum elit.</span>` +
               `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
-                  `'Adobe NotDef';font-size:13.33333px;font-weight:400;font-style:normal"> Duis sem ƒ∂𐐀Lorem </span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
-                  `font-style:normal">𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem <span class="itulau-char">` +
+                  `'Adobe NotDef';font-size:13.333333333333334px;font-weight:400;font-style:normal"> Duis sem ` +
+                  `ƒ∂𐐀Lorem </span>` +
+              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+                  `font-weight:400;font-style:normal">𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut ` +
+                  `𐐀Lorem <span class="itulau-char">` +
                   `        </span>𝌆i psum dolor𝌆sitamet</span>` +
-              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:16px;font-weight:700;` +
                   `font-style:normal">. <span class="itulau-char">        </span>Lorem ipsum dolor orci posuere, ` +
                   `tincidunt dolor in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lor</span>` +
-              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666662000000002px;` +
+              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">em 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm vitae varius nisl. ` +
                   `Duis<span class="itulau-char">        </span>feugiat quis nisl ac tristique. Nunc a luctus ` +
                   `lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam ` +
                   `eget, porttitor auctor felis. Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae ` +
                   `turpis ultricies, congue orci at, convallis ante</span>` +
-              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:16px;font-weight:700;` +
                   `font-style:normal">.</span>` +
             `</span>` +
           `</p>` +
           `<ul style="margin-left: 0px; width: auto;">` +
             `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                 `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
-                `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;font-weight:400;` +
+                `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
             `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                 `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
-                `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;font-weight:400;` +
+                `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
             `<ul style="margin-left: 50px; width: auto;">` +
               `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                   `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
-                  `font-size:18.666662000000002px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                  `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666662000000002px;` +
+                  `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
+                  `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:400;font-style:normal">sum DOLOR 𝌆sit ame</span></span></li>` +
             `</ul>` +
           `</ul>`;
@@ -2648,8 +2650,6 @@ describe('Selection in a long document', () => {
   let doc;
   /** @type {number} The scroll position each spec starts from: the middle of the document. */
   let middle;
-
-  beforeAll(loadFonts);
 
   beforeEach(async () => {
     scroller = document.createElement('div');

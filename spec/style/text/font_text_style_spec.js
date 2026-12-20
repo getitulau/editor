@@ -19,7 +19,7 @@ describe('FontTextStyle', () => {
     };
     const fontStylesResult = {
       'font-family': "'liberation sans', " + NOT_DEF_FONT,
-      'font-size': '18.666662000000002px',
+      'font-size': '18.666666666666668px',
       'font-weight': '400',
       'font-style': 'italic'
     };

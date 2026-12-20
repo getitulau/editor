@@ -45,6 +45,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "harfbuzzjs": "1.6.4",
     "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {

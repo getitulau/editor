@@ -85,6 +85,15 @@ describe('TypingHandler', () => {
   });
 
   describe('composition start', () => {
+    it('uses the displayed family for a composition when the saved family is unavailable', () => {
+      const input = typingHandler.getElement();
+      vi.spyOn(RuntimeTextStylesConfiguration.getInstance(), 'getFontStyleConfiguration')
+          .mockReturnValue(new FontDetails('Missing Book'));
+      input.dispatchEvent(new CompositionEvent('compositionstart'));
+
+      expect(input.style.fontFamily).toContain('Liberation Sans');
+    });
+
     it('should give the input no font size when the selection has none', () => {
       const input = typingHandler.getElement();
       input.style.fontSize = '12pt';

@@ -5,6 +5,9 @@ npm yet. Build it from this repository: `npm run build` writes `dist/editor.js` 
 package exports as `@itulau/editor` and `@itulau/editor/react`, with the stylesheets as `@itulau/editor/styles/*`.
 The build has no type declarations yet.
 
+The editor measures text with HarfBuzz. The host's bundler must resolve the `harfbuzzjs` dependency and serve
+its WebAssembly file with the module. Serve `.wasm` as `application/wasm`.
+
 ## The page
 
 1. **Styles.** Load `src/styles/page.css` and `src/styles/editor.css` on the page.
@@ -62,12 +65,19 @@ env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
 - Replace the map to omit bundled families as in the example above. Opening loads all faces of the listed
   families plus Liberation Sans for unstyled text and Adobe NotDef for missing glyphs. Keep every family a saved
   document needs in the map. A different font file can change the layout.
+- The browser and HarfBuzz use the same files. Document text disables synthetic bold and italic and optical
+  sizing. Supply a bold face or a range covering bold to display it. With only a regular face, bold and italic
+  requests show that face. If a saved family is absent from the registry, the editor displays the text in
+  Liberation Sans with the requested style and weight. The document and copied HTML keep the saved family.
+  A missing glyph in the displayed font appears as a box.
 - If loading fails, the editor shows a message and dispatches `EditorEventType.FONT_LOAD_ERROR` with the cause in
   `event.error`. The React session logs the error and sets `loadFailed` to true. The interface stops reporting
   that the document is opening. Dispose of the editor and open a new one to retry a font download.
+  If HarfBuzz failed to initialize, reload the page. The browser remembers the failed module on the current page.
 
-Serve the font files alongside the built modules. Enable Brotli or gzip for TTF and OTF. Allow font requests
-in `connect-src` if you set a Content Security Policy. Cross-origin files need CORS permission.
+Serve the font files alongside the built modules. Enable Brotli or gzip for TTF, OTF and WebAssembly.
+If the page has a Content Security Policy, allow the requests in `connect-src` and allow WebAssembly
+compilation in `script-src`. Cross-origin files need CORS permission.
 
 ## Changing the document
 
@@ -155,7 +165,7 @@ export function SyllabusEditor({model}) {
 ## Constraints
 
 - **One editor per page.** The scroll container is found by its id.
-- **The page's text styles.** Text is measured in a span under `<body>`, so the inherited text properties of
+- **The page's text styles.** Heights come from a span under `<body>`, so the inherited text properties of
   `html` and `body` reach the measurement. `page.css` sets them. Set your own interface's fonts on your app's
   root element, not on `html` or `body`.
 - **Cascade layers.** The editor's styles are unlayered, so styles a host puts in cascade layers, such as

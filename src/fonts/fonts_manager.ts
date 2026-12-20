@@ -5,7 +5,7 @@
  * @fileoverview Loads the editor's fonts with the CSS Font Loading API and turns font variation descriptions into Font
  * objects. Call FontsManager.getInstance().preloadFonts() with the fonts for the document before measuring text.
  */
-import {loadFontFamily} from './font_family.ts';
+import {hasFontFamily, loadFontFamily} from './font_family.ts';
 import {Font} from './font.ts';
 
 /**
@@ -43,6 +43,13 @@ export class FontsManager {
     return font;
   }
 
+  /** An unregistered name in a document must not pick up a different local font on each machine. */
+  getDocumentFont(variation: string): Font {
+    const font = this.getFontFromVariationDescription(variation);
+    return hasFontFamily(font.getName()) ? font :
+        this.getFontFromVariationDescription(variation.replace(/^[^:]*/, 'Liberation Sans'));
+  }
+
   /** Loads the configured families, the default for unstyled text and the fallback for missing glyphs. */
   async preloadFonts(fonts: FontsMap): Promise<void> {
     const names = new Set(['Liberation Sans', 'Adobe NotDef',
@@ -55,7 +62,7 @@ export class FontsManager {
    * @return The size in CSS pixels: 1pt is 4/3px.
    */
   convertPtToPx(pt: number | string): number {
-    return Number(pt) * 1.333333;
+    return Number(pt) * 4 / 3;
   }
 
   /** @return One font per variation in the group. */

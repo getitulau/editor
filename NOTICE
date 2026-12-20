@@ -23,6 +23,11 @@ Each of these files says in its header that it was changed.
 - The icon paths in src/react/icons.tsx are from Lucide, Copyright Lucide Icons
   and Contributors, licensed under the ISC License (LICENSES/Lucide-ISC.txt).
 
+- The editor uses harfbuzzjs 1.6.4, Copyright (c) 2019-2026 The harfbuzzjs
+  project authors, under the MIT license (LICENSES/harfbuzzjs.txt).
+  Its WebAssembly module contains HarfBuzz 15.0.0. See LICENSES/HarfBuzz.txt
+  for its copyright notices and Old MIT license.
+
 Fonts
 
 The fonts in assets/fonts are unchanged. Each folder holds the font's license.

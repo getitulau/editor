@@ -3,17 +3,17 @@
 
 /**
  * @fileoverview Base class of text styles, such as font, color and underline. A subclass turns its configuration into
- * CSS properties for the spans of styled text. The other hooks are optional: the engine calls one only when a subclass
- * overrides it. Register an instance in env['textStyles'] under its TextStyle name.
+ * CSS properties for the spans of styled text. The other hooks are optional. Register an instance in
+ * env['textStyles'] under its TextStyle name.
  */
-import type {CharSizeProvider} from '../../fonts/char_size_provider.ts';
 
 export abstract class BaseTextStyle {
   /**
    * @param configuration The style's configuration for a range of text
+   * @param forDisplay Whether to resolve a missing font for the screen. Copied HTML keeps the requested family.
    * @return CSS properties for the range's spans, by property name.
    */
-  abstract getStylesMap(configuration: Record<string, unknown>): Record<string, string>;
+  abstract getStylesMap(configuration: Record<string, unknown>, forDisplay?: boolean): Record<string, string>;
 
   /**
    * @return The configuration the style has when text doesn't set it.
@@ -52,15 +52,8 @@ export abstract class BaseTextStyle {
     return undefined;
   }
 
-  /**
-   * Optional. Measures a character for a style that changes how wide text is set.
-   * @param code Code point of the character
-   * @param fontVariationDescription Font variation description, such as 'Liberation Sans:n4'
-   * @param fontSize Font size in points, such as 14 or '14'
-   * @return Width in pixels.
-   */
-  getWidth(code: number, fontVariationDescription: string, fontSize: number | string,
-      fontWidthCalculator: CharSizeProvider): number | undefined {
+  /** A factor applied to the width of the shaped run when the style changes the text size. */
+  getFontScale(): number | undefined {
     return undefined;
   }
 }

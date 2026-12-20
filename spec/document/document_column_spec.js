@@ -5,7 +5,6 @@
  * @fileoverview Unit tests for src/document/document_column.ts. Each spec renders 200 paragraphs into a
  * scroll container 600px tall.
  */
-import {loadFonts} from '../helpers.js';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {DocumentColumn} from '../../src/document/document_column.ts';
@@ -34,8 +33,6 @@ describe('DocumentColumn', () => {
   let scroller;
   /** @type {!Document} */
   let doc;
-
-  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

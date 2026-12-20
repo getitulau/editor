@@ -46,7 +46,7 @@ The specs are JavaScript and use the Vitest globals: `describe`, `it`, `expect`,
 
 ## Writing a spec
 
-- Before measuring text, import `loadFonts` from `spec/helpers.js` and use `beforeAll(loadFonts)`.
+- The shared setup loads the document fonts and HarfBuzz before the specs run.
 - Render a document into a container with the id `itulau-viewport` (`EditorRenderer.EDITOR_CONTENT_ID`), as the
   editor finds its scroll container by that id.
 - After a change, wait for the layout pass before you read the DOM: `await Promise.resolve()`.
@@ -66,7 +66,8 @@ the line heights, and Backspace at the start of the document.
 
 ## Fonts in the specs
 
-The specs measure with the bundled fonts: Liberation Sans and Serif, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.
+The shared setup loads Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.
+To check that a width matches what the editor draws, render a `Line` and measure the run in its content element.
 
 ## The interface
 

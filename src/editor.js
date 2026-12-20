@@ -51,7 +51,7 @@ const FOCUSED_CSS_CLASS = `${EditorRenderer.CSS_CLASS}--focused`;
 export const EditorEventType = {
   /** The fonts are loaded and the document can be edited. */
   READY: 'ready',
-  /** A font could not be loaded. The event's error gives the reason. */
+  /** The fonts or the text shaping engine failed to load. The event's error gives the reason. */
   FONT_LOAD_ERROR: 'fontloaderror',
 };
 
@@ -141,7 +141,7 @@ export class Editor extends Component {
     }, (error) => {
       if (!this.isDisposed()) {
         element.setAttribute('role', 'alert');
-        element.textContent = 'The document could not open. Check that its fonts are available and try again.';
+        element.textContent = 'The document could not open. Reload the page to try again.';
         this.dispatchEvent({type: EditorEventType.FONT_LOAD_ERROR, error});
       }
     });

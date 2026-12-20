@@ -19,8 +19,8 @@ export default defineConfig({
     sourcemap: true,
     lib: {entry: {editor: 'src/index.ts', react: 'src/react/index.ts'}, formats: ['es']},
     rolldownOptions: {
-      // The React entry point uses the host's React and React Aria.
-      external: [/^react($|\/)/, /^react-dom($|\/)/, /^react-aria-components($|\/)/],
+      // Leave the HarfBuzz module beside its WebAssembly file and use the host's React and React Aria.
+      external: ['harfbuzzjs', /^react($|\/)/, /^react-dom($|\/)/, /^react-aria-components($|\/)/],
     },
   },
   test: {

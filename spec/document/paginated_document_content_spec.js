@@ -5,7 +5,6 @@
  * @fileoverview Unit tests for src/document/paginated_document_content.ts, on a document
  * of Letter-size pages.
  */
-import {loadFonts} from '../helpers.js';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -46,8 +45,6 @@ describe('PaginatedDocumentContent', () => {
   let container;
   /** @type {!Document} */
   let doc;
-
-  beforeAll(loadFonts);
 
   afterEach(() => {
     dispose(doc);

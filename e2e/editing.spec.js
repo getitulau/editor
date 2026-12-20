@@ -77,6 +77,25 @@ test.describe('the caret', () => {
     expect(await paragraph.textContent()).toMatch(/^CeXYlls,/);
   });
 
+  for (const [description, text, displayed = text] of [
+    ['the England flag', '🏴\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}', '🏴'],
+    ['a letter with stacked accents', 'e\u0301\u0301'],
+    ['a flag and a skin-tone emoji', '🇺🇦👍🏻'],
+    ['a word with a nonbreaking hyphen', 'well\u2011being', 'well-being'],
+    ['a word with macrons', 'Tōkyō', 'To\u0304kyo\u0304'],
+  ]) {
+    test(`keeps the caret next to the following letter after typing ${description}`, async ({page}) => {
+      await clickAt(page, 'Biology');
+      await page.keyboard.insertText(text);
+
+      // pointAt returns a point one pixel inside the B. WebKit rounds the text range to whole pixels.
+      const start = (await pointAt(page, 'Biology', 0)).x - 1;
+      const caret = await page.locator('.itulau-caret').boundingBox();
+      expect(Math.abs(caret.x - start)).toBeLessThanOrEqual(1);
+      expect((await texts(page))[0]).toContain(displayed + 'Biology');
+    });
+  }
+
   test('moves with the arrows, Home and End', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.press('End');

@@ -6,7 +6,6 @@
  * document format, and the text style data that content builds from it. The
  * classes describe the shapes; documents are plain objects.
  */
-import type {CharSizeProvider} from './fonts/char_size_provider.ts';
 import type {DocumentType} from './document/document_type.ts';
 import type {NodeType} from './content/node_type.ts';
 
@@ -226,7 +225,7 @@ export class ContentTextStyleConfigurations {
 
 /**
  * Text style configuration of one segment: the styles applied by name, their
- * CSS, the tags that wrap the text and the callback that measures its width.
+ * CSS, the tags that wrap the text and any change of scale.
  */
 export class ContentTextStyleConfiguration {
   configuration = new Map<string, object>();
@@ -235,11 +234,8 @@ export class ContentTextStyleConfiguration {
 
   wraps: Array<{openTag: string, closeTag: string}> = [];
 
-  /** Measures a character's width, for a style that changes it. */
-  declare widthCallback?: (code: number, fvd: string, fontSize: number | string, provider: CharSizeProvider) => number;
-
-  /** Name of the style the width callback is from. */
-  declare widthCallbackStyle?: string;
+  /** A script changes the size of a whole run without changing the stored point size. */
+  declare fontScale?: number;
 }
 
 /**

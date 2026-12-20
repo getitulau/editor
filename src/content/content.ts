@@ -25,7 +25,7 @@ import {
   ContentTextStyleConfiguration,
   TextAlign,
 } from '../typedefs.ts';
-import {FontWidthCalculator} from '../fonts/font_width_calculator.js';
+import {FontWidthCalculator} from '../fonts/font_width_calculator.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {graphemeInteriors} from '../i18n/graphemes.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
@@ -36,11 +36,10 @@ import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils
 import {find, insertArrayAt, removeAt} from '../utils/array.ts';
 import {htmlEscape} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.ts';
-import type {CharSizeProvider} from '../fonts/char_size_provider.ts';
 import type {ContentStylesModel, FontStyleModel, NodeStylesModel, OffsetsModel, StyleModelBase} from '../typedefs.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {NodeStyleConfiguration} from '../style/node/base_node_style.ts';
-import type {Size} from '../utils/math.ts';
+import type {CharacterSize} from '../fonts/font_width_calculator.ts';
 
 /** Range operations work on the offsets shared by every style, including the input method's temporary underline. */
 type RangedStyle = StyleModelBase & Record<string, unknown>;
@@ -114,11 +113,11 @@ export class Content {
   private readonly fragmentTextMapCache: Map<number, Content[]>;
 
   /** Character sizes in code-point order. A line can reuse a slice of the paragraph's measurements. */
-  private charsSizeMapCache: Size[] | null;
+  private charsSizeMapCache: CharacterSize[] | null;
 
   private heightCache: number | null;
 
-  private readonly fontWidthCalculator: CharSizeProvider;
+  private readonly fontWidthCalculator: FontWidthCalculator;
 
   /**
    * @param text The text.
@@ -533,7 +532,7 @@ export class Content {
       }
     }
 
-    // A character's size doesn't depend on where it is, so each line takes its characters' sizes from here.
+    // Keep the advances that decided the line breaks for caret placement and hit testing.
     const charsSizeMap = this.getCharsSizeMap();
     for (let i = 0, l = contentMatrix.length; i < l; i++) {
       let offset = contentMatrix[i];
@@ -608,32 +607,29 @@ export class Content {
   }
 
   /**
-   * Measures each character with its font. Empty content measures one zero-width space in its default
+   * Shapes each run in its font. Empty content measures one zero-width space in its default
    * font, which gives it a height. Cached.
    * @return Each character's size in pixels.
    */
-  getCharsSizeMap(): Size[] {
+  getCharsSizeMap(): CharacterSize[] {
     if (this.charsSizeMapCache !== null) {
       return this.charsSizeMapCache;
     }
 
     const fontWidthCalculator = this.fontWidthCalculator;
-    const charsSizeMap: Size[] = [];
+    let charsSizeMap: CharacterSize[] = [];
 
     if (this.hasContent()) {
-      const textCodePoints = this.textCodePoints;
-
-      this.forEachTextConfigurationSegment((configurations, startOffset, endOffset) => {
-        const configuration = configurations.configuration;
-        const fontStyle = configuration.get(TextStyle.FONT) as FontConfiguration;
-        for (let i = startOffset; i < endOffset; i++) {
-          charsSizeMap[i] = fontWidthCalculator.getCharSizeByCharCode(
-              textCodePoints[i],
-              fontStyle['variation'],
-              fontStyle['size'],
-              configurations.widthCallback,
-              configurations.widthCallbackStyle
-          );
+      this.forEachTextConfigurationSegment((configurations, start, end) => {
+        const font = configurations.configuration.get(TextStyle.FONT) as FontConfiguration;
+        const sizes = fontWidthCalculator.measure(this.getTextAt(start, end), font.variation,
+            font.size, configurations.fontScale);
+        if (start === 0 && end === this.getLength()) {
+          charsSizeMap = sizes;
+        } else {
+          for (let i = 0; i < sizes.length; i++) {
+            charsSizeMap[start + i] = sizes[i];
+          }
         }
       });
     } else {
@@ -1118,37 +1114,16 @@ export class Content {
       return 0;
     }
 
-    const textCodePoints = this.textCodePoints;
-    const fontWidthCalculator = this.fontWidthCalculator;
+    const sizes = this.getCharsSizeMap();
     const spaceExtraWidth = this.getSpaceExtraWidth();
-    const rangeEnd = endOffset ?? this.getLength();
+    const end = Math.min(endOffset ?? sizes.length, sizes.length);
     let totalWidth = 0;
-    let loopStartOffset = 0;
-    let loopEndOffset = 0;
-
-    this.forEachTextConfigurationSegment((configurations, start, end) => {
-      const configuration = configurations.configuration;
-      const fontStyle = configuration.get(TextStyle.FONT) as FontConfiguration;
-
-      // The segment overlaps the range.
-      if (rangeEnd - start >= 0 && end - startOffset >= 0) {
-        loopStartOffset = Math.max(start, startOffset);
-        loopEndOffset = Math.min(end, rangeEnd);
-
-        for (let i = loopStartOffset; i < loopEndOffset; i++) {
-          totalWidth += fontWidthCalculator.getCharSizeByCharCode(
-              textCodePoints[i],
-              fontStyle['variation'],
-              fontStyle['size'],
-              configurations.widthCallback,
-              configurations.widthCallbackStyle).width;
-
-          if (i < this.visibleContentEndIndex && textCodePoints[i] === KeyCodes.SPACE) {
-            totalWidth += spaceExtraWidth;
-          }
-        }
+    for (let i = Math.max(0, startOffset); i < end; i++) {
+      totalWidth += sizes[i].width;
+      if (i < this.visibleContentEndIndex && this.textCodePoints[i] === KeyCodes.SPACE) {
+        totalWidth += spaceExtraWidth;
       }
-    });
+    }
 
     return totalWidth;
   }
@@ -1179,16 +1154,17 @@ export class Content {
    * Renders the content as HTML: a span with the node styles (Content.CSS_CLASS) around a span for each
    * segment of the text with the same styles. Custom characters, such as tabs, come from their renderers,
    * and justified spaces are widened. Empty content renders a zero-width space in its default styles.
-   * @param trimEnd Whether to leave out the whitespace at the end of the text.
+   * @param forDisplay On a line, trim trailing whitespace and render font fallbacks. Clipboard HTML
+   *    keeps the original characters.
    * @return HTML string.
    */
-  toHtmlString(trimEnd?: boolean): string {
+  toHtmlString(forDisplay?: boolean): string {
     const textStyles = env['textStyles'];
     let html: string;
 
     if (this.hasContent()) {
       const textCodePoints = this.textCodePoints;
-      const text = trimEnd ? this.text.trimEnd() : this.text;
+      const text = forDisplay ? this.text.trimEnd() : this.text;
       let textArrayShift = 0;
       let textArray = text.split('');
 
@@ -1227,6 +1203,10 @@ export class Content {
         }
       }
 
+      if (forDisplay && /[^\x00-\xff]/.test(text)) {
+        this.renderFallbacks(textArray);
+      }
+
       // Widen the spaces of justified text.
       if (this.getTextAlign() === TextAlign.JUSTIFY &&
           this.getJustifyOffset() !== 0) {
@@ -1247,7 +1227,9 @@ export class Content {
       }
 
       this.forEachTextConfigurationSegment((configurations, startOffset, endOffset) => {
-        const stylesForOffset = configurations.styles;
+        const font = configurations.configuration.get(TextStyle.FONT);
+        const stylesForOffset = forDisplay || !font ? configurations.styles :
+            {...configurations.styles, ...textStyles[TextStyle.FONT].getStylesMap(font as FontConfiguration, false)};
         const wraps = configurations.wraps;
         let startIndex = this.getTextIndexForOffset(startOffset);
         let endIndex = this.getTextIndexForOffset(endOffset) + 1;
@@ -1273,7 +1255,8 @@ export class Content {
 
       forEach(this.defaultStyles, function(configuration, key) {
         if (configuration != null) {
-          setStyle(defaultElement, textStyles[key].getStylesMap(configuration as Record<string, unknown>));
+          const styles = textStyles[key].getStylesMap(configuration as Record<string, unknown>, !!forDisplay);
+          setStyle(defaultElement, styles);
         }
       }, this);
       defaultElement.innerHTML = ZERO_WIDTH_HTML;
@@ -1325,9 +1308,7 @@ export class Content {
         (this.text.length > 0 || deepEquals(this.defaultStyles, content.defaultStyles));
   }
 
-  /**
-   * Creates a deep copy of a content.
-   */
+  /** Copy the text and styles. Edits discard the cached measurements without changing their entries. */
   static createFromContent(content: Content): Content {
     const text = content.getText();
     const codePoints = content.getTextCodePoints().slice(0);
@@ -1336,6 +1317,7 @@ export class Content {
     const defaultStyles = unsafeClone(content.getDefaultStyles());
     const newContent = new Content(text, inlineStyles, nodeStyles, defaultStyles, codePoints);
     newContent.setJustifyOffset(content.getJustifyOffset());
+    newContent.charsSizeMapCache = content.charsSizeMapCache;
 
     return newContent;
   }
@@ -1355,6 +1337,59 @@ export class Content {
     this.fragmentTextMapCache.clear();
     this.charsSizeMapCache = null;
     this.heightCache = null;
+  }
+
+  /** Match the shaped width when a browser would substitute another font. Only the displayed line changes. */
+  private renderFallbacks(output: string[]): void {
+    const sizes = this.getCharsSizeMap();
+    this.forEachTextConfigurationSegment(({configuration}, start, end) => {
+      const font = configuration.get(TextStyle.FONT) as FontConfiguration;
+      for (let i = start; i < end && i <= this.visibleContentEndIndex; i++) {
+        const original = this.textCodePoints[i];
+        const {display, width} = sizes[i];
+        const point = display?.codePointAt(0) ?? original;
+        // WebKit draws a box for each invisible tag after an isolated flag.
+        if (display !== undefined || (point >= 0xe0020 && point <= 0xe007f)) {
+          const index = this.getTextIndexForOffset(i);
+          output[index] = display ? htmlEscape(display) : '';
+          if (original > 0xffff) {
+            output[index + 1] = '';
+          }
+          if (!display) {
+            continue;
+          }
+        }
+        if (point <= 0xff) {
+          continue;
+        }
+        const char = String.fromCodePoint(point);
+        if (!/[\p{Emoji}\p{Mark}\p{Zs}]/u.test(char)) {
+          continue;
+        }
+
+        const mark = /\p{Mark}/u.test(char);
+        const missing = !this.fontWidthCalculator.hasGlyph(font.variation, point);
+        // WebKit can give even a supported mark extra width at the start of a run.
+        if (!missing && !(mark && i === start)) {
+          continue;
+        }
+
+        const index = this.getTextIndexForOffset(i);
+        let tag: string;
+        if (/\p{Zs}/u.test(char)) {
+          // HarfBuzz derives the advance of a missing space but a browser may draw a box.
+          tag = `<span class="itulau-missing-space" style="width:${width}px">`;
+          output[index] = '    ';
+        } else if (missing) {
+          // Firefox can substitute a system emoji. WebKit can give an isolated box zero width.
+          tag = `<span class="itulau-missing-glyph" style="width:${width}px">`;
+        } else {
+          tag = `<span style="display:inline-block;width:${width}px">`;
+        }
+        output[index] = tag + output[index];
+        output[index + charCount(original) - 1] += '</span>';
+      }
+    });
   }
 
   /**
@@ -1429,7 +1464,7 @@ export class Content {
   /**
    * Splits the text into segments where its text styles don't change. For the offset where each segment
    * starts, it gathers the styles there: their configurations, their CSS, the markup that wraps the text
-   * and any width callback. Cached.
+   * and any change of scale. Cached.
    */
   private getTextConfigurationsForOffsets(): ContentTextStyleConfigurations {
     if (this.textConfigurationsForOffsetsCache !== null) {
@@ -1470,16 +1505,11 @@ export class Content {
         const textStyle = textStyles[style];
         const textStylesMap = textStyle.getStylesMap(configuration);
         const wraps: ContentTextStyleConfiguration['wraps'] = [];
-        let widthCallback: ContentTextStyleConfiguration['widthCallback'];
+        const fontScale = textStyle.getFontScale();
 
         // A style that wraps its text in markup.
         if (textStyle.getHtmlWrap !== BaseTextStyle.prototype.getHtmlWrap) {
           wraps.push(textStyle.getHtmlWrap(configuration)!);
-        }
-
-        // A style that measures its text itself.
-        if (textStyle.getWidth !== BaseTextStyle.prototype.getWidth) {
-          widthCallback = textStyle.getWidth as ContentTextStyleConfiguration['widthCallback'];
         }
 
         for (const offsets of configuration['offsets']) {
@@ -1510,12 +1540,11 @@ export class Content {
                 map.wraps = wraps;
               }
 
-              if (widthCallback !== undefined) {
-                if (map.widthCallback !== undefined) {
-                  throw new Error('We can\'t have several width callbacks in the same segment');
+              if (fontScale !== undefined) {
+                if (map.fontScale !== undefined) {
+                  throw new Error('Only one text style can set the font scale in a run.');
                 }
-                map.widthCallback = widthCallback;
-                map.widthCallbackStyle = style;
+                map.fontScale = fontScale;
               }
 
               offsetMap.set(offset, map);

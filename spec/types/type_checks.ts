@@ -14,7 +14,7 @@ import type {EventHandler} from '../../src/events/event_handler.ts';
 import type {EventTarget} from '../../src/events/event_target.ts';
 import type {ShortcutEvent} from '../../src/events/shortcut_handler.ts';
 import type {CharSizeProvider} from '../../src/fonts/char_size_provider.ts';
-import type {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
+import type {FontWidthCalculator} from '../../src/fonts/font_width_calculator.ts';
 import type {BranchNodeModel, FontStyleModel} from '../../src/typedefs.ts';
 import type {InsertTextEvent} from '../../src/typing/insert_text_event.ts';
 import {TypingEventType} from '../../src/typing/typing_event_type.ts';
@@ -107,7 +107,7 @@ assertType<BranchNodeModel['childNodes']>([{nodeType: 'paragraph', content: empt
 // @ts-expect-error A paragraph has content.
 assertType<DocumentModel['content']>([{nodeType: 'paragraph'}]);
 
-// FontWidthCalculator measures characters for text styles and custom char renderers, at numeric or string sizes.
+// FontWidthCalculator measures characters for custom char renderers, at numeric or string sizes.
 const provider: CharSizeProvider = calculator;
 tabRenderer.getWidth('Liberation Sans:n4', 14, provider);
 

@@ -14,6 +14,7 @@
 import {ClipboardConverter} from '../utils/clipboard_converter.js';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
+import {FontsManager} from '../fonts/fonts_manager.ts';
 import {ImeEvent} from './ime_event.js';
 import {InsertContentCommand} from '../command/insert_content_command.js';
 import {InsertTextEvent} from './insert_text_event.ts';
@@ -464,7 +465,8 @@ export class TypingHandler extends Component {
     const runtime = this.runtimeTextStylesConfiguration_;
     const fontDetails = runtime.getFontStyleConfiguration();
 
-    input.style.fontFamily = fontDetails.fontName ?? '';
+    input.style.fontFamily = fontDetails.fontName ?
+        FontsManager.getInstance().getDocumentFont(fontDetails.fontName).getCssName() : '';
     input.style.fontStyle = fontDetails.fontStyle ?? '';
     input.style.fontWeight = fontDetails.fontWeight ?? '';
     input.style.fontSize = fontDetails.fontSize != null ? `${fontDetails.fontSize}pt` : '';

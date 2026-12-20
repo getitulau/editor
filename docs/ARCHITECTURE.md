@@ -134,15 +134,23 @@ the removal stays a separate undo step.
   Adobe NotDef, Atkinson Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif,
   Liberation Mono and Roboto.
   They are the defaults and what the specs measure with.
-- Every font falls back to Adobe NotDef, which draws a visible box for any character no other font has.
-- `FontWidthCalculator` implements `CharSizeProvider` and measures each code point separately.
-  The editor adds those widths to place the caret and break lines. The result can differ from what the
-  browser draws for a letter with marks or a joined emoji.
-- Text is measured in a span under `<body>`, so inherited text properties on `html` and `body` reach the
-  measurement. `styles/page.css` sets them.
-
-Text measurement is planned to come from the font files (HarfBuzz compiled to WebAssembly), so that line and page
-breaks match on screen, in the PDF and in every browser.
+- The browser and HarfBuzz read the same font bytes. The browser draws the text. HarfBuzz shapes each run
+  of styled text and gives the advances in font units. Both use the requested weight, normal width and no
+  kerning, common ligatures, optical sizing or synthetic styles.
+- `FontWidthCalculator` converts advances to CSS pixels at the run's point size. Each entry in the size map
+  corresponds to one code point. A letter and a mark shaped into one glyph share an advance at the letter.
+  The caret and line breaks use this map. A tab takes its width from the space in the same font.
+- Shaping and editing are synchronous once the fonts and WebAssembly are ready. Each line reuses the
+  measurements of its part of the paragraph.
+- A saved family absent from the registry displays in Liberation Sans. Adobe NotDef supplies missing glyphs.
+  A displayed line isolates missing emoji and reserves the width of a missing space or mark. If a font lacks
+  a separate mark, the browser and HarfBuzz use the composed letter when available. Other supported marks
+  stay with the letter, ahead of any boxes. If HarfBuzz builds a letter from separate marks, the browser
+  receives the spelling the font can draw. A font missing both U+2010 and U+2011 uses a plain hyphen
+  for either. The document and clipboard keep the original text and family.
+- Heights come from a span under `<body>`. Inherited text properties on `html` and `body` affect the measurement.
+  `styles/page.css` sets them. Browser line heights can still differ. Using the font files for vertical metrics
+  is planned so page breaks can match in print and across browsers.
 
 ## Styles
 
@@ -177,7 +185,11 @@ comes into the DOM are what keep typing fast in long documents.
 
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses
   the first `.itulau-editor` on the page.
-- Text measurement depends on the page's `html` and `body` text styles.
+- Line height measurement depends on the page's `html` and `body` text styles.
+- On Linux with full font hinting, Firefox can round glyph advances and move the text away from the caret.
+  Chromium uses `text-rendering: geometricPrecision` to keep fractional advances.
+- Browsers can choose glyphs from the language of the host page. HarfBuzz measures without that language.
+  On a Serbian or Macedonian page, for example, italic Cyrillic in Liberation Serif can have different widths.
 - Paragraphs and bulleted lists are the only nodes so far.
 - Only the top-level nodes near the view are in the DOM, so a single list with thousands of items puts all of its
   lines in the DOM.

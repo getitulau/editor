@@ -24,15 +24,18 @@ export class FontTextStyle extends BaseTextStyle {
 
   /**
    * @param configuration {'variation': fvd, 'size': pt}
+   * @param forDisplay A displayed line uses the default family if the requested one is unavailable.
    * @return The font family, falling back to the font that marks missing glyphs, and the size in pixels,
    *     weight and style.
    */
-  override getStylesMap(configuration: FontConfiguration): Record<string, string> {
+  override getStylesMap(configuration: FontConfiguration, forDisplay = true): Record<string, string> {
     const fvd = configuration['variation'];
-    const font = this.fontsManager.getFontFromVariationDescription(fvd);
+    const font = forDisplay ? this.fontsManager.getDocumentFont(fvd) :
+        this.fontsManager.getFontFromVariationDescription(fvd);
 
+    const name = font.getCssName();
     return {
-      'font-family': font.getCssName() + ', ' + NOT_DEF_FONT,
+      'font-family': name === NOT_DEF_FONT ? name : name + ', ' + NOT_DEF_FONT,
       'font-size': this.fontsManager.convertPtToPx(configuration['size']) + 'px',
       'font-weight': font.getCssWeight(),
       'font-style': font.getCssStyle()

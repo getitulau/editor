@@ -57,7 +57,7 @@ Planned, and not built yet:
 - **Accessible structure** in the model: headings, tables with header rows, figures with descriptions, the language of each part and the reading order
 - **An accessibility checker** whose rules are code
 - **Exports** that keep the structure: tagged PDF, HTML, EPUB 3, Word and Markdown
-- **Text shaping from the font files** (HarfBuzz), so line and page breaks are the same in every browser
+- **Line heights from the font files**, so page breaks can match across browsers and in print
 
 ---
 
@@ -70,7 +70,8 @@ Planned, and not built yet:
 - **Plain CSS** for the document styles, with theme variables a host can restyle
 - **[Tailwind CSS](https://tailwindcss.com/)** v4 for the ready-made editor's interface, compiled into plain CSS with an `iu:` prefix, so hosts need no Tailwind
 - **Open fonts** bundled for the defaults and the specs: Atkinson Hyperlegible Next, Liberation, DejaVu, Roboto and Adobe NotDef, plus Atkinson Hyperlegible Mono for the interface
-- **No third-party runtime dependencies in the core**. The ready-made editor adds React, React DOM and React Aria Components. A few modules are derived from Closure Library and Web Font Loader, as [NOTICE](NOTICE) lists.
+- **[HarfBuzz](https://harfbuzz.github.io/)** measures text through harfbuzzjs and WebAssembly.
+  [NOTICE](NOTICE) also lists the modules derived from Closure Library and Web Font Loader.
 
 ---
 

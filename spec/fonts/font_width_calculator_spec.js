@@ -2,77 +2,45 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/fonts/font_width_calculator.js.
+ * @fileoverview Checks advances in CSS pixels after loading the document fonts. Compare equivalent spellings,
+ * actual weights and the caret stops before and after a multi-code-point character.
  */
-import {Size} from '../../src/utils/math.ts';
-import {toCharCode} from '../../src/i18n/uchar.ts';
-import {FontWidthCalculator} from '../../src/fonts/font_width_calculator.js';
-import {FontsManager} from '../../src/fonts/fonts_manager.ts';
-import {loadFonts} from '../helpers.js';
-
+import {FontWidthCalculator} from '../../src/fonts/font_width_calculator.ts';
 
 describe('FontWidthCalculator', () => {
-  /** @type {!FontWidthCalculator} */
-  let fontWidthCalculator;
+  const calculator = FontWidthCalculator.getInstance();
+  function measure(text, font = 'Liberation Sans:n4', size = 12) {
+    return calculator.measure(text, font, size);
+  }
 
-  /** @const {!FontsManager} */
-  const fontsManager = FontsManager.getInstance();
-
-  beforeEach(() => {
-    fontWidthCalculator = new FontWidthCalculator();
+  it('keeps the normal line height and measures in CSS pixels for string and numeric point sizes', () => {
+    const [size] = measure('D', 'Liberation Sans:i4', '12');
+    expect(size).toEqual(calculator.getCharSizeByCharCode(68, 'Liberation Sans:i4', 12));
+    expect(size.width).toBeCloseTo(11.5547, 3);
+    expect(size.height).toBeGreaterThan(10);
   });
 
-  afterEach(() => {
-    let textMetricsElement = fontWidthCalculator['textMetricsElement_'];
-    if (textMetricsElement) {
-      textMetricsElement.parentElement.removeChild(textMetricsElement);
-    }
+  it('gives a decomposed Ukrainian letter the same width as the composed letter', () => {
+    const [base, mark, next] = measure('і\u0308в');
+    expect(base.width).toBe(measure('ї')[0].width);
+    expect(mark.width).toBe(0);
+    expect(next.width).toBe(measure('в')[0].width);
   });
 
-  beforeAll(loadFonts);
-
-  it('should measure text using DOM', () => {
-    let font = fontsManager.getFontFromVariationDescription('Liberation Sans:i4');
-    let textSize = fontWidthCalculator.measureTextInDom('text', font, '12');
-
-    expect(textSize).toEqual(expect.any(Size));
-    expect(textSize.width).toBeGreaterThan(10);
-    expect(textSize.height).toBeGreaterThan(10);
+  it('keeps both accents with the base without adding another advance', () => {
+    const font = 'Roboto:n4';
+    expect(measure('e\u0301\u0301', font).map((size) => size.width)).toEqual([measure('é', font)[0].width, 0, 0]);
   });
 
-  it('should return canvas 2d context', () => {
-    expect(fontWidthCalculator.getContext2d()).toEqual(
-        expect.any(CanvasRenderingContext2D));
+  it('matches the nearest static face and the requested variable weight', () => {
+    expect(measure('m', 'Liberation Sans:n5')).toEqual(measure('m', 'Liberation Sans:n4'));
+    expect(measure('m', 'Liberation Sans:n6')).toEqual(measure('m', 'Liberation Sans:n7'));
+    expect(measure('m', 'Roboto:n5')[0].width).not.toBe(measure('m', 'Roboto:n4')[0].width);
   });
 
-  it('should return text width using canvas', () => {
-    let width = fontWidthCalculator.getTextWidth('text', 'Liberation Sans:i4', '12');
-    expect(width).toBeGreaterThan(10);
-  });
-
-  it('should return char width using canvas by char code', () => {
-    let charCode = toCharCode('D');
-    let fvd = 'Liberation Sans:i4';
-    let fontSize = '12';
-    let size = fontWidthCalculator.getCharSizeByCharCode(charCode, fvd, fontSize);
-    expect(size).not.toBeNull();
-    expect(size.width).toBeGreaterThan(0);
-    expect(size.height).toBeGreaterThan(0);
-  });
-
-  it('should return char width using DOM for non-ASCII and ASCII chars', () => {
-    let charCode1 = toCharCode('æ');
-    let charCode2 = toCharCode('D');
-    let fvd = 'Liberation Sans:i4';
-    let fontSize = '12';
-    let size1 = fontWidthCalculator.getCharSizeByCharCode(charCode1, fvd, fontSize);
-    let size2 = fontWidthCalculator.getCharSizeByCharCode(charCode2, fvd, fontSize);
-
-    expect(size1).not.toBeNull();
-    expect(size1.width).toBeGreaterThan(0);
-    expect(size1.height).toBeGreaterThan(0);
-    expect(size2).not.toBeNull();
-    expect(size2.width).toBeGreaterThan(0);
-    expect(size2.height).toBeGreaterThan(0);
+  it('uses the fallback advance for a missing glyph without splitting its surrogate pair', () => {
+    const [box, next] = measure('🌞a');
+    expect(box.width).toBeCloseTo(16, 3);
+    expect(next.width).toBe(measure('a')[0].width);
   });
 });

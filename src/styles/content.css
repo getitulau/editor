@@ -14,10 +14,28 @@
   line-height: normal;
   cursor: text;
   white-space: pre;
-  /* The engine measures each character on its own, so ligatures would break its widths. */
+  /* Use the same shaping features as HarfBuzz, even on a line outside the document. */
+  font-kerning: none;
+  font-feature-settings: "kern" 0, "liga" 0, "clig" 0;
   font-variant-ligatures: no-common-ligatures;
   /* With full font hinting Chromium otherwise rounds each glyph's advance to a whole pixel. */
   text-rendering: geometricPrecision;
+}
+
+/* Isolated fallback glyphs keep the same advances even when a system color emoji font is available. */
+.itulau-missing-glyph {
+  display: inline-block;
+  font-family: 'Adobe NotDef';
+  font-variant-emoji: text;
+  text-decoration: inherit;
+  text-decoration-skip-ink: none;
+}
+
+/* Clip ordinary spaces to the shaped width so decorations span the gap without drawing a missing glyph. */
+.itulau-missing-space {
+  display: inline-block;
+  overflow-x: clip;
+  text-decoration: inherit;
 }
 
 /* A character the engine draws itself, such as a tab. */

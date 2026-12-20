@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Shapes a run with the same face and weight as its CSS. Load this module with the font files.
+ * Once the faces are ready, get advances synchronously in the document's code-point coordinates.
+ */
+import {Blob, Buffer, ClusterLevel, Face, Feature, Font, Variation, shape} from 'harfbuzzjs';
+
+// One buffer suffices because shaping is synchronous and the results are copied out before the next run.
+const buffer = new Buffer();
+const features = [new Feature('kern', 0), new Feature('liga', 0), new Feature('clig', 0)];
+
+/** A font file shared by all the weights it supplies. */
+export class ShapingFace {
+  private readonly face: Face;
+  private readonly fonts = new Map<number, ShapingFont>();
+
+  constructor(bytes: ArrayBuffer) {
+    this.face = new Face(new Blob(bytes));
+  }
+
+  atWeight(weight: number): ShapingFont {
+    let font = this.fonts.get(weight);
+    if (!font) {
+      font = new ShapingFont(this.face, weight);
+      this.fonts.set(weight, font);
+    }
+    return font;
+  }
+}
+
+export class ShapingFont {
+  private readonly font: Font;
+  private readonly units: number;
+  /** Cache glyph coverage so repeated letters need only one lookup across the WebAssembly boundary. */
+  private readonly glyphs = new Map<number, boolean>();
+
+  constructor(face: Face, weight: number) {
+    this.font = new Font(face);
+    this.units = face.upem;
+    this.font.setVariations([new Variation('wght', weight), new Variation('wdth', 100)]);
+  }
+
+  hasGlyph(point: number): boolean {
+    let present = this.glyphs.get(point);
+    if (present === undefined) {
+      present = this.font.nominalGlyph(point) !== undefined;
+      this.glyphs.set(point, present);
+    }
+    return present;
+  }
+
+  /**
+   * Advances in ems, one per code point. A cluster that becomes one glyph takes its whole width on
+   * the first code point. Characters missing from the face use the fallback's advance.
+   */
+  advances(points: number[], fallback: ShapingFont): {widths: Float64Array, missing?: Set<number>} {
+    buffer.reset();
+    // Keep the original index of a missing mark even if shaping reorders the marks around it.
+    buffer.setClusterLevel(ClusterLevel.CHARACTERS);
+    buffer.addCodePoints(points);
+    buffer.guessSegmentProperties();
+    shape(this.font, buffer, features);
+
+    // Reading the two arrays separately avoids constructing property descriptors for every glyph.
+    const infos = buffer.getGlyphInfos();
+    const positions = buffer.getGlyphPositions();
+    const widths = new Float64Array(points.length);
+    let missing: Set<number> | undefined;
+    for (let i = 0; i < infos.length; i++) {
+      const {cluster, codepoint} = infos[i];
+      const advance = positions[i].xAdvance;
+      if (codepoint === 0 && advance !== 0) {
+        (missing ??= new Set()).add(cluster);
+        const glyph = fallback.font.nominalGlyph(points[cluster]) ?? 0;
+        widths[cluster] += fallback.font.glyphHAdvance(glyph) / fallback.units;
+      } else {
+        widths[cluster] += advance / this.units;
+      }
+    }
+    return {widths, missing};
+  }
+}

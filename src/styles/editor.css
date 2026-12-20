@@ -41,9 +41,9 @@
   font-feature-settings: normal;
   font-variation-settings: normal;
   font-kerning: auto;
-  font-optical-sizing: auto;
+  font-optical-sizing: none;
   font-size-adjust: none;
-  font-synthesis: weight style small-caps;
+  font-synthesis: none;
   line-height: 1.15;
   letter-spacing: normal;
   word-spacing: normal;
@@ -75,10 +75,4 @@
   position: relative;
   overflow-y: scroll;
   outline: none;
-}
-
-/* The engine sets letter spacing itself, so the browser's kerning stays off. */
-.itulau-document {
-  font-kerning: none;
-  font-feature-settings: "kern" 0;
 }
