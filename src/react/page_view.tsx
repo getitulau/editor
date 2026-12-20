@@ -11,7 +11,7 @@ import {useEditorSession, useFormat} from './hooks.ts';
 
 export function PageView() {
   const session = useEditorSession();
-  const {ready} = useFormat('ready');
+  const {ready, loadFailed} = useFormat('ready', 'loadFailed');
   const mountRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -21,7 +21,7 @@ export function PageView() {
   }, [session]);
 
   return (
-    <main className="iu:flex iu:min-w-0 iu:flex-1" aria-label="Document" aria-busy={!ready}>
+    <main className="iu:flex iu:min-w-0 iu:flex-1" aria-label="Document" aria-busy={!ready && !loadFailed}>
       <div id={EditorRenderer.EDITOR_CONTENT_ID} className="iu:min-w-0 iu:flex-1">
         <div className="iu:px-2 iu:pt-7 iu:pb-10" ref={mountRef}/>
       </div>

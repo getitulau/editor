@@ -39,15 +39,13 @@ interface Environment {
    */
   'char-renderers': Record<string, CustomCharRendererBase>;
 
-  /** Fonts to load, grouped by source and family. */
+  /** Fonts to load, grouped by visibility and family. */
   fonts: FontsMap;
 }
 
 /**
- * Default fonts, by source, then by family, with the variations to load
- * ('n4' is normal 400, 'i7' italic 700). LoadOnly fonts are only loaded, such
- * as the fallback font. Custom fonts are registered on the page, here by
- * styles/fonts.css.
+ * The picker offers Custom families and their listed variations. LoadOnly families are available to the document
+ * without appearing in the picker. 'n4' is normal 400, 'i7' italic 700.
  */
 const defaultFontsConfiguration: FontsMap = {
   'LoadOnly': {

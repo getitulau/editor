@@ -126,9 +126,13 @@ the removal stays a separate undo step.
 ## Fonts
 
 - Each editor passes the current `env.fonts` to `FontsManager` before laying out the document.
-  The manager loads `Custom` and `LoadOnly` through the CSS Font Loading API. The picker offers only `Custom`.
-- The editor bundles open fonts in `assets/fonts`, declared in `src/styles/fonts.css`: Adobe NotDef, Atkinson
-  Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto.
+  The manager loads the listed families, the default and the fallback. The picker offers only `Custom`.
+- Bundled and host families go through `registerFontFamily`. It loads each face from its file or from the bytes
+  the host supplies, then adds the whole family to `document.fonts`. Opening another editor on the same page
+  reuses the registrations. See [Configuring fonts](INTEGRATION.md#configuring-fonts).
+- The editor bundles open fonts in `assets/fonts`, listed in `src/fonts/bundled_fonts.ts`. These are
+  Adobe NotDef, Atkinson Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif,
+  Liberation Mono and Roboto.
   They are the defaults and what the specs measure with.
 - Every font falls back to Adobe NotDef, which draws a visible box for any character no other font has.
 - `FontWidthCalculator` implements `CharSizeProvider` and measures each code point separately.
@@ -151,9 +155,8 @@ The stylesheets are plain CSS in `src/styles/`:
 | `layout.css`      | The flow layout and the page layout: pages, frames and the column.                                                                            |
 | `content.css`     | Lines, runs, characters the editor draws, and lists.                                                                                          |
 | `interaction.css` | The caret, the selection and the hidden input.                                                                                                |
-| `fonts.css`       | The bundled document fonts.                                                                                                                   |
 | `ui.css`          | The React interface around the editor, styled with Tailwind CSS: this file is Tailwind's input, which the build compiles into `dist/ui.css`.  |
-| `ui-fonts.css`    | The interface's own font, Atkinson Hyperlegible Mono; its text is set in Atkinson Hyperlegible Next, a document font.                         |
+| `ui-fonts.css`    | The interface uses its own Latin subsets of Atkinson Hyperlegible Next and Mono. |
 
 - **Unlayered.** The rules are unlayered: a host that keeps its own styles in cascade layers can never override
   how the document is set.

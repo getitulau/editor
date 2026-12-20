@@ -2,12 +2,30 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Interface tests of the pages: every line stays inside a page's text area at each paper size, after
- * edits that change line heights; a paper size the editor doesn't know opens on Letter, and the paper can be switched
- * from the side panel; and the page thumbnails move the caret to their page.
+ * @fileoverview Checks for a failed opening and for edits that change page layout. The tests also cover
+ * switching paper sizes, opening an unknown size on Letter and navigating with page thumbnails.
  */
 import {expect, test} from '@playwright/test';
 import {clickAt, linesOutsidePages, open, texts} from './helpers.js';
+
+test('a failed font request ends the busy state and reports the cause', async ({page}) => {
+  const messages = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      messages.push(...message.args());
+    }
+  });
+  await page.route('**/LiberationSans-Regular*.ttf', (route) => route.fulfill({status: 503}));
+  await page.goto('/?doc=syllabus');
+
+  const view = page.getByRole('main');
+  await expect(view.getByRole('alert')).toContainText('The document could not open');
+  await expect(view).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByRole('contentinfo')).toHaveText('Document unavailable');
+  // Firefox reports just "Error" in the console preview. Read the logged error itself.
+  const errors = await Promise.all(messages.map((arg) => arg.evaluate((value) => String(value))));
+  expect(errors).toContain('Error: The font request failed (HTTP 503).');
+});
 
 for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
   test(`keeps every line inside a ${paper} page after lists and new paragraphs`, async ({page}) => {

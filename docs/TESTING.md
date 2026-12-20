@@ -30,8 +30,8 @@ and set `CI=1`.
 ## How the specs are organized
 
 - `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.ts`.
-- `spec/setup.js` runs before every spec file outside `spec/release/`. It loads `page.css`, `fonts.css` and
-  `editor.css`, and points `env['fonts']` at the bundled fonts, so no spec loads anything from the network.
+- `spec/setup.js` runs before every spec file outside `spec/release/`. It loads `page.css` and `editor.css`
+  and points `env.fonts` at the local font files.
 - `spec/helpers.js` and `spec/test_events.js` hold shared helpers.
 - `spec/fixtures/` holds wrappers that render a single node without a document.
 - `spec/types/` holds compile-time checks of the public types and of the contracts between the modules behind them,
@@ -66,7 +66,7 @@ the line heights, and Backspace at the start of the document.
 
 ## Fonts in the specs
 
-The specs measure with the bundled fonts: Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, and Roboto.
+The specs measure with the bundled fonts: Liberation Sans and Serif, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.
 
 ## The interface
 
@@ -78,7 +78,8 @@ expectations follow. `e2e/showcase.spec.js` opens the showcase instead, on every
 and checks that every line stays inside its page and its column. It also checks that Backspace removes the whole
 letter ї in the first spelling of Kyiv and only the dots in the second. With a Windows user agent, it checks
 that Ctrl+Right and Ctrl+Shift+Right stop at the start of the next number in the font sizes example.
-Each test fails on any error in the page's console.
+The opening failure test in `e2e/pages.spec.js` blocks a font download and checks the alert, status bar and
+logged cause. Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 
 ## Continuous integration

@@ -4,7 +4,7 @@
 /**
  * @fileoverview The editor's public entry point: everything a host needs to show a document, edit it and
  * follow its state. Import from the package, never from its modules, which can move. The styles are separate
- * files: styles/page.css, styles/editor.css and, for the bundled fonts, styles/fonts.css.
+ * files. Load styles/page.css and styles/editor.css.
  *
  * Start with `new Editor(model)`, render it inside the scroll container (the element with id
  * `EditorRenderer.EDITOR_CONTENT_ID`), and wait for `EditorEventType.READY`. Then change the document with
@@ -14,6 +14,8 @@
 export {Editor, EditorEventType} from './editor.js';
 export {EditorRenderer} from './editor_renderer.ts';
 export {env} from './env.ts';
+export {registerFontFamily} from './fonts/font_family.ts';
+export type {FontSource} from './fonts/font_family.ts';
 export {setFocusToEditor} from './base.ts';
 
 export {DocumentType} from './document/document_type.ts';

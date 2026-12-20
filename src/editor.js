@@ -51,6 +51,8 @@ const FOCUSED_CSS_CLASS = `${EditorRenderer.CSS_CLASS}--focused`;
 export const EditorEventType = {
   /** The fonts are loaded and the document can be edited. */
   READY: 'ready',
+  /** A font could not be loaded. The event's error gives the reason. */
+  FONT_LOAD_ERROR: 'fontloaderror',
 };
 
 /**
@@ -132,9 +134,15 @@ export class Editor extends Component {
     setUnselectable(element, true, true);
 
     // The document is added once the fonts load, so its text is measured with them.
-    FontsManager.getInstance().preloadFonts(env.fonts, () => {
+    FontsManager.getInstance().preloadFonts(env.fonts).then(() => {
       if (!this.isDisposed()) {
         this.initializeDocument_();
+      }
+    }, (error) => {
+      if (!this.isDisposed()) {
+        element.setAttribute('role', 'alert');
+        element.textContent = 'The document could not open. Check that its fonts are available and try again.';
+        this.dispatchEvent({type: EditorEventType.FONT_LOAD_ERROR, error});
       }
     });
   }

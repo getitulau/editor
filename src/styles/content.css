@@ -16,6 +16,8 @@
   white-space: pre;
   /* The engine measures each character on its own, so ligatures would break its widths. */
   font-variant-ligatures: no-common-ligatures;
+  /* With full font hinting Chromium otherwise rounds each glyph's advance to a whole pixel. */
+  text-rendering: geometricPrecision;
 }
 
 /* A character the engine draws itself, such as a tab. */

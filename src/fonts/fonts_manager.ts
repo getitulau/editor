@@ -5,20 +5,15 @@
  * @fileoverview Loads the editor's fonts with the CSS Font Loading API and turns font variation descriptions into Font
  * objects. Call FontsManager.getInstance().preloadFonts() with the fonts for the document before measuring text.
  */
+import {loadFontFamily} from './font_family.ts';
 import {Font} from './font.ts';
 
 /**
  * The fonts to use, as variations by family name under one of these keys:
  * - LoadOnly: fonts that are only loaded, such as the fallback font
- * - Custom: fonts declared by @font-face rules or registered on the page
+ * - Custom: families offered by the picker
  */
 export type FontsMap = Partial<Record<'LoadOnly' | 'Custom', Record<string, string[]>>>;
-
-/**
- * How long to wait for fonts before initializing the editor anyway, in
- * milliseconds.
- */
-const FONTS_LOADING_TIMEOUT = 60000;
 
 export class FontsManager {
   private static readonly instance = new FontsManager();
@@ -48,30 +43,11 @@ export class FontsManager {
     return font;
   }
 
-  /**
-   * Loads every font in the map. The callback runs once each font has loaded or failed, or when loading takes longer
-   * than FONTS_LOADING_TIMEOUT.
-   * @param callbackFn Called when loading is over
-   */
-  preloadFonts(fonts: FontsMap, callbackFn: () => void): void {
-    const localFonts = [...this.getFonts(fonts.LoadOnly), ...this.getFonts(fonts.Custom)];
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    const loading = Promise.all(localFonts.map((font) => document.fonts.load(font.toCssString()))).catch((error) => {
-      console.warn('Fonts loading failed:', error);
-    });
-
-    const timeout = new Promise<void>((resolve) => {
-      timeoutId = setTimeout(() => {
-        console.warn(`Fonts are still loading after ${FONTS_LOADING_TIMEOUT} ms, continuing without them.`);
-        resolve(undefined);
-      }, FONTS_LOADING_TIMEOUT);
-    });
-
-    Promise.race([loading, timeout]).then(() => {
-      clearTimeout(timeoutId);
-      callbackFn();
-    });
+  /** Loads the configured families, the default for unstyled text and the fallback for missing glyphs. */
+  async preloadFonts(fonts: FontsMap): Promise<void> {
+    const names = new Set(['Liberation Sans', 'Adobe NotDef',
+      ...Object.keys(fonts.Custom ?? {}), ...Object.keys(fonts.LoadOnly ?? {})]);
+    await Promise.all(Array.from(names, loadFontFamily));
   }
 
   /**

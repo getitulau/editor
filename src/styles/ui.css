@@ -4,7 +4,7 @@
 /*
  * The interface around the editor, the React components in src/react, styled with Tailwind CSS. This file is
  * Tailwind's input: the build compiles it into dist/ui.css, which hosts load as plain CSS, with or without
- * Tailwind of their own. Load fonts.css and ui-fonts.css with it: the interface is set in Atkinson Hyperlegible.
+ * Tailwind of their own. Load ui-fonts.css with it. The interface is set in Atkinson Hyperlegible.
  *
  * - The utilities have the `iu:` prefix, and there is no reset (preflight), so nothing here touches a host's own
  *   Tailwind or styles. Tailwind scans only src/react for classes.
@@ -32,7 +32,7 @@
   --color-tooltip: var(--itulau-ui-tooltip);
   --color-on-tooltip: var(--itulau-ui-on-tooltip);
   --shadow-popover: var(--itulau-ui-shadow);
-  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-sans: 'Itulau UI Sans', system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
 }
 

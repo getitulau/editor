@@ -3,7 +3,7 @@
 
 /*
  * The editor's styles: how a document is set and drawn. Load this file with the editor, and
- * page.css on the page that hosts it. Fonts are separate (fonts.css), so a host can bring its own.
+ * page.css on the page that hosts it.
  *
  * The rules are unlayered on purpose: unlayered rules beat layered ones, so a host that keeps its
  * own styles in cascade layers can never override how the document is set.

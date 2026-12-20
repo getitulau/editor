@@ -26,7 +26,8 @@
   "files": [
     "dist",
     "src/styles",
-    "assets",
+    "assets/fonts/*/LICENSE*",
+    "assets/fonts/*/*.woff2",
     "LICENSE",
     "LICENSES",
     "NOTICE"

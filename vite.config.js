@@ -11,6 +11,8 @@ import {playwright} from '@vitest/browser-playwright';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  // Packaged font URLs resolve next to the module, even when the host serves it below the site root.
+  base: './',
   plugins: [react()],
   build: {
     target: 'es2022',

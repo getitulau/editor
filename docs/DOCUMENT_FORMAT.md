@@ -103,6 +103,5 @@ The editor also uses an `ime` style while an input method composes text. It's ne
 ## Fonts
 
 A font named in a document has to be available to the editor. The editor bundles Adobe NotDef, Atkinson Hyperlegible
-Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto, in
-`src/styles/fonts.css`; see
+Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif, Liberation Mono and Roboto. See
 [Architecture](ARCHITECTURE.md#fonts) for how fonts load.

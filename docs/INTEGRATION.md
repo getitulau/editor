@@ -7,8 +7,7 @@ The build has no type declarations yet.
 
 ## The page
 
-1. **Styles.** Load `src/styles/page.css` on the host page, `src/styles/editor.css`, and the fonts:
-   `src/styles/fonts.css` for the bundled ones, or your own `@font-face` rules.
+1. **Styles.** Load `src/styles/page.css` and `src/styles/editor.css` on the page.
 2. **The scroll container.** Give the page one element with the id `itulau-viewport`
    (`EditorRenderer.EDITOR_CONTENT_ID`) and a height. The editor scrolls it to keep the caret in view, and the
    column keeps only the part of the document in it in the DOM.
@@ -37,14 +36,38 @@ won't take focus or fire `EditorEventType.READY` when they finish loading.
 
 ## Configuring fonts
 
-Set `env.fonts` before opening a document. Each group lists families and their variations. For example,
-`n4` is regular and `i7` is bold italic. A host can replace the map between documents.
+The editor loads its bundled fonts automatically. To supply your own, register each family once on the page,
+before opening a document that uses it. Give each face a TTF or OTF file as a URL or an `ArrayBuffer`. A host
+can fetch the bytes itself, for example when the request needs credentials.
 
-- `Custom` holds fonts the page provides through CSS or the browser's `document.fonts`. The defaults are bundled.
-- `LoadOnly` loads fonts such as Adobe NotDef without offering them in the picker.
+```js
+import {env, registerFontFamily} from '@itulau/editor';
 
-If the host supplies fonts on demand, load and register the faces before using a family for the first time.
-The editor caches text measurements. For a saved document, make its fonts available before rendering it.
+await registerFontFamily('Book', [
+  {source: '/fonts/book.ttf', weight: [100, 900]},
+  {source: '/fonts/book-italic.ttf', style: 'italic', weight: [100, 900]},
+]);
+env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
+```
+
+- Omit `style` and `weight` for a regular 400 face. Use a single weight for a static face and a range for a
+  variable face. Weights run from 1 to 1000. Styles are `normal`, `italic` or `oblique`. Weights of the same
+  style must not overlap.
+- Register all faces together. A duplicate family rejects the promise. If a file fails, none of the family's
+  faces are installed and you can retry. Use a distinct name without commas, quotes or colons. Avoid CSS
+  declarations under the same name. Measurements depend on the exact files.
+- Set `env.fonts` before mounting the editor. The picker offers `Custom` families and their listed variations
+  (`n4` is regular and `i7` is bold italic). Use `LoadOnly` for families the picker should omit. Registering a
+  family during editing lets you apply it after the promise resolves. It doesn't update an open picker.
+- Replace the map to omit bundled families as in the example above. Opening loads all faces of the listed
+  families plus Liberation Sans for unstyled text and Adobe NotDef for missing glyphs. Keep every family a saved
+  document needs in the map. A different font file can change the layout.
+- If loading fails, the editor shows a message and dispatches `EditorEventType.FONT_LOAD_ERROR` with the cause in
+  `event.error`. The React session logs the error and sets `loadFailed` to true. The interface stops reporting
+  that the document is opening. Dispose of the editor and open a new one to retry a font download.
+
+Serve the font files alongside the built modules. Enable Brotli or gzip for TTF and OTF. Allow font requests
+in `connect-src` if you set a Content Security Policy. Cross-origin files need CORS permission.
 
 ## Changing the document
 
@@ -98,7 +121,6 @@ the pages as thumbnails, the pages, and a status bar, in a light or dark theme. 
 import {DocumentEditor} from '@itulau/editor/react';
 import '@itulau/editor/styles/page.css';
 import '@itulau/editor/styles/editor.css';
-import '@itulau/editor/styles/fonts.css';
 import '@itulau/editor/styles/ui-fonts.css';
 import '@itulau/editor/styles/ui.css';
 

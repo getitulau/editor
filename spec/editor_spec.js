@@ -29,16 +29,33 @@ function paragraph(text) {
 }
 
 describe('Editor while fonts load', () => {
-  it('leaves the document detached if the editor closes before the fonts finish loading', () => {
+  it('reports a missing font without opening the document with other metrics', async () => {
+    const error = new Error('Missing font');
+    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockRejectedValue(error);
+    const editor = new Editor();
+    try {
+      const failed = new Promise((resolve) => listenOnce(editor, EditorEventType.FONT_LOAD_ERROR, resolve));
+      editor.render(document.body);
+      expect((await failed).error).toBe(error);
+      expect(editor.getElement().getAttribute('role')).toBe('alert');
+      expect(editor.isReady()).toBe(false);
+    } finally {
+      editor.dispose();
+    }
+  });
+
+  it('leaves the document detached if the editor closes before the fonts finish loading', async () => {
     let finishLoading;
-    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockImplementation((fonts, done) => {
-      finishLoading = done;
+    const loading = new Promise((resolve) => {
+      finishLoading = resolve;
     });
+    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockReturnValue(loading);
     const editor = new Editor();
     editor.render(document.body);
     editor.dispose();
 
     finishLoading();
+    await loading;
 
     expect(editor.getChildCount()).toBe(0);
     expect(editor.isReady()).toBe(false);

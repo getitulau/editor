@@ -61,14 +61,6 @@ export class Font {
   }
 
   /**
-   * @return The font as a CSS font shorthand, at a size of 300px.
-   */
-  toCssString(): string {
-    return this.getCssStyle() + ' ' + this.getCssWeight() + ' 300px ' +
-        this.getCssName();
-  }
-
-  /**
    * @return The CSS font-weight, such as '400'.
    */
   getCssWeight(): string {
@@ -121,20 +113,8 @@ export class Font {
     return name + ':' + style + weight;
   }
 
-  /**
-   * Quotes each comma-separated family name that contains a space or starts with a digit.
-   */
+  /** Quote every family so CSS treats keywords and punctuation as part of the name. */
   private quote(name: string): string {
-    const quoted = [];
-    let split = name.split(/,\s*/);
-    for (let i = 0; i < split.length; i++) {
-      let part = split[i].replace(/['"]/g, '');
-      if (part.indexOf(' ') == -1 && !(/^\d/.test(part))) {
-        quoted.push(part);
-      } else {
-        quoted.push(`'${part}'`);
-      }
-    }
-    return quoted.join(',');
+    return name.split(/,\s*/).map((part) => `'${part.replace(/['"]/g, '')}'`).join(',');
   }
 }

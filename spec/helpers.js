@@ -9,7 +9,7 @@ import {env} from '../src/env.ts';
 
 /** @return {!Promise<void>} Resolves when the editor has loaded the configured fonts. */
 export function loadFonts() {
-  return new Promise((resolve) => FontsManager.getInstance().preloadFonts(env.fonts, resolve));
+  return FontsManager.getInstance().preloadFonts(env.fonts);
 }
 
 /**

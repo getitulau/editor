@@ -2475,7 +2475,7 @@ describe('Selection', () => {
               `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.33333px;font-weight:400;` +
                   `font-style:normal">𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem <span class="itulau-char">` +
                   `        </span>𝌆i psum dolor𝌆sitamet</span>` +
-              `<span style="font-family:roboto, 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
                   `font-style:normal">. <span class="itulau-char">        </span>Lorem ipsum dolor orci posuere, ` +
                   `tincidunt dolor in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lor</span>` +
               `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666662000000002px;` +
@@ -2484,7 +2484,7 @@ describe('Selection', () => {
                   `lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam ` +
                   `eget, porttitor auctor felis. Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae ` +
                   `turpis ultricies, congue orci at, convallis ante</span>` +
-              `<span style="font-family:roboto, 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
+              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:15.999996000000001px;font-weight:700;` +
                   `font-style:normal">.</span>` +
             `</span>` +
           `</p>` +

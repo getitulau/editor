@@ -34,6 +34,7 @@ import {
   unlisten,
 } from '../index.ts';
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
+import type {Event} from '../events/event.ts';
 import {resolvePaperSizeName} from '../document/paper_size.ts';
 import {toHex} from '../utils/color.ts';
 
@@ -46,6 +47,8 @@ export type Alignment = 'left' | 'center' | 'right' | 'justify';
 export interface Format {
   /** The fonts are loaded and the document can be edited. */
   readonly ready: boolean;
+  /** Font loading failed and the document could not open. */
+  readonly loadFailed: boolean;
   /** The selection is a caret rather than a range of text. */
   readonly collapsed: boolean;
   /** Changes on every update from the editor, even if the formatting stays the same. */
@@ -120,6 +123,7 @@ interface CaretPosition {
 
 const INITIAL_FORMAT: Format = {
   ready: false,
+  loadFailed: false,
   collapsed: true,
   version: 0,
   currentNode: -1,
@@ -395,6 +399,12 @@ export class EditorSession {
 
   private start(): void {
     listen(this.editor, EditorEventType.READY, () => this.handleReady());
+    listen(this.editor, EditorEventType.FONT_LOAD_ERROR, (event: Event & {error: unknown}) => {
+      this.relayingOut = false;
+      this.format = {...INITIAL_FORMAT, loadFailed: true};
+      this.notify();
+      console.error(event.error);
+    });
     this.editor.render(this.mountElement);
   }
 
@@ -505,6 +515,7 @@ export class EditorSession {
 
     return {
       ready: true,
+      loadFailed: false,
       collapsed: range ? range.isCollapsed() : true,
       version: this.format.version + 1,
       currentNode: this.currentNodeIndex(),

@@ -80,6 +80,7 @@ export class FontWidthCalculator {
       element.style.left = '-1000px';
       element.style.whiteSpace = 'pre';
       element.style.visibility = 'hidden';
+      element.style.textRendering = 'geometricPrecision';
 
       document.body.appendChild(element);
       this.textMetricsElement_ = element;

@@ -53,15 +53,18 @@ describe('EditorSession', () => {
   it('loads the fonts the host configured before opening the document', async () => {
     const fonts = env.fonts;
     env.fonts = {LoadOnly: {'Adobe NotDef': ['n4']}, Custom: {'Liberation Sans': ['n4', 'i7']}};
-    const load = vi.spyOn(document.fonts, 'load');
+    const load = vi.spyOn(window, 'fetch');
     try {
       await open('A4');
 
-      expect(load.mock.calls.map(([font]) => font).sort()).toEqual([
-        'italic 700 300px \'Liberation Sans\'',
-        'normal 400 300px \'Adobe NotDef\'',
-        'normal 400 300px \'Liberation Sans\'',
+      const files = load.mock.calls.map(([url]) => url.split('?')[0].split('/').pop());
+      expect(files.sort()).toEqual([
+        'AND-Regular.otf', 'LiberationSans-Bold.ttf', 'LiberationSans-BoldItalic.ttf',
+        'LiberationSans-Italic.ttf', 'LiberationSans-Regular.ttf',
       ]);
+      session.setLayout(true);
+      await waitFor(() => !session.isRelayingOut());
+      expect(load).toHaveBeenCalledTimes(5);
     } finally {
       env.fonts = fonts;
     }

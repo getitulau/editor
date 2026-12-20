@@ -6,7 +6,7 @@
  * and pages, the pages, and a status bar, in a light or dark theme.
  *
  * Render `<DocumentEditor model={documentModel}/>` in an element with a height. Load styles/page.css,
- * styles/editor.css, styles/fonts.css and styles/ui.css with it. To build a different layout, use the parts
+ * styles/editor.css, styles/ui-fonts.css and styles/ui.css with it. To build a different layout, use the parts
  * (TitleBar, MenuBar, Toolbar, SidePanel, PageView, StatusBar) inside an `EditorSessionContext.Provider`.
  */
 import {useEffect, useState} from 'react';

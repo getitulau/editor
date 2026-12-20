@@ -38,47 +38,47 @@ describe('Font', () => {
       expect(quote('5test')).toEqual(`'5test'`);
     });
 
-    it('should not quote when there is no space', () => {
-      expect(quote('MyFamily')).toEqual('MyFamily');
+    it('quotes a name even when it is also a CSS keyword', () => {
+      expect(quote('Math')).toEqual(`'Math'`);
     });
 
-    it('should remove quotes when they are unnecessary', () => {
-      expect(quote('"MyFamily"')).toEqual('MyFamily');
+    it('quotes a name with punctuation', () => {
+      expect(quote('Foo.Bar')).toEqual(`'Foo.Bar'`);
     });
 
-    it('should not quote multiple names when there is no space', () => {
-      expect(quote(`'family-1', 'family-2'`)).toEqual('family-1,family-2');
+    it('quotes each name in a list', () => {
+      expect(quote(`'family-1', 'family-2'`)).toEqual(`'family-1','family-2'`);
     });
   });
 
-  describe('#toCssString', () => {
-    function toCssString(fvd) {
-      return new Font('My Family', fvd).toCssString();
+  describe('#getCssFontString', () => {
+    function getCssFontString(fvd) {
+      return new Font('My Family', fvd).getCssFontString('16px');
     }
 
     it('should expand font styles correctly', () => {
-      expect(toCssString('n4')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('i4')).toEqual(`italic 400 300px 'My Family'`);
-      expect(toCssString('o4')).toEqual(`oblique 400 300px 'My Family'`);
+      expect(getCssFontString('n4')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('i4')).toEqual(`italic 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('o4')).toEqual(`oblique 400 16px 'My Family', 'Adobe NotDef'`);
     });
 
     it('should expand weights correctly', () => {
       for (let i = 1; i < 10; i += 1) {
-        expect(toCssString('n' + i)).toEqual(`normal ` + (i * 100) + ` 300px 'My Family'`);
+        expect(getCssFontString('n' + i)).toEqual(`normal ` + (i * 100) + ` 16px 'My Family', 'Adobe NotDef'`);
       }
     });
 
     it('should not expand incorrect input', () => {
-      expect(toCssString('')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('n')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('1')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('n1x')).toEqual(`normal 400 300px 'My Family'`);
+      expect(getCssFontString('')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('n')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('1')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('n1x')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
     });
 
     it('should not expand a style letter in capitals', () => {
-      expect(toCssString('I7')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('N7')).toEqual(`normal 400 300px 'My Family'`);
-      expect(toCssString('O3')).toEqual(`normal 400 300px 'My Family'`);
+      expect(getCssFontString('I7')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('N7')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+      expect(getCssFontString('O3')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
     });
   });
 });

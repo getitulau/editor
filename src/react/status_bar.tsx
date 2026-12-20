@@ -10,9 +10,10 @@ import {useDocumentInfo, useFormat, useOutline} from './hooks.ts';
 const numbers = new Intl.NumberFormat();
 
 export function StatusBar() {
-  const {ready, page, pageCount} = useFormat('ready', 'page', 'pageCount');
+  const {ready, loadFailed, page, pageCount} = useFormat('ready', 'loadFailed', 'page', 'pageCount');
   const {words} = useOutline();
   const {pageless, paperName} = useDocumentInfo();
+  const status = loadFailed ? 'Document unavailable' : 'Opening the document…';
   const parts = [];
   if (page != null && pageCount != null) {
     parts.push(`Page ${numbers.format(page)} of ${numbers.format(pageCount)}`);
@@ -24,7 +25,7 @@ export function StatusBar() {
     <footer className={'iu:flex-none iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:bg-surface ' +
         'iu:px-5 iu:py-2'}>
       <p className={'iu:m-0 iu:text-sm iu:text-muted iu:tabular-nums'}
-          >{ready ? parts.join(' · ') : 'Opening the document…'}</p>
+          >{ready ? parts.join(' · ') : status}</p>
     </footer>
   );
 }
