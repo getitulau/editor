@@ -429,9 +429,11 @@ export class DocumentColumn extends Component {
     if (!node) {
       return;
     }
+    // Keep a node requested from outside the view even if layout brings it in. An edit above a
+    // visible node can also take it out of the DOM during the flush.
     const outOfDocument = !node.getElement()?.isConnected;
     this.flush();
-    if (outOfDocument) {
+    if (outOfDocument || !node.getElement()?.isConnected) {
       this.kept = [node, ...this.kept.filter((kept) => kept !== node)].slice(0, KEPT_NODES);
       if (!this.attached.includes(node)) {
         this.reconcile(new Set([...this.attached, ...this.kept.filter((kept) => kept.getParent() === this)]));

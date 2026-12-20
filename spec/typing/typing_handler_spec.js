@@ -93,7 +93,8 @@ describe('TypingHandler', () => {
 
       input.dispatchEvent(new CompositionEvent('compositionstart'));
 
-      expect(input.style.fontFamily).toEqual('"Liberation Sans"');
+      // CSS serializes this family as a string or as a sequence of identifiers.
+      expect(['Liberation Sans', '"Liberation Sans"']).toContain(input.style.fontFamily);
       expect(input.style.fontSize).toEqual('');
     });
   });

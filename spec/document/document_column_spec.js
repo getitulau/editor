@@ -250,15 +250,20 @@ describe('DocumentColumn', () => {
     expect(isAttached(4)).toBe(true);
 
     // Enough text above to carry the lines below across the end of the first page, read at once.
-    doc.getNodeAt(0).appendText(Content.createFromModel(sansText(` ${LOREM}`.repeat(12))));
+    doc.getNodeAt(0).appendText(Content.createFromModel(sansText(` ${LOREM}`.repeat(16))));
     doc.getNodeAt(4).requestAttach();
+    expect(isAttached(4)).toBe(true);
 
     const origin = scroller.querySelector('.itulau-page-layout').getBoundingClientRect().top;
     const height = scroller.querySelector('.itulau-page').getBoundingClientRect().height;
     const margin = parseFloat(getComputedStyle(scroller.querySelector('.itulau-page-content')).paddingTop);
     const pitch = height + PAGE_GAP_PX;
     let lastPage = 0;
-    for (let i = 1; i <= 8 && isAttached(i); i++) {
+    // The requested node can be attached even when the paragraphs between it and the view are out.
+    for (let i = 1; i <= 8; i++) {
+      if (!isAttached(i)) {
+        continue;
+      }
       doc.getNodeAt(i).forEachChild((line) => {
         const box = line.getElement().getBoundingClientRect();
         const page = Math.floor((box.top - origin) / pitch);
