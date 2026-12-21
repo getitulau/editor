@@ -7,11 +7,12 @@
  * several, and gives the keyboard back to the document once a value is picked.
  */
 import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectValue} from 'react-aria-components';
-import type {Key} from 'react-aria-components';
+import type {PressEvent} from 'react-aria-components';
 import {useCallback, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import type {RefObject} from 'react';
 import {FONT_SIZES, describeWeight, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
+import type {EditorSession} from './editor_session.ts';
 import {useEditorSession, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
@@ -27,17 +28,11 @@ export function FontFamilyPicker() {
   const {families, family} = useFontChoices(fontFamily);
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
-  const onSelectionChange = (key: Key | null) => {
-    if (key != null && key !== family?.name) {
-      session.setFontFamily(String(key));
-    } else {
-      session.focus();
-    }
-  };
+  const optionProps = focusOnReselect(session);
   return (
     <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
         placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} selectedKey={family?.name ?? null}
-        onSelectionChange={onSelectionChange} onOpenChange={onOpenChange}>
+        onSelectionChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
@@ -45,7 +40,7 @@ export function FontFamilyPicker() {
       <Popover className={popoverClass} placement="bottom start" offset={4}>
         <ListBox className={LISTBOX} items={families} ref={listRef}>
           {(family) => (
-            <ListBoxItem id={family.name} textValue={family.name} className={OPTION}>
+            <ListBoxItem id={family.name} textValue={family.name} className={OPTION} {...optionProps}>
               <span className={OPTION_LABEL} style={previewStyle(family.name, 400)}>{family.name}</span>
               <span className={CHECK}><CheckIcon size={16}/></span>
             </ListBoxItem>
@@ -66,18 +61,13 @@ export function FontWeightPicker() {
   const selected = fontWeight != null && weights.includes(fontWeight) ? String(fontWeight) : null;
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
-  const onSelectionChange = (key: Key | null) => {
-    if (key != null && key !== selected) {
-      session.setFontWeight(Number(key));
-    } else {
-      session.focus();
-    }
-  };
+  const optionProps = focusOnReselect(session);
   // A weight the family lacks, such as one kept from another family, is named but not listed.
   return (
     <Select className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
         placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
-        selectedKey={selected} onSelectionChange={onSelectionChange} onOpenChange={onOpenChange}>
+        selectedKey={selected} onSelectionChange={(key) => key != null && session.setFontWeight(Number(key))}
+        onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
@@ -85,7 +75,7 @@ export function FontWeightPicker() {
       <Popover className={popoverClass} placement="bottom start" offset={4}>
         <ListBox className={LISTBOX} items={items} ref={listRef}>
           {({id, weight}) => (
-            <ListBoxItem id={id} textValue={describeWeight(weight)} className={OPTION}>
+            <ListBoxItem id={id} textValue={describeWeight(weight)} className={OPTION} {...optionProps}>
               <span className={OPTION_LABEL} style={family ? previewStyle(family.name, weight) : undefined}>
                 {describeWeight(weight)}
               </span>
@@ -153,6 +143,20 @@ export function FontSizeField() {
       </Popover>
     </ComboBox>
   );
+}
+
+/**
+ * React Aria closes the list without a selection change when the current option is chosen again.
+ * It commits on key down or pointer release. Escape leaves focus on the button.
+ */
+function focusOnReselect(session: EditorSession) {
+  const onPress = (event: PressEvent) => {
+    const confirmed = event.pointerType === 'keyboard' ? event.type === 'pressstart' : event.type === 'pressup';
+    if (confirmed && event.target.hasAttribute('data-selected')) {
+      session.focus();
+    }
+  };
+  return {onPressStart: onPress, onPressUp: onPress};
 }
 
 /** A document can use a family outside the menu or spell its name with different capitalization. */

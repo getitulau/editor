@@ -1162,6 +1162,27 @@ test.describe('formatting', () => {
     expect(await style()).toMatch(/^italic 400 "?Liberation Mono/);
   });
 
+  test('returns to typing after clicking the current font', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.getByRole('button', {name: /Font$/}).first().click();
+    await page.getByRole('option', {name: 'Atkinson Hyperlegible Next', exact: true}).click();
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await expect(page.getByRole('button', {name: 'Undo', exact: true})).toBeDisabled();
+    await page.keyboard.type('X');
+    expect(await texts(page)).toContain('XLabs: 30%');
+  });
+
+  test('returns to typing after confirming the current weight with Enter', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.getByRole('button', {name: 'Weight'}).press('Enter');
+    await expect(page.getByRole('option', {name: 'Regular', exact: true})).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await expect(page.getByRole('button', {name: 'Undo', exact: true})).toBeDisabled();
+    await page.keyboard.type('X');
+    expect(await texts(page)).toContain('XLabs: 30%');
+  });
+
   test('draws the first letter in the chosen font without another download', async ({page}) => {
     const requests = [];
     page.on('request', (request) => {
