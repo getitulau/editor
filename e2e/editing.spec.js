@@ -615,6 +615,24 @@ test.describe('the toolbar', () => {
 });
 
 test.describe('history and the clipboard', () => {
+  test('enables Undo after making the whole document bold', async ({page}) => {
+    const undo = page.getByRole('button', {name: 'Undo', exact: true});
+    const redo = page.getByRole('button', {name: 'Redo', exact: true});
+    const labs = page.getByText('Labs: 30%', {exact: true});
+    await clickAt(page, 'Explain how cells');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.getByRole('button', {name: 'Bold', exact: true}).click();
+    await expect(labs).toHaveCSS('font-weight', '700');
+    await expect(undo).toBeEnabled();
+
+    await undo.click();
+    await expect(labs).toHaveCSS('font-weight', '400');
+    await expect(undo).toBeDisabled();
+    await redo.click();
+    await expect(labs).toHaveCSS('font-weight', '700');
+    await expect(redo).toBeDisabled();
+  });
+
   test('undoes underline across a backward selection without duplicating paragraphs', async ({page}) => {
     const before = await texts(page);
     const underline = page.getByRole('button', {name: 'Underline', exact: true});

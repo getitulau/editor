@@ -122,7 +122,8 @@ pages do.
 
 Every change to the document is a command. `CommandManager` runs commands one at a time, in order, and keeps the
 undo and redo history. A command that runs other commands from its `execute()` queues them after itself. Get the
-manager with `getCommandManager()` on the document.
+manager with `getCommandManager()` on the document. A command can change the selection before it enters the
+history. The manager signals changes in undo and redo availability after updating both stacks.
 
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.

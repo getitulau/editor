@@ -88,6 +88,7 @@ The opening tests hold a font retry to check that the page stays empty, then che
 logged cause and **Try again** after a second failure. The formatting tests check that the first letter
 after a font change uses the chosen family without another download. Choosing the current family or
 weight returns the keyboard to the document without adding an undo step.
+After Select All and Bold, the Undo and Redo buttons must work without moving the selection first.
 A paste with two families checks that only the missing one changes and that the formatting survives
 undo, redo and a switch to the flow layout. The clipboard tests also check that a paragraph missing
 its font leaves the text after the caret intact and that plain text replaces a mixed-font selection

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests opening a document with the host's fonts and changing its layout and paper size.
+ * @fileoverview Tests the session's font list, formatting history, layout and paper size.
  * A host can replace the font list or set a paper size the paper pickers don't offer.
  */
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -67,6 +67,22 @@ describe('EditorSession', () => {
     } finally {
       env.fonts = fonts;
     }
+  });
+
+  it('reports undo and redo after formatting without moving the caret', async () => {
+    await open('Letter');
+    session.goToNode(0);
+    session.setAlignment('center');
+    await waitFor(() => session.getFormat().align === 'center');
+    expect(session.getFormat()).toMatchObject({canUndo: true, canRedo: false});
+
+    session.undo();
+    await waitFor(() => session.getFormat().align === 'left');
+    expect(session.getFormat()).toMatchObject({canUndo: false, canRedo: true});
+
+    session.setAlignment('right');
+    await waitFor(() => session.getFormat().align === 'right');
+    expect(session.getFormat()).toMatchObject({canUndo: true, canRedo: false});
   });
 
   it('sets the pages on Letter when set on a paper size it does not know', async () => {

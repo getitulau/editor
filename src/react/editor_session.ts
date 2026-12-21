@@ -36,6 +36,7 @@ import {
   unlisten,
 } from '../index.ts';
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
+import {CommandManager} from '../command/command_manager.ts';
 import type {Event} from '../events/event.ts';
 import {resolvePaperSizeName} from '../document/paper_size.ts';
 import {hasFontFamily} from '../fonts/font_family.ts';
@@ -458,6 +459,16 @@ export class EditorSession {
         this.styleListeners.push({type, listener});
       }
     }
+    const history = this.editor.getDocument().getCommandManager();
+    listen(history, CommandManager.HISTORY_CHANGE, () => {
+      this.format = {
+        ...this.format,
+        version: this.format.version + 1,
+        canUndo: history.undoStack().length > 0,
+        canRedo: history.redoStack().length > 0,
+      };
+      this.notify();
+    });
     this.registerShortcuts();
     this.relayingOut = false;
     if (this.caretToRestore) {
@@ -533,7 +544,6 @@ export class EditorSession {
     const configuration = document.getRuntimeTextStylesConfiguration();
     const selection = document.getSelection();
     const range = selection.getSelectionRange();
-    const history = document.getCommandManager();
     const font = configuration.getFontStyleConfiguration();
     const textStyle = (style: TextStyle) => configuration.getTextStyleConfiguration(style);
     const colorOf = (style: TextStyle): string | null =>
@@ -571,8 +581,8 @@ export class EditorSession {
       highlight: colorOf(TextStyle.BACKGROUND_COLOR),
       align: isAlignment(alignment) ? alignment : null,
       list,
-      canUndo: history.undoStack().length > 0,
-      canRedo: history.redoStack().length > 0,
+      canUndo: this.format.canUndo,
+      canRedo: this.format.canRedo,
       ...this.readPages(),
     };
   }

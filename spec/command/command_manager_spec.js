@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/command_manager.ts: commands chained through executeCommand() undo and
- * redo as one group, and the edits around the group stay as they are.
+ * @fileoverview Checks when undo and redo are available and that commands chained through executeCommand()
+ * undo and redo as one group, leaving the edits around them alone.
  */
 import {Command} from '../../src/command/command.ts';
 import {CommandManager} from '../../src/command/command_manager.ts';
@@ -74,6 +74,24 @@ describe('CommandManager', () => {
     // Undo clears the selection; nothing else of the document is used.
     const documentStub = {getSelection: () => ({unselectDocument: () => {}})};
     manager = new CommandManager(documentStub);
+  });
+
+  it('only announces changes in undo and redo availability, with both stacks up to date', async () => {
+    const changes = [];
+    manager.listen(CommandManager.HISTORY_CHANGE, () => {
+      changes.push([names(manager.undoStack()), names(manager.redoStack())]);
+    });
+    manager.executeCommand(command('a'));
+    manager.executeCommand(command('b'));
+    manager.undo();
+    manager.executeCommand(command('c'));
+    await settle();
+
+    expect(changes).toEqual([
+      [['a'], []],
+      [['a'], ['b']],
+      [['a', 'c'], []],
+    ]);
   });
 
   it('undoes a chained pair together', async () => {

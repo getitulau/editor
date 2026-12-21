@@ -8,6 +8,7 @@
  * Document.getCommandManager() and call executeCommand(), undo() and redo().
  */
 import {Command} from './command.ts';
+import {EventTarget} from '../events/event_target.ts';
 import type {Document} from '../document/document.js';
 
 const ActionType = {
@@ -17,7 +18,10 @@ const ActionType = {
 
 type ActionType = typeof ActionType[keyof typeof ActionType];
 
-export class CommandManager {
+export class CommandManager extends EventTarget {
+  /** Fires when undo or redo becomes available or unavailable. */
+  static readonly HISTORY_CHANGE = 'historychange';
+
   private readonly document: Document;
 
   /**
@@ -43,6 +47,7 @@ export class CommandManager {
    * @param maxUndoDepth The maximum number of states on the undo stack at any time
    */
   constructor(document: Document, maxUndoDepth = 100) {
+    super();
     this.document = document;
     this.maxUndoDepth = maxUndoDepth;
   }
@@ -91,20 +96,18 @@ export class CommandManager {
   }
 
   /**
-   * Clears the history and the queue.
-   */
-  dispose(): void {
-    this.undoCommands.length = 0;
-    this.redoCommands.length = 0;
-    this.pendingCommands.length = 0;
-    this.activePendingCommand = null;
-  }
-
-  /**
    * @return Whether a command or an undo or redo request is running or waiting.
    */
   executionInProgress(): boolean {
     return !(this.activePendingCommand === null && this.pendingCommands.length === 0);
+  }
+
+  protected override disposeInternal(): void {
+    super.disposeInternal();
+    this.undoCommands.length = 0;
+    this.redoCommands.length = 0;
+    this.pendingCommands.length = 0;
+    this.activePendingCommand = null;
   }
 
   /**
@@ -115,6 +118,8 @@ export class CommandManager {
       this.activePendingCommand = this.pendingCommands.shift() ?? null;
 
       new Promise<void>(resolve => {
+        const couldUndo = this.undoCommands.length > 0;
+        const couldRedo = this.redoCommands.length > 0;
         let commandToExecute: Command | undefined;
         let fnToExecute: ((document: Document) => boolean | void) | undefined;
 
@@ -166,6 +171,10 @@ export class CommandManager {
           }
         }
 
+        // A command can announce a style or selection change before it enters the history.
+        if (couldUndo !== (this.undoCommands.length > 0) || couldRedo !== (this.redoCommands.length > 0)) {
+          this.dispatchEvent(CommandManager.HISTORY_CHANGE);
+        }
         resolve();
       }).then(() => {
         this.handleResult();
