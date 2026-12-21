@@ -737,6 +737,48 @@ test.describe('history and the clipboard', () => {
     expect(all).toContain('Two');
   });
 
+  test('uses the chosen family only for missing fonts on paste, through redo and a layout change', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.getByRole('button', {name: /Font$/}).first().click();
+    await page.getByRole('option', {name: 'Liberation Serif', exact: true}).click();
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await paste(page, {
+      'application/vnd.itulau-document-slice': JSON.stringify([{
+        nodeType: 'paragraph',
+        content: {
+          text: 'BookCode',
+          styles: {
+            font: [
+              {variation: 'Guest Serif:i7', size: 18, offsets: [{start: 0, end: 4}]},
+              {variation: 'Liberation Mono:n4', size: 12, offsets: [{start: 4, end: 8}]},
+            ],
+            color: [{color: '#123456', offsets: [{start: 0, end: 4}]}],
+          },
+        },
+      }]),
+      'text/plain': 'BookCode',
+    });
+
+    const line = page.locator('.itulau-line', {hasText: 'BookCodeLabs: 30%'});
+    const book = line.getByText('Book', {exact: true});
+    const code = line.getByText('Code', {exact: true});
+    await expect(book).toHaveCSS('font-family', /Liberation Serif/);
+    await expect(book).toHaveCSS('font-size', '24px');
+    await expect(book).toHaveCSS('font-style', 'italic');
+    await expect(book).toHaveCSS('font-weight', '700');
+    await expect(book).toHaveCSS('color', 'rgb(18, 52, 86)');
+    await expect(code).toHaveCSS('font-family', /Liberation Mono/);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(book).toHaveCSS('font-family', /Liberation Serif/);
+    await page.getByText('Flow', {exact: true}).click();
+    await expect(page.getByRole('contentinfo')).toContainText('Flow');
+    await expect(book).toHaveCSS('font-family', /Liberation Serif/);
+    await expect(code).toHaveCSS('font-family', /Liberation Mono/);
+  });
+
   test('keeps the split paragraph and empty lines through paste, undo and redo', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 4);
     await paste(page, {

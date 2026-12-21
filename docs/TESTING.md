@@ -85,6 +85,8 @@ with two fonts that reach different distances below the baseline. A second check
 on consecutive lines touch even when a word is bold.
 The opening tests hold a font retry to check that the page stays empty, then check the alert, status bar,
 logged cause and **Try again** after a second failure.
+A paste with two families checks that only the missing one changes and that the formatting survives
+undo, redo and a switch to the flow layout.
 Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 

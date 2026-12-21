@@ -1487,15 +1487,14 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * Reads the text styles of the selection. A style is null when the selected text has it in more than
+   * Reads the text styles of a range, the selection by default. A style is null when the text has it in more than
    * one configuration, and so is any detail of fontDetails that differs across the selected text.
    * A caret takes the preceding character's styles, or the first character's at the start of a node.
    * In an empty node it takes the node's default styles. A selection of just a paragraph break reads
    * the same styles as a caret at the end of the first paragraph.
    */
-  getTextStyles(): {styles: TextStyleConfigurations, fontDetails: FontDetails} {
+  getTextStyles(range = this.range): {styles: TextStyleConfigurations, fontDetails: FontDetails} {
     // TODO: Split this method: the collapsed and the range cases share little.
-    let range = this.range;
     let doc = this.document;
     let fontsManager = this.fontsManager;
     let defaultTextConfiguration: TextStyleConfigurations =
@@ -1518,7 +1517,7 @@ export class Selection extends EventTarget {
         const stylesCount = Object.keys(textStyles).length;
         const fontDetailsSetToNull = new Set<keyof FontDetails>();
         const fontDetailsCount = Object.keys(new FontDetails()).length;
-        const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo()!;
+        const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo(range)!;
 
         let loopNode: Node;
         let loopNodeStyles: Partial<Record<TextStyle, object | null>>;

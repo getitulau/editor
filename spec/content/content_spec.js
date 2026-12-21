@@ -67,7 +67,6 @@ describe('Content', () => {
       ['an emoji whose box can collapse', 'Liberation Sans:n4', '🍏'],
       ['a flag with tags', 'Liberation Sans:n4', '🏴\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}'],
       ['a flag and a skin tone', 'Liberation Sans:n4', '🇺🇦👍🏻'],
-      ['an unregistered family', 'monospace:n4', 'Wide text'],
       ['a missing mark before two supported marks', 'Roboto:n4', 'x\u0302\u0323\u0301'],
       ['a second mark missing from the font', 'Roboto:n4', 'і\u0308\u0308'],
       ['a mark without a base', 'Liberation Sans:n4', '\u0308'],
@@ -139,14 +138,14 @@ describe('Content', () => {
       expect(line.textContent).toBe(text);
     });
 
-    it('uses the default family on screen and the requested family in copied HTML', () => {
-      const font = [{variation: 'Missing Book:i7', size: 12, offsets: [{start: 0, end: 4}]}];
+    it('uses the same family on screen and in copied HTML', () => {
+      const font = [{variation: 'Liberation Serif:i7', size: 12, offsets: [{start: 0, end: 4}]}];
       const content = new Content('Book', {font});
       const display = content.toHtmlString(true);
-      expect(display).toContain("font-family:'Liberation Sans'");
+      expect(display).toContain("font-family:'Liberation Serif'");
       expect(display).toContain('font-style:italic');
       expect(display).toContain('font-weight:700');
-      expect(content.toHtmlString()).toContain("font-family:'Missing Book'");
+      expect(content.toHtmlString()).toContain("font-family:'Liberation Serif'");
       expect(content.toModel().styles.font).toEqual(font);
     });
 

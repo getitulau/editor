@@ -41,7 +41,7 @@ export class FontWidthCalculator implements CharSizeProvider {
    * A smaller script scales the width but keeps the surrounding line height.
    */
   measure(text: string, fvd: string, fontSize: number | string, scale = 1): CharacterSize[] {
-    const font = this.fonts.getDocumentFont(fvd);
+    const font = this.fonts.getFontFromVariationDescription(fvd);
     const face = getShapingFont(font);
     const original = stringToCodePoints(text);
     const display = /[\p{Mark}\u2010\u2011]/u.test(text) ? resolveSpelling(original, face) : undefined;
@@ -91,7 +91,7 @@ export class FontWidthCalculator implements CharSizeProvider {
    * down so aligning the baselines keeps the caret inside the line. A unitless height scales with scripts.
    */
   getCssLineHeight(fvd: string, fontSize: number | string, line: LineExtent): number {
-    const face = getShapingFont(this.fonts.getDocumentFont(fvd));
+    const face = getShapingFont(this.fonts.getFontFromVariationDescription(fvd));
     const px = this.fonts.convertPtToPx(fontSize);
     const ascent = face.ascent * px;
     const height = ascent + face.descent * px;
@@ -101,7 +101,7 @@ export class FontWidthCalculator implements CharSizeProvider {
 
   /** Whether the face itself can draw this code point without a fallback font. */
   hasGlyph(fvd: string, point: number): boolean {
-    const font = this.fonts.getDocumentFont(fvd);
+    const font = this.fonts.getFontFromVariationDescription(fvd);
     return font.getName() !== 'Adobe NotDef' && getShapingFont(font).hasGlyph(point);
   }
 

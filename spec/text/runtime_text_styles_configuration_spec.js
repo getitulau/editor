@@ -72,6 +72,16 @@ describe('RuntimeTextStylesConfiguration', () => {
     dispose(doc);
   });
 
+  it('rejects a font variation from an unloaded family at the caret', () => {
+    const caret = doc.getNodeAt(0).getRangeOffsetForOffset(12);
+    doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+    const styles = runtimeTextStylesConfiguration;
+    const before = styles.getTextStyleConfiguration(TextStyle.FONT);
+    expect(() => styles.setTextStyleConfiguration(TextStyle.FONT, {variation: 'Absent:i7', size: 18}))
+        .toThrow('Absent');
+    expect(styles.getTextStyleConfiguration(TextStyle.FONT)).toEqual(before);
+  });
+
   it('should initialize component', () => {
     expect(runtimeTextStylesConfiguration).toEqual(
         expect.any(RuntimeTextStylesConfiguration));

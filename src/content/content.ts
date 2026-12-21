@@ -1218,12 +1218,10 @@ export class Content {
 
       this.forEachTextConfigurationSegment((configurations, startOffset, endOffset) => {
         const font = configurations.configuration.get(TextStyle.FONT) as FontConfiguration | undefined;
-        const stylesForOffset = forDisplay || !font ? configurations.styles :
-            {...configurations.styles, ...textStyles[TextStyle.FONT].getStylesMap(font, false)};
         const wraps = configurations.wraps;
         let startIndex = this.getTextIndexForOffset(startOffset);
         let endIndex = this.getTextIndexForOffset(endOffset) + 1;
-        let styleJson = JSON.stringify(stylesForOffset);
+        let styleJson = JSON.stringify(configurations.styles);
         let stylesheet = styleJson.replace(/","/g, ';').replace(/["{}]+/g, '');
         if (forDisplay && font) {
           const height = this.fontWidthCalculator.getCssLineHeight(font.variation, font.size, this.getLineExtent());
@@ -1249,7 +1247,7 @@ export class Content {
 
       forEach(this.defaultStyles, function(configuration, key) {
         if (configuration != null) {
-          const styles = textStyles[key].getStylesMap(configuration as Record<string, unknown>, !!forDisplay);
+          const styles = textStyles[key].getStylesMap(configuration as Record<string, unknown>);
           setStyle(defaultElement, styles);
         }
       }, this);

@@ -14,6 +14,7 @@ import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles
 import {TypingHandler} from '../../src/typing/typing_handler.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {waitFor} from '../helpers.js';
 
 describe('TypingHandler', () => {
   /** @const {!Element} */
@@ -84,16 +85,50 @@ describe('TypingHandler', () => {
     expect(doc.getCommandManager().undoStack()[0].isChainedCommand()).toBe(false);
   });
 
+  async function paste(nodes) {
+    const event = new ClipboardEvent('paste', {clipboardData: new DataTransfer(), cancelable: true});
+    event.clipboardData.setData('application/vnd.itulau-document-slice', JSON.stringify(nodes));
+    typingHandler.getElement().dispatchEvent(event);
+    await waitFor(() => !doc.getCommandManager().executionInProgress());
+  }
+
+  it('keeps loaded fonts and replaces missing ones even in an empty nested list item', async () => {
+    const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);
+    doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+    doc.getRuntimeTextStylesConfiguration().setFontStyleConfiguration(new FontDetails('Liberation Serif'));
+    const font = [
+      {variation: 'roboto:i3', size: 14, offsets: [{start: 0, end: 1}]},
+      {variation: 'Guest:n7', size: 16, offsets: [{start: 1, end: 2}]},
+    ];
+    const item = {nodeType: 'list-item', content: {text: 'Ab', styles: {font}}};
+    const empty = {
+      nodeType: 'list-item',
+      content: {text: '', styles: {}, defaultStyles: {font: {variation: 'Other:i4', size: 18}}},
+    };
+
+    await paste([{nodeType: 'list', childNodes: [item, {nodeType: 'list', childNodes: [empty]}]}]);
+    const [first, nested] = doc.getNodeAt(1).toModel().childNodes;
+    expect(first.content.styles.font).toEqual([font[0], {...font[1], variation: 'Liberation Serif:n7'}]);
+    expect(nested.childNodes[0].content.defaultStyles.font).toEqual({variation: 'Liberation Serif:i4', size: 18});
+  });
+
+  it('uses the insertion point for a missing family over a backward selection with mixed fonts', async () => {
+    const node = doc.getNodeAt(0);
+    const selection = doc.getSelection();
+    const styles = doc.getRuntimeTextStylesConfiguration();
+    selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(0), node.getRangeOffsetForOffset(5)));
+    styles.setFontStyleConfiguration(new FontDetails('Liberation Serif'));
+    selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(8), node.getRangeOffsetForOffset(2)));
+    expect(styles.getFontStyleConfiguration().fontName).toBeNull();
+
+    const font = [{variation: 'Guest:i7', size: 17, offsets: [{start: 0, end: 1}]}];
+    await paste([{nodeType: 'paragraph', content: {text: 'X', styles: {font}}}]);
+    const inserted = doc.getNodeAt(0).getContentAt(2, 3);
+    expect(inserted.getText()).toBe('X');
+    expect(inserted.getDefaultStyles().font).toEqual({variation: 'Liberation Serif:i7', size: 17});
+  });
+
   describe('composition start', () => {
-    it('uses the displayed family for a composition when the saved family is unavailable', () => {
-      const input = typingHandler.getElement();
-      vi.spyOn(RuntimeTextStylesConfiguration.getInstance(), 'getFontStyleConfiguration')
-          .mockReturnValue(new FontDetails('Missing Book'));
-      input.dispatchEvent(new CompositionEvent('compositionstart'));
-
-      expect(input.style.fontFamily).toContain('Liberation Sans');
-    });
-
     it('should give the input no font size when the selection has none', () => {
       const input = typingHandler.getElement();
       input.style.fontSize = '12pt';

@@ -31,7 +31,7 @@ const families = new Map<string, Promise<void>>();
 export class FontLoadError extends Error {
   constructor(readonly families: readonly string[], cause?: unknown) {
     const names = families.map((family) => `“${family}”`).join(', ');
-    super(`Could not load ${names}.${cause instanceof Error ? ' ' + cause.message : ''}`, {cause});
+    super(`Could not load ${names}.${cause instanceof Error && cause.message ? ' ' + cause.message : ''}`, {cause});
   }
 }
 
@@ -61,16 +61,17 @@ export async function registerFontFamily(name: string, sources: readonly FontSou
 
 /** Reopens share both in-flight loads and completed registrations. */
 export async function loadFontFamily(name: string): Promise<void> {
-  const family = families.get(name.toLowerCase());
+  const key = name.toLowerCase();
+  const family = families.get(key);
   if (family) {
     return family;
   }
 
-  const sources = bundledFonts.get(name);
-  if (!sources) {
+  const bundled = [...bundledFonts].find(([family]) => family.toLowerCase() === key);
+  if (!bundled) {
     throw new FontLoadError([name]);
   }
-  return registerFontFamily(name, sources);
+  return registerFontFamily(...bundled);
 }
 
 /** A local font outside the registry has no matching file for measurement. */

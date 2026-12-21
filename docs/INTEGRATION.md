@@ -63,22 +63,25 @@ env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
   (`n4` is regular and `i7` is bold italic). Use `LoadOnly` for families the picker should omit. Registering a
   family during editing lets you apply it after the promise resolves. It doesn't update an open picker.
 - Replace the map to omit bundled families as in the example above. Opening loads all faces of the listed
-  families plus Liberation Sans for unstyled text and Adobe NotDef for missing glyphs. Keep every family a saved
-  document needs in the map. A different font file can change the layout.
+  families plus Liberation Sans for unstyled text and Adobe NotDef for missing glyphs. The editor also loads
+  any bundled family the document uses, even if the picker omits it. A different font file can change the layout.
 - The browser and HarfBuzz use the same files. Document text disables synthetic bold and italic and optical
   sizing. Supply a bold face or a range covering bold to display it. With only a regular face, bold and italic
-  requests show that face. If a saved family is absent from the registry, the editor displays the text in
-  Liberation Sans with the requested style and weight. The document and copied HTML keep the saved family.
-  A missing glyph in the displayed font appears as a box.
+  requests show that face. A missing glyph in the displayed font appears as a box.
 - After an interrupted transfer or HTTP 408, 500, 502, 503 or 504, the editor waits one second and retries
   once within the original 60 seconds. It skips the automatic retry if the server sends `Retry-After`,
   the file is missing or the font is invalid.
 - If a font fails, the document stays closed. The editor names the family and dispatches
   `EditorEventType.FONT_LOAD_ERROR`. For a `FontLoadError`, `event.error.families` lists the family names.
-  Call `editor.retryFontLoad()` to try again. Families that loaded successfully stay available.
+  For a shared document with fonts outside your list, supply any missing files with `registerFontFamily`.
+  Await registration before calling `editor.retryFontLoad()`. Families that loaded successfully stay available.
 - In React, `loadFailed` ends the busy state and the session logs the cause. The page view offers **Try again**.
   Custom controls can read `session.getFontLoadError()` and call `session.retryFontLoad()`.
   If HarfBuzz itself failed to initialize, reload the page. The browser remembers the failed module on that page.
+
+Rich text pasted from another Itulau editor keeps each loaded family, including families outside the menu.
+Where a family is missing, the text takes the selected family. A selection with mixed families uses the
+font at the insertion point. Size, weight, italic and other formatting stay as copied.
 
 Serve the font files alongside the built modules. Enable Brotli or gzip for TTF, OTF and WebAssembly.
 If the page has a Content Security Policy, allow the requests in `connect-src` and allow WebAssembly
@@ -100,6 +103,9 @@ commands.undo();
 A command applies to the selection. The commands in the public entry point are `FontStylesCommand` (font family,
 size, weight and style), `TextStyleCommand` (color, highlight, underline, strikethrough), `SubscriptCommand`,
 `SuperscriptCommand`, `JustifyCommand`, `IndentCommand`, `OutdentCommand` and `ListCommand`.
+
+Load a family before applying it. Trying to set an unloaded family raises a `FontLoadError` before any
+text changes. The command manager logs errors from commands.
 
 ## Following the state
 

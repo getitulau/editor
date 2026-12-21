@@ -14,11 +14,12 @@
 import {ClipboardConverter} from '../utils/clipboard_converter.js';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
-import {FontsManager} from '../fonts/fonts_manager.ts';
+import {FontsManager, replaceMissingFonts} from '../fonts/fonts_manager.ts';
 import {ImeEvent} from './ime_event.js';
 import {InsertContentCommand} from '../command/insert_content_command.js';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
+import {Range} from '../range/range.ts';
 import {RemoveCommand} from '../command/remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SelectionSource} from '../selection/selection_changed_event.ts';
@@ -281,7 +282,14 @@ export class TypingHandler extends Component {
       let nodesToInsert = [];
 
       if (nodesJson) {
-        nodesToInsert = /** @type {!Array<!NodeModel>} */(JSON.parse(nodesJson));
+        nodesToInsert = JSON.parse(nodesJson);
+        let family = this.runtimeTextStylesConfiguration_.getFontStyleConfiguration()?.fontName;
+        if (!family) {
+          // A mixed selection has no single family. The paste replaces it at the top of the range.
+          const {topOffset} = this.selection_.getRangeOffsetsInfo();
+          family = this.selection_.getTextStyles(new Range(topOffset, topOffset)).fontDetails.fontName;
+        }
+        replaceMissingFonts(nodesToInsert, family);
       } else if (internalClipboard.isInternalClipboardContent(htmlText)) {
         nodesToInsert = internalClipboard.getData();
       } else {
@@ -466,7 +474,7 @@ export class TypingHandler extends Component {
     const fontDetails = runtime.getFontStyleConfiguration();
 
     input.style.fontFamily = fontDetails.fontName ?
-        FontsManager.getInstance().getDocumentFont(fontDetails.fontName).getCssName() : '';
+        FontsManager.getInstance().getFontFromVariationDescription(fontDetails.fontName).getCssName() : '';
     input.style.fontStyle = fontDetails.fontStyle ?? '';
     input.style.fontWeight = fontDetails.fontWeight ?? '';
     input.style.fontSize = fontDetails.fontSize != null ? `${fontDetails.fontSize}pt` : '';

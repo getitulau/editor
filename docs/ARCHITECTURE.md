@@ -110,7 +110,8 @@ pages do.
 - Copying inside the editor puts the selected nodes on the clipboard as JSON, under the type
   `application/vnd.itulau-document-slice`, next to the text and HTML. Pasting takes the editor's own nodes when the
   clipboard has them, and the plain text otherwise, a paragraph for each line: the formatting of HTML from other
-  apps isn't kept yet. Consecutive pasted paragraphs split the text at the caret before the new paragraphs
+  apps isn't kept yet. In the editor's own nodes, a missing family takes the selected family before the
+  paste enters the undo history. Consecutive pasted paragraphs split the text at the caret before the new paragraphs
   or list items enter the document. Each lays out once, with the original suffix in the last node.
 
 ## Commands and history
@@ -126,8 +127,9 @@ the removal stays a separate undo step.
 
 ## Fonts
 
-- Each editor passes the current `env.fonts` to `FontsManager` before laying out the document.
-  The manager loads the listed families, the default and the fallback. The picker offers only `Custom`.
+- Opening collects the families in the text and in the default styles of empty paragraphs and list items.
+  `FontsManager` loads those families, all of `env.fonts`, the default and the fallback before layout.
+  It reports all missing families together. The picker offers only `Custom`.
 - Bundled and host families go through `registerFontFamily`. It loads each face from its file or from the bytes
   the host supplies, then adds the whole family to `document.fonts`. Opening another editor on the same page
   reuses the registrations. See [Configuring fonts](INTEGRATION.md#configuring-fonts).
@@ -147,7 +149,7 @@ the removal stays a separate undo step.
   The caret and line breaks use this map. A tab takes its width from the space in the same font.
 - Shaping and editing are synchronous once the fonts and WebAssembly are ready. Each line reuses the
   measurements of its part of the paragraph.
-- A saved family absent from the registry displays in Liberation Sans. Adobe NotDef supplies missing glyphs.
+- Adobe NotDef supplies missing glyphs within a loaded family.
   A displayed line isolates missing emoji and reserves the width of a missing space or mark. If a font lacks
   a separate mark, the browser and HarfBuzz use the composed letter when available. Other supported marks
   stay with the letter, ahead of any boxes. If HarfBuzz builds a letter from separate marks, the browser

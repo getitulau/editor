@@ -102,7 +102,8 @@ The editor also uses an `ime` style while an input method composes text. It's ne
 
 ## Fonts
 
-If the host omits a saved family, the editor displays its text in Liberation Sans and keeps the family in
-the document. The editor bundles Adobe NotDef, Atkinson Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono,
+Every family in the text or in the default styles of an empty paragraph or list item must be available
+before the document opens. The editor reports missing families to the host. It bundles Adobe NotDef,
+Atkinson Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono,
 Liberation Sans, Liberation Serif, Liberation Mono and Roboto. See [Architecture](ARCHITECTURE.md#fonts)
 for how fonts load.

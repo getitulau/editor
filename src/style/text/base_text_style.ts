@@ -10,10 +10,9 @@
 export abstract class BaseTextStyle {
   /**
    * @param configuration The style's configuration for a range of text
-   * @param forDisplay Whether to resolve a missing font for the screen. Copied HTML keeps the requested family.
    * @return CSS properties for the range's spans, by property name.
    */
-  abstract getStylesMap(configuration: Record<string, unknown>, forDisplay?: boolean): Record<string, string>;
+  abstract getStylesMap(configuration: Record<string, unknown>): Record<string, string>;
 
   /**
    * @return The configuration the style has when text doesn't set it.

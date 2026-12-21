@@ -8,6 +8,7 @@ import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
+import {FontLoadError, registerFontFamily} from '../../src/fonts/font_family.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {Range} from '../../src/range/range.ts';
@@ -18,6 +19,7 @@ import {dispose} from '../../src/utils/disposable.ts';
 import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.js';
 import {KeyHandler} from '../../src/events/key_handler.ts';
+import regular from '../../assets/fonts/liberation_sans/LiberationSans-Regular.ttf?no-inline';
 
 describe('FontStylesCommand', () => {
   /** @const {!Element} */
@@ -193,6 +195,17 @@ describe('FontStylesCommand', () => {
   });
 
   describe('test execute', () => {
+    it('rejects an unloaded family before changing the selection or the document', () => {
+      const node = doc.getNodeAt(0);
+      const original = node.toModel();
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(0), node.getRangeOffsetForOffset(5)));
+      const command = new FontStylesCommand(new FontDetails('Missing Book'));
+      expect(() => command.execute(doc)).toThrow(FontLoadError);
+      expect(node.toModel()).toEqual(original);
+      expect(doc.getRuntimeTextStylesConfiguration().getFontStyleConfiguration().fontName).not.toBe('Missing Book');
+    });
+
     it('should apply text style', async () => {
       const fontDetails = new FontDetails('liberation sans', '10', 'normal', '400');
       const commandManager = doc.getCommandManager();
@@ -345,6 +358,7 @@ describe('FontStylesCommand', () => {
 
     it('should set and format text in a family named as a property every object has', async () => {
       for (const family of ['constructor', '__proto__']) {
+        await registerFontFamily(family, [{source: regular}]);
         const paragraph = renderParagraphIn(family);
         const commandManager = doc.getCommandManager();
         doc.getSelection().setAndUpdateSelection(

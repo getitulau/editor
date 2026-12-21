@@ -10,6 +10,7 @@
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {Content} from '../content/content.ts';
 import {FontDetails} from '../fonts/font_details.ts';
+import {FontLoadError, hasFontFamily} from '../fonts/font_family.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
@@ -107,6 +108,9 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
     if (textStyle === TextStyle.FONT && opt_data) {
       this.setFontStyleConfiguration(/** @type {!FontDetails} */(opt_data));
     } else {
+      if (textStyle === TextStyle.FONT) {
+        requireFontFamily(configuration['variation'].split(':', 1)[0]);
+      }
       this.setTextStyleConfigurationInternal_(textStyle, configuration, opt_data);
       this.textStylesConfigurationsMap_[textStyle] = configuration;
     }
@@ -139,6 +143,9 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
    * @param {!FontDetails} fontDetails Made by the FontDetails constructor, which checks its details.
    */
   setFontStyleConfiguration(fontDetails) {
+    if (fontDetails.fontName) {
+      requireFontFamily(fontDetails.fontName);
+    }
     const fontStyle = env['textStyles'][TextStyle.FONT];
     // The font the change gives the selection: undefined before its first run, null once two runs differ.
     let selectedFont;
@@ -336,5 +343,15 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
     const preProcessStyleFn = isPreProcessStyleOverridden ? textStyleImpl.preProcessStyle : undefined;
 
     selection.updateContentStyle(textStyle, configuration, preProcessStyleFn, opt_data, textStyleImpl);
+  }
+}
+
+/**
+ * Check the family before changing a range or the styles for the next keystroke.
+ * @param {string} name
+ */
+function requireFontFamily(name) {
+  if (!hasFontFamily(name)) {
+    throw new FontLoadError([name]);
   }
 }

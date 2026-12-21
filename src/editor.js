@@ -12,7 +12,7 @@ import {Component, ComponentError} from './ui/component.ts';
 import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
 import {FontLoadError} from './fonts/font_family.ts';
-import {FontsManager} from './fonts/fonts_manager.ts';
+import {FontsManager, documentFontFamilies} from './fonts/fonts_manager.ts';
 import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
@@ -95,6 +95,12 @@ export class Editor extends Component {
      * @private
      */
     this.document_ = new Document(this.keyHandler_, opt_content);
+
+    /**
+     * The saved families can include fonts outside the menu.
+     * @private @const {!Array<string>}
+     */
+    this.documentFonts_ = documentFontFamilies(opt_content?.content ?? []);
 
     /**
      * Whether the fonts are loaded and the document is editable.
@@ -205,7 +211,7 @@ export class Editor extends Component {
 
   /** @private */
   loadFonts_() {
-    FontsManager.getInstance().preloadFonts(env.fonts).then(() => {
+    FontsManager.getInstance().preloadFonts(env.fonts, this.documentFonts_).then(() => {
       if (!this.isDisposed()) {
         this.initializeDocument_();
       }

@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests closing an editor while fonts load, rendering into a scroll container, the caret after
- * an input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
+ * @fileoverview Tests opening with saved fonts, closing during a download, rendering in a scroll container, the caret
+ * after an input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
+import {FontLoadError, registerFontFamily} from '../src/index.ts';
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
 import {KeyCodes} from '../src/events/key_codes.ts';
 import {Range} from '../src/range/range.ts';
@@ -14,6 +15,7 @@ import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.js';
 import {listenOnce} from '../src/events/events.ts';
 import {waitFor} from './helpers.js';
+import regular from '../assets/fonts/liberation_sans/LiberationSans-Regular.ttf?no-inline';
 
 /** @return {!Object} Model of a paragraph set in 12pt Liberation Sans. */
 function paragraph(text) {
@@ -29,19 +31,75 @@ function paragraph(text) {
 }
 
 describe('Editor while fonts load', () => {
+  let container;
+  let editor;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    container.id = EditorRenderer.EDITOR_CONTENT_ID;
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    editor.dispose();
+    container.remove();
+  });
+
+  it('names all missing families before layout and opens once the host supplies them', async () => {
+    const first = paragraph('Hello');
+    first.content.styles.font = [
+      {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 2}]},
+      {variation: 'Book:n4', size: 12, offsets: [{start: 2, end: 4}]},
+      {variation: 'book:i4', size: 12, offsets: [{start: 4, end: 5}]},
+    ];
+    first.content.defaultStyles = {font: {variation: 'Ignored:n4', size: 12}};
+    const empty = {
+      nodeType: 'list-item',
+      content: {text: '', styles: {}, defaultStyles: {font: {variation: 'Notes:n4', size: 12}}},
+    };
+    const list = {
+      nodeType: 'list',
+      childNodes: [{...paragraph('Item'), nodeType: 'list-item'}, {nodeType: 'list', childNodes: [empty]}],
+    };
+    editor = new Editor({content: [first, list]});
+    const opened = new Promise((resolve) => listenOnce(editor, EditorEventType.READY, resolve));
+    const failed = new Promise((resolve) => listenOnce(editor, EditorEventType.FONT_LOAD_ERROR, resolve));
+    editor.render(container);
+    const event = await Promise.race([opened, failed]);
+    expect(event.error).toBeInstanceOf(FontLoadError);
+    expect(event.error.families).toEqual(['Book', 'Notes']);
+    expect(container.querySelector('.itulau-line')).toBeNull();
+    expect(editor.isReady()).toBe(false);
+
+    const bytes = await (await fetch(regular)).arrayBuffer();
+    await Promise.all(event.error.families.map((name) => registerFontFamily(name, [{source: bytes}])));
+    editor.retryFontLoad();
+    await opened;
+    expect(editor.getFontLoadError()).toBeNull();
+    expect(editor.getDocument().getNodeAt(0).getContent().getText()).toBe('Hello');
+    expect(container.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('loads a bundled family outside the menu under its saved spelling', async () => {
+    const node = paragraph('Book');
+    node.content.styles.font[0].variation = 'atkinson hyperlegible next:n4';
+    editor = new Editor({content: [node]});
+    const ready = new Promise((resolve) => listenOnce(editor, EditorEventType.READY, resolve));
+    editor.render(container);
+    await ready;
+    const run = container.querySelector('.itulau-line [style*="font-family"]');
+    expect(run.style.fontFamily.toLowerCase()).toContain('atkinson hyperlegible next');
+  });
+
   it('reports a missing font without opening the document with other metrics', async () => {
     const error = new Error('Missing font');
     vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockRejectedValue(error);
-    const editor = new Editor();
-    try {
-      const failed = new Promise((resolve) => listenOnce(editor, EditorEventType.FONT_LOAD_ERROR, resolve));
-      editor.render(document.body);
-      expect((await failed).error).toBe(error);
-      expect(editor.getElement().getAttribute('role')).toBe('alert');
-      expect(editor.isReady()).toBe(false);
-    } finally {
-      editor.dispose();
-    }
+    editor = new Editor();
+    const failed = new Promise((resolve) => listenOnce(editor, EditorEventType.FONT_LOAD_ERROR, resolve));
+    editor.render(container);
+    expect((await failed).error).toBe(error);
+    expect(editor.getElement().getAttribute('role')).toBe('alert');
+    expect(editor.isReady()).toBe(false);
   });
 
   it('leaves the document detached if the editor closes before the fonts finish loading', async () => {
@@ -50,8 +108,8 @@ describe('Editor while fonts load', () => {
       finishLoading = resolve;
     });
     vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockReturnValue(loading);
-    const editor = new Editor();
-    editor.render(document.body);
+    editor = new Editor();
+    editor.render(container);
     editor.dispose();
 
     finishLoading();
