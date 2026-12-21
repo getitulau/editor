@@ -79,8 +79,12 @@ expectations follow. `e2e/showcase.spec.js` opens the showcase instead, on every
 and checks that every line stays inside its page and its column. It also checks that Backspace removes the whole
 letter ї in the first spelling of Kyiv and only the dots in the second. With a Windows user agent, it checks
 that Ctrl+Right and Ctrl+Shift+Right stop at the start of the next number in the font sizes example.
-The opening failure test in `e2e/pages.spec.js` blocks a font download and checks the alert, status bar and
-logged cause. Tests that open the document with `open()` check for unexpected console errors.
+The syllabus test in `e2e/pages.spec.js` checks the heights of the first four lines and the caret against
+the metrics of Atkinson Hyperlegible Next. A paste in `e2e/editing.spec.js` checks the caret in a line
+with two fonts that reach different distances below the baseline. A second checks that highlights
+on consecutive lines touch even when a word is bold.
+The opening failure test blocks a font download and checks the alert, status bar and logged cause.
+Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 
 ## Continuous integration

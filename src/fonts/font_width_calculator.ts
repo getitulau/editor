@@ -3,18 +3,26 @@
 
 /**
  * @fileoverview Measures a styled run in pixels. Use FontWidthCalculator.getInstance() once the document fonts
- * are ready. HarfBuzz gives the horizontal advances. Line heights come from the browser's normal line boxes.
+ * are ready. HarfBuzz supplies both the advances and the distances to the baseline.
  */
 import {env} from '../env.ts';
 import {stringToCodePoints} from '../i18n/uchar.ts';
 import {FontsManager} from './fonts_manager.ts';
 import {getShapingFont} from './font_family.ts';
 import type {CharSizeProvider} from './char_size_provider.ts';
-import type {Font} from './font.ts';
 import type {Size} from '../utils/math.ts';
 import type {ShapingFont} from './shaping.ts';
 
+/** Distances from the baseline in CSS pixels, including the line gap. */
+export interface LineExtent {
+  ascent: number;
+  descent: number;
+}
+
 export interface CharacterSize extends Size {
+  /** Pixels from the top of the line box to the baseline. */
+  ascent: number;
+
   /** The spelling to draw at this offset. An empty string means the preceding letter absorbed the mark. */
   display?: string;
 }
@@ -23,8 +31,6 @@ export class FontWidthCalculator implements CharSizeProvider {
   private static readonly instance = new FontWidthCalculator();
 
   private readonly fonts = FontsManager.getInstance();
-  private readonly heights = new Map<string, number>();
-  private span?: HTMLSpanElement;
 
   static getInstance(): FontWidthCalculator {
     return FontWidthCalculator.instance;
@@ -40,20 +46,24 @@ export class FontWidthCalculator implements CharSizeProvider {
     const original = stringToCodePoints(text);
     const display = /[\p{Mark}\u2010\u2011]/u.test(text) ? resolveSpelling(original, face) : undefined;
     const points = display ? display.filter((code) => code !== null) : original;
-    const fallback = this.fonts.getFontFromVariationDescription('Adobe NotDef:n4');
-    const {widths, missing} = face.advances(points, getShapingFont(fallback));
+    const fallback = getShapingFont(this.fonts.getFontFromVariationDescription('Adobe NotDef:n4'));
+    const {widths, missing} = face.advances(points, fallback);
     const px = this.fonts.convertPtToPx(fontSize);
-    const height = this.getHeight(font, px);
+    const ascent = face.ascent * px;
+    const descent = face.descent * px;
+    const height = ascent + descent;
     const sizes: CharacterSize[] = [];
     const renderers = env['char-renderers'];
     for (let i = 0; i < points.length; i++) {
       const point = points[i];
       const renderer = renderers[point];
       const width = renderer ? renderer.getWidth(fvd, fontSize, this) : widths[i] * px;
+      const size: CharacterSize = {width: width * scale, height, ascent};
       // A fallback glyph can extend above or below the primary font's line box.
-      const lineHeight = !renderer && missing?.has(i) ? this.getHeight(font, px, point) : height;
-      const size: CharacterSize = {width: width * scale, height: lineHeight};
-      if (point > 0x7f && !missing?.has(i) && !face.hasGlyph(point)) {
+      if (!renderer && missing?.has(i)) {
+        size.ascent = Math.max(ascent, fallback.ascent * px);
+        size.height = size.ascent + Math.max(descent, fallback.descent * px);
+      } else if (point > 0x7f && !face.hasGlyph(point)) {
         size.display = splitLetter(point, face);
       }
       sizes.push(size);
@@ -66,7 +76,7 @@ export class FontWidthCalculator implements CharSizeProvider {
     let index = 0;
     return display.map((code, i) => {
       if (code === null) {
-        return {width: 0, height, display: ''};
+        return {width: 0, height, ascent, display: ''};
       }
       const size = sizes[index++];
       if (code !== original[i]) {
@@ -76,6 +86,19 @@ export class FontWidthCalculator implements CharSizeProvider {
     });
   }
 
+  /**
+   * Runs that fill the line share its height so highlights on adjacent lines touch. Round smaller runs
+   * down so aligning the baselines keeps the caret inside the line. A unitless height scales with scripts.
+   */
+  getCssLineHeight(fvd: string, fontSize: number | string, line: LineExtent): number {
+    const face = getShapingFont(this.fonts.getDocumentFont(fvd));
+    const px = this.fonts.convertPtToPx(fontSize);
+    const ascent = face.ascent * px;
+    const height = ascent + face.descent * px;
+    const fillsLine = ascent === line.ascent && height - ascent === line.descent;
+    return (fillsLine ? Math.ceil(height) : Math.floor(height)) / px;
+  }
+
   /** Whether the face itself can draw this code point without a fallback font. */
   hasGlyph(fvd: string, point: number): boolean {
     const font = this.fonts.getDocumentFont(fvd);
@@ -83,28 +106,8 @@ export class FontWidthCalculator implements CharSizeProvider {
   }
 
   /** Measures a single character such as the space that sets the width of a tab. */
-  getCharSizeByCharCode(code: number, fvd: string, fontSize: number | string): Size {
+  getCharSizeByCharCode(code: number, fvd: string, fontSize: number | string): CharacterSize {
     return this.measure(String.fromCodePoint(code), fvd, fontSize)[0];
-  }
-
-  private getHeight(font: Font, px: number, fallback?: number): number {
-    const css = font.getCssFontString(px + 'px');
-    const key = css + (fallback === undefined ? '' : ':fallback');
-    let height = this.heights.get(key);
-    if (height === undefined) {
-      if (!this.span) {
-        this.span = document.createElement('span');
-        this.span.style.cssText = 'position:absolute;top:-1000px;visibility:hidden;font-synthesis:none';
-        this.span.style.textRendering = 'geometricPrecision';
-        document.body.appendChild(this.span);
-      }
-      this.span.style.font = css;
-      this.span.style.fontVariantEmoji = 'text';
-      this.span.textContent = fallback === undefined ? 'M' : String.fromCodePoint(fallback);
-      height = this.span.getBoundingClientRect().height;
-      this.heights.set(key, height);
-    }
-    return height;
   }
 }
 

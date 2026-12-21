@@ -149,9 +149,13 @@ the removal stays a separate undo step.
   stay with the letter, ahead of any boxes. If HarfBuzz builds a letter from separate marks, the browser
   receives the spelling the font can draw. A font missing both U+2010 and U+2011 uses a plain hyphen
   for either. The document and clipboard keep the original text and family.
-- Heights come from a span under `<body>`. Inherited text properties on `html` and `body` affect the measurement.
-  `styles/page.css` sets them. Browser line heights can still differ. Using the font files for vertical metrics
-  is planned so page breaks can match in print and across browsers.
+- HarfBuzz gives the ascent, descent and line gap for each face and weight. Half the gap goes above the
+  baseline and half below it. A line takes the greatest distance on each side across all its fonts, including
+  the fallback. Round their sum up to a whole CSS pixel. Trailing whitespace adds no height. For a line of
+  whitespace the first character sets the height. An empty paragraph uses its default font.
+- A single run fills the line. Runs that reach both edges share the rounded line height so adjacent
+  highlights touch. Round other runs down to keep the caret inside the line when the baselines align.
+  Copied HTML leaves line heights to the destination.
 
 ## Styles
 
@@ -159,7 +163,7 @@ The stylesheets are plain CSS in `src/styles/`:
 
 | File              | What it styles                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.css`        | The host page's defaults that text measurement depends on.                                                                                    |
+| `page.css`        | The host page's text defaults. |
 | `editor.css`      | The editor root, which pins every inherited property that changes how text is set, and the theme variables. It imports the three files below. |
 | `layout.css`      | The flow layout and the page layout: pages, frames and the column.                                                                            |
 | `content.css`     | Lines, runs, characters the editor draws, and lists.                                                                                          |
@@ -186,7 +190,6 @@ comes into the DOM are what keep typing fast in long documents.
 
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses
   the first `.itulau-editor` on the page.
-- Line height measurement depends on the page's `html` and `body` text styles.
 - On Linux with full font hinting, Firefox can round glyph advances and move the text away from the caret.
   Chromium uses `text-rendering: geometricPrecision` to keep fractional advances.
 - Browsers can choose glyphs from the language of the host page. HarfBuzz measures without that language.

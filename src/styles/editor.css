@@ -24,9 +24,8 @@
 }
 
 /*
- * The editor root. The page around it may use other fonts and colors, so it pins every inherited
- * property that changes how text is set or drawn to the defaults in page.css: the document lays
- * out the same in any host, in the specs and in the measuring span.
+ * The host page may use other fonts and colors. Set inherited text properties at the editor root
+ * so they don't change how the browser draws the document.
  */
 .itulau-editor {
   padding: 15px 0;

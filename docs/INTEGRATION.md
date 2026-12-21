@@ -165,9 +165,8 @@ export function SyllabusEditor({model}) {
 ## Constraints
 
 - **One editor per page.** The scroll container is found by its id.
-- **The page's text styles.** Heights come from a span under `<body>`, so the inherited text properties of
-  `html` and `body` reach the measurement. `page.css` sets them. Set your own interface's fonts on your app's
-  root element, not on `html` or `body`.
+- **Line heights.** The editor reads vertical metrics from the same font files it uses for widths. Replacing
+  a font file can change line heights and page breaks even if the character widths stay the same.
 - **Cascade layers.** The editor's styles are unlayered, so styles a host puts in cascade layers, such as
   Tailwind's base, utilities and components, can't override how the document is set. `page.css` is unlayered too,
   so it also wins over a reset like Tailwind's preflight for `html` and `body`.

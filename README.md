@@ -36,7 +36,7 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 - **Undo and redo** for every change
 
 ### Layout
-- **Own line breaking**: the editor measures text with the document's fonts and breaks lines itself
+- **Line breaking** uses text widths and line heights measured by HarfBuzz from the document's fonts
 - **Real pages**: Letter, A4, Legal or Pocket Book paper with margins, or one continuous page
 - **Pure pagination**: lines are placed on pages from their heights alone, without the DOM, so the screen and print can share it
 
@@ -57,7 +57,6 @@ Planned, and not built yet:
 - **Accessible structure** in the model: headings, tables with header rows, figures with descriptions, the language of each part and the reading order
 - **An accessibility checker** whose rules are code
 - **Exports** that keep the structure: tagged PDF, HTML, EPUB 3, Word and Markdown
-- **Line heights from the font files**, so page breaks can match across browsers and in print
 
 ---
 

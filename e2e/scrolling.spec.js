@@ -172,7 +172,8 @@ for (const layout of ['pages', 'flow']) {
     });
 
     test('stays while a selection grows with Shift inside it', async ({page}) => {
-      await clickLine(page, 20);
+      // Leave a full line above the start, even when the first line in view is the 39px title.
+      await clickLine(page, 50);
       await pressTimes(page, 'Shift+ArrowDown', 8);
 
       expect((await viewState(page)).scrollTop).toBe(START);

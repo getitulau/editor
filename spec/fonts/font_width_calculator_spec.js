@@ -13,11 +13,25 @@ describe('FontWidthCalculator', () => {
     return calculator.measure(text, font, size);
   }
 
-  it('keeps the normal line height and measures in CSS pixels for string and numeric point sizes', () => {
+  it('measures in CSS pixels for string and numeric point sizes', () => {
     const [size] = measure('D', 'Liberation Sans:i4', '12');
     expect(size).toEqual(calculator.getCharSizeByCharCode(68, 'Liberation Sans:i4', 12));
     expect(size.width).toBeCloseTo(11.5547, 3);
-    expect(size.height).toBeGreaterThan(10);
+    expect(size.height).toBeCloseTo(18.3984, 3);
+  });
+
+  it('includes half the line gap on each side of the baseline', () => {
+    // Liberation Sans has 1854 units above the baseline, 434 below and a gap of 67 in a 2048-unit em.
+    const [size] = measure('D', 'Liberation Sans:n4', 18);
+    expect(size.ascent).toBe((1854 + 67 / 2) * 24 / 2048);
+    expect(size.height - size.ascent).toBe((434 + 67 / 2) * 24 / 2048);
+  });
+
+  it('allows room for a missing glyph above the baseline without shrinking the descent', () => {
+    const [box, letter] = measure('🌞a', 'Liberation Mono:n4');
+    expect(box.ascent).toBeCloseTo(14.08);
+    expect(box.ascent).toBeGreaterThan(letter.ascent);
+    expect(box.height - box.ascent).toBeCloseTo(letter.height - letter.ascent);
   });
 
   it('gives a decomposed Ukrainian letter the same width as the composed letter', () => {

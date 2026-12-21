@@ -3,7 +3,7 @@
 
 /**
  * @fileoverview Shapes a run with the same face and weight as its CSS. Load this module with the font files.
- * Once the faces are ready, get advances synchronously in the document's code-point coordinates.
+ * Read the vertical metrics and the advances in the document's code-point coordinates.
  */
 import {Blob, Buffer, ClusterLevel, Face, Feature, Font, Variation, shape} from 'harfbuzzjs';
 
@@ -31,6 +31,10 @@ export class ShapingFace {
 }
 
 export class ShapingFont {
+  /** Distances above and below the baseline in ems, each with half the line gap. */
+  readonly ascent: number;
+  readonly descent: number;
+
   private readonly font: Font;
   private readonly units: number;
   /** Cache glyph coverage so repeated letters need only one lookup across the WebAssembly boundary. */
@@ -40,6 +44,9 @@ export class ShapingFont {
     this.font = new Font(face);
     this.units = face.upem;
     this.font.setVariations([new Variation('wght', weight), new Variation('wdth', 100)]);
+    const {ascender, descender, lineGap} = this.font.hExtents();
+    this.ascent = (ascender + lineGap / 2) / this.units;
+    this.descent = (-descender + lineGap / 2) / this.units;
   }
 
   hasGlyph(point: number): boolean {

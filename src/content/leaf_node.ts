@@ -821,10 +821,7 @@ export class LeafNode extends Node {
         height += lines[i].getHeight();
       }
     } else {
-      const sizeMap = content.getCharsSizeMap();
-      for (let i = 0; i < sizeMap.length; i++) {
-        height += sizeMap[i].height;
-      }
+      height = content.getHeight();
     }
 
     // TODO: Add the height that styles of the parent branch node add, if any.

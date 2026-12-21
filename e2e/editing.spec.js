@@ -38,6 +38,31 @@ test.describe('the caret', () => {
     expect(await texts(page)).toContain('Now: Explain how cells are organized and how they divide.');
   });
 
+  test('keeps the caret inside a line whose fonts reach different distances below the baseline', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    await paste(page, {
+      'application/vnd.itulau-document-slice': JSON.stringify([{
+        nodeType: 'paragraph',
+        content: {
+          text: 'fg',
+          styles: {font: [
+            {variation: 'Liberation Mono:n4', size: 8, offsets: [{start: 0, end: 1}]},
+            {variation: 'Liberation Serif:n4', size: 8, offsets: [{start: 1, end: 2}]},
+          ]},
+        },
+      }]),
+      'text/plain': 'fg',
+    });
+    const line = page.locator('.itulau-line').filter({hasText: 'fg'});
+    await expect(line).toBeVisible();
+    await page.keyboard.press('Home');
+    const box = await line.boundingBox();
+    const caret = await page.locator('.itulau-caret').boundingBox();
+    expect(caret.y).toBeGreaterThanOrEqual(box.y);
+    expect(caret.y + caret.height).toBeLessThanOrEqual(box.y + box.height);
+  });
+
   test('clicks between the two spaces at the end of a justified line', async ({page}) => {
     await clickAt(page, 'Biology');
     await page.keyboard.press('End');
@@ -747,6 +772,40 @@ test.describe('history and the clipboard', () => {
 });
 
 test.describe('formatting', () => {
+  test('keeps the highlight continuous across lines with bold words', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    const run = (weight, start, end) =>
+      ({variation: `Atkinson Hyperlegible Next:${weight}`, size: 12, offsets: [{start, end}]});
+    const paragraph = {
+      nodeType: 'paragraph',
+      content: {
+        text: 'a bold word',
+        styles: {
+          font: [run('n4', 0, 2), run('n7', 2, 6), run('n4', 6, 11)],
+          backgroundColor: [{color: '#ffe066', offsets: [{start: 0, end: 11}]}],
+        },
+      },
+    };
+    await paste(page, {
+      'application/vnd.itulau-document-slice': JSON.stringify([paragraph, paragraph]),
+      'text/plain': 'a bold word\na bold word',
+    });
+    const lines = page.locator('.itulau-line-content').filter({hasText: 'a bold word'});
+    await expect(lines).toHaveCount(2);
+    const [first, second] = await lines.evaluateAll((lines) => lines.map((line) =>
+      [...line.children].filter((run) => getComputedStyle(run).backgroundColor === 'rgb(255, 224, 102)')
+          .map((run) => {
+            const {top, bottom} = run.getBoundingClientRect();
+            return {top, bottom};
+          })));
+    expect(first).toHaveLength(3);
+    expect(second).toHaveLength(3);
+    for (let i = 0; i < first.length; i++) {
+      expect(first[i].bottom).toBeCloseTo(second[i].top, 1);
+    }
+  });
+
   test('makes the selection bold from the toolbar, and only the selection', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     for (let i = 0; i < 4; i++) {

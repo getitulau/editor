@@ -22,10 +22,17 @@
   text-rendering: geometricPrecision;
 }
 
+/* With no other baseline to align to, the run and its caret take the whole line height. */
+.itulau-line .itulau-line-content > span:only-child {
+  align-self: stretch;
+}
+
 /* Isolated fallback glyphs keep the same advances even when a system color emoji font is available. */
 .itulau-missing-glyph {
   display: inline-block;
   font-family: 'Adobe NotDef';
+  /* Its ascent and descent add up to one em. Inheriting the other font's leading enlarges the line. */
+  line-height: 1;
   font-variant-emoji: text;
   text-decoration: inherit;
   text-decoration-skip-ink: none;

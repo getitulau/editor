@@ -8,6 +8,20 @@
 import {expect, test} from '@playwright/test';
 import {clickAt, linesOutsidePages, open, texts} from './helpers.js';
 
+test('sets the lines and caret to the heights in the syllabus font', async ({page}) => {
+  const errors = await open(page);
+  // Atkinson Hyperlegible Next has 984 units above the baseline and 316 below, in a 1000-unit em.
+  const lines = page.locator('.itulau-line');
+  const heights = await lines.evaluateAll((lines) =>
+    lines.slice(0, 4).map((line) => line.getBoundingClientRect().height));
+  expect(heights).toEqual([39, 20, 28, 21]);
+  await clickAt(page, 'This course introduces', 4);
+  const caret = await page.locator('.itulau-caret').boundingBox();
+  const body = await lines.nth(3).boundingBox();
+  expect([caret.y, caret.height]).toEqual([body.y, body.height]);
+  expect(errors).toEqual([]);
+});
+
 test('a failed font request ends the busy state and reports the cause', async ({page}) => {
   const messages = [];
   page.on('console', (message) => {

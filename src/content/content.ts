@@ -39,7 +39,7 @@ import {KeyCodes} from '../events/key_codes.ts';
 import type {ContentStylesModel, FontStyleModel, NodeStylesModel, OffsetsModel, StyleModelBase} from '../typedefs.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {NodeStyleConfiguration} from '../style/node/base_node_style.ts';
-import type {CharacterSize} from '../fonts/font_width_calculator.ts';
+import type {CharacterSize, LineExtent} from '../fonts/font_width_calculator.ts';
 
 /** Range operations work on the offsets shared by every style, including the input method's temporary underline. */
 type RangedStyle = StyleModelBase & Record<string, unknown>;
@@ -115,7 +115,8 @@ export class Content {
   /** Character sizes in code-point order. A line can reuse a slice of the paragraph's measurements. */
   private charsSizeMapCache: CharacterSize[] | null;
 
-  private heightCache: number | null;
+  /** Unrounded so different runs can be aligned to the same baseline. */
+  private extentCache: LineExtent | null;
 
   private readonly fontWidthCalculator: FontWidthCalculator;
 
@@ -150,7 +151,7 @@ export class Content {
     this.textConfigurationsForOffsetsCache = null;
     this.fragmentTextMapCache = new Map<number, Content[]>();
     this.charsSizeMapCache = null;
-    this.heightCache = null;
+    this.extentCache = null;
     this.fontWidthCalculator = FontWidthCalculator.getInstance();
 
     this.updateVisibleContentEndIndex();
@@ -644,24 +645,13 @@ export class Content {
   }
 
   /**
-   * @return The height of the tallest character left by trimEnd(), in pixels. On a line of whitespace,
-   *     the first character sets the font of the zero-width space that gives the line its height. Cached.
+   * @return The height in pixels required by the fonts left by trimEnd(). On a line of whitespace,
+   *     the first character sets the font of the zero-width space that gives the line its height.
    */
   getHeight(): number {
-    if (this.heightCache !== null) {
-      return this.heightCache;
-    }
-    const sizeMap = this.getCharsSizeMap();
-    const end = this.visibleContentEndIndex >= 0 ? this.visibleContentEndIndex + 1 : 1;
-    let height = 0;
-
-    for (let i = 0; i < end; i++) {
-      const size = sizeMap[i];
-      height = Math.max(size.height, height);
-    }
-    this.heightCache = height;
-
-    return height;
+    // Rounding each side separately can add a pixel to every line.
+    const {ascent, descent} = this.getLineExtent();
+    return Math.ceil(ascent + descent);
   }
 
   /**
@@ -1227,14 +1217,18 @@ export class Content {
       }
 
       this.forEachTextConfigurationSegment((configurations, startOffset, endOffset) => {
-        const font = configurations.configuration.get(TextStyle.FONT);
+        const font = configurations.configuration.get(TextStyle.FONT) as FontConfiguration | undefined;
         const stylesForOffset = forDisplay || !font ? configurations.styles :
-            {...configurations.styles, ...textStyles[TextStyle.FONT].getStylesMap(font as FontConfiguration, false)};
+            {...configurations.styles, ...textStyles[TextStyle.FONT].getStylesMap(font, false)};
         const wraps = configurations.wraps;
         let startIndex = this.getTextIndexForOffset(startOffset);
         let endIndex = this.getTextIndexForOffset(endOffset) + 1;
         let styleJson = JSON.stringify(stylesForOffset);
         let stylesheet = styleJson.replace(/","/g, ';').replace(/["{}]+/g, '');
+        if (forDisplay && font) {
+          const height = this.fontWidthCalculator.getCssLineHeight(font.variation, font.size, this.getLineExtent());
+          stylesheet += ';line-height:' + height;
+        }
         let openTag = '<span style="' + stylesheet + '">';
         let closeTag = '</span>';
 
@@ -1259,6 +1253,9 @@ export class Content {
           setStyle(defaultElement, styles);
         }
       }, this);
+      if (forDisplay && this.defaultStyles[TextStyle.FONT]) {
+        defaultElement.style.lineHeight = this.getHeight() + 'px';
+      }
       defaultElement.innerHTML = ZERO_WIDTH_HTML;
       html = defaultElement.outerHTML;
     }
@@ -1268,6 +1265,9 @@ export class Content {
     rootElement.classList.add(Content.CSS_CLASS);
     setStyle(rootElement,
         BaseNodeStyle.getStylesheetsMapFor(env['nodeStyles'], this.nodeStyles, APPLICABLE_AREA.CONTENT));
+    if (forDisplay && (this.hasContent() || this.defaultStyles[TextStyle.FONT])) {
+      rootElement.style.height = this.getHeight() + 'px';
+    }
     rootElement.innerHTML = html;
 
     return rootElement.outerHTML;
@@ -1336,7 +1336,25 @@ export class Content {
     this.textConfigurationsForOffsetsCache = null;
     this.fragmentTextMapCache.clear();
     this.charsSizeMapCache = null;
-    this.heightCache = null;
+    this.extentCache = null;
+  }
+
+  private getLineExtent(): LineExtent {
+    if (this.extentCache) {
+      return this.extentCache;
+    }
+    const sizeMap = this.getCharsSizeMap();
+    const end = this.visibleContentEndIndex >= 0 ? this.visibleContentEndIndex + 1 : 1;
+    // Runs share one baseline. Different fonts can reach farthest above and below it.
+    let ascent = 0;
+    let descent = 0;
+    for (let i = 0; i < end; i++) {
+      const size = sizeMap[i];
+      ascent = Math.max(ascent, size.ascent);
+      descent = Math.max(descent, size.height - size.ascent);
+    }
+    this.extentCache = {ascent, descent};
+    return this.extentCache;
   }
 
   /** Match the shaped width when a browser would substitute another font. Only the displayed line changes. */

@@ -238,6 +238,60 @@ describe('Content', () => {
   describe('getHeight', () => {
     const font = (size, start, end) => ({'variation': 'Liberation Sans:n4', 'size': size, 'offsets': [{start, end}]});
 
+    it('fits the tallest ascent and deepest descent even when they come from different fonts', () => {
+      const content = new Content('Ag', {font: [
+        font(12, 0, 1),
+        {variation: 'Liberation Mono:n4', size: 12, offsets: [{start: 1, end: 2}]},
+      ]});
+      const line = new Line(content);
+      line.render(document.body);
+      try {
+        // Each font takes 19 pixels alone. Together they need 14.75 above the baseline and 4.80 below.
+        expect(content.getHeight()).toBe(20);
+        expect(line.getElement().getBoundingClientRect().height).toBe(20);
+        expect(convertStringToDom(content.toHtmlString()).firstElementChild.style.height).toBe('');
+      } finally {
+        line.dispose();
+      }
+    });
+
+    it.each(['Atkinson Hyperlegible Next', 'Liberation Serif'])('fills the line across weights of %s', (family) => {
+      const run = (weight, start, end) => ({variation: `${family}:${weight}`, size: 12, offsets: [{start, end}]});
+      const line = new Line(new Content('a bold word', {font: [run('n4', 0, 2), run('n7', 2, 6), run('n4', 6, 11)]}));
+      line.render(document.body);
+      try {
+        const box = line.getElement().getBoundingClientRect();
+        for (const element of line.getContentRootElement().children) {
+          const runBox = element.getBoundingClientRect();
+          expect(runBox.top).toBeCloseTo(box.top, 1);
+          expect(runBox.bottom).toBeCloseTo(box.bottom, 1);
+        }
+      } finally {
+        line.dispose();
+      }
+    });
+
+    it('uses the default font metrics for an empty line', () => {
+      const content = new Content('', {}, undefined, {font: {variation: 'Atkinson Hyperlegible Next:n4', size: 12}});
+      expect(content.getHeight()).toBe(21);
+    });
+
+    it.each(['a🌞', '🌞a'])('fits the fallback glyph in the run for %s', (text) => {
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Mono:n4', size: 48, offsets: [{start: 0, end: 2}]}],
+      });
+      const line = new Line(content);
+      line.render(document.body);
+      try {
+        // Adobe NotDef reaches higher than Liberation Mono, which reaches farther below the baseline.
+        expect(content.getHeight()).toBe(76);
+        const run = line.getContentRootElement().firstElementChild;
+        expect(Math.abs(run.getBoundingClientRect().height - content.getHeight())).toBeLessThan(1);
+      } finally {
+        line.dispose();
+      }
+    });
+
     it('leaves out the spaces after the last visible character, which collapse when the line renders', () => {
       const withBigSpace = new Content('ab ', {'font': [font(12, 0, 2), font(30, 2, 3)]});
       const plain = new Content('ab', {'font': [font(12, 0, 2)]});
