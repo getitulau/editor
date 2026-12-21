@@ -131,6 +131,10 @@ the removal stays a separate undo step.
 - Bundled and host families go through `registerFontFamily`. It loads each face from its file or from the bytes
   the host supplies, then adds the whole family to `document.fonts`. Opening another editor on the same page
   reuses the registrations. See [Configuring fonts](INTEGRATION.md#configuring-fonts).
+- After a temporary download error, the editor retries the file once after a second unless the server
+  sends `Retry-After`. A failed family releases its registration.
+  The editor keeps the unopened document and its listeners. Retrying repeats the font check and restores
+  the same opening path. No text is laid out until the fonts are ready.
 - The editor bundles open fonts in `assets/fonts`, listed in `src/fonts/bundled_fonts.ts`. These are
   Adobe NotDef, Atkinson Hyperlegible Next, DejaVu Sans, DejaVu Sans Mono, Liberation Sans, Liberation Serif,
   Liberation Mono and Roboto.

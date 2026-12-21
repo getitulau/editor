@@ -14,7 +14,7 @@
 export {Editor, EditorEventType} from './editor.js';
 export {EditorRenderer} from './editor_renderer.ts';
 export {env} from './env.ts';
-export {registerFontFamily} from './fonts/font_family.ts';
+export {FontLoadError, registerFontFamily} from './fonts/font_family.ts';
 export type {FontSource} from './fonts/font_family.ts';
 export {setFocusToEditor} from './base.ts';
 

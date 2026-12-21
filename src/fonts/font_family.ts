@@ -27,6 +27,14 @@ interface RegisteredFace {
 const registered = new Map<string, RegisteredFace[]>();
 const families = new Map<string, Promise<void>>();
 
+/** A failed family can be registered again without reloading the page. */
+export class FontLoadError extends Error {
+  constructor(readonly families: readonly string[], cause?: unknown) {
+    const names = families.map((family) => `“${family}”`).join(', ');
+    super(`Could not load ${names}.${cause instanceof Error ? ' ' + cause.message : ''}`, {cause});
+  }
+}
+
 /**
  * Registers all the faces of a family together. A failed registration leaves the name free for another attempt.
  * A family already loading or registered cannot be replaced because text measurements depend on its files.
@@ -60,7 +68,7 @@ export async function loadFontFamily(name: string): Promise<void> {
 
   const sources = bundledFonts.get(name);
   if (!sources) {
-    throw new Error(`Register the font family “${name}” before opening the document.`);
+    throw new FontLoadError([name]);
   }
   return registerFontFamily(name, sources);
 }
@@ -124,17 +132,12 @@ async function loadFaces(name: string, sources: readonly FontSource[]): Promise<
   }
 
   const loaded = await Promise.all(faces.map(async ({source, style, min, max}) => {
-    const [{ShapingFace}, bytes] = await Promise.all([
-      import('./shaping.ts'), typeof source === 'string' ? fetchFont(source) : source,
-    ]);
-    const signature = bytes.byteLength >= 4 && new DataView(bytes).getUint32(0);
-    if (signature !== 0x00010000 && signature !== 0x4f54544f) {
-      throw new Error(`Use a TTF or OTF file for “${name}”.`);
-    }
     const weight = min === max ? String(min) : `${min} ${max}`;
-    const browser = new FontFace(name, bytes, {style, weight});
+    // A failed module import needs a page reload. Only the font file can be retried here.
+    const [{ShapingFace}, {browser, bytes}] = await Promise.all([
+      import('./shaping.ts'), loadFace(name, source, {style, weight}),
+    ]);
     const face = new ShapingFace(bytes);
-    await browser.load();
     return {browser, face, style, min, max};
   }));
   for (const {browser} of loaded) {
@@ -143,10 +146,42 @@ async function loadFaces(name: string, sources: readonly FontSource[]): Promise<
   registered.set(name.toLowerCase(), loaded);
 }
 
-async function fetchFont(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url, {signal: AbortSignal.timeout(60000)});
-  if (!response.ok) {
-    throw new Error(`The font request failed (HTTP ${response.status}).`);
+async function loadFace(name: string, source: string | ArrayBuffer, descriptors: FontFaceDescriptors) {
+  try {
+    const bytes = typeof source === 'string' ? await fetchFont(source) : source;
+    const signature = bytes.byteLength >= 4 && new DataView(bytes).getUint32(0);
+    if (signature !== 0x00010000 && signature !== 0x4f54544f) {
+      throw new Error('Use a TTF or OTF file.');
+    }
+    const browser = new FontFace(name, bytes, descriptors);
+    await browser.load();
+    return {browser, bytes};
+  } catch (error) {
+    throw new FontLoadError([name], error);
   }
-  return response.arrayBuffer();
+}
+
+/** Retry one interrupted transfer or temporary server error within the original deadline. */
+async function fetchFont(url: string): Promise<ArrayBuffer> {
+  const signal = AbortSignal.timeout(60000);
+  for (let attempt = 0; ; attempt++) {
+    if (attempt) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      signal.throwIfAborted();
+    }
+    try {
+      const response = await fetch(url, {signal});
+      if (response.ok) {
+        return await response.arrayBuffer();
+      }
+      if (!attempt && [408, 500, 502, 503, 504].includes(response.status) && !response.headers.has('Retry-After')) {
+        continue;
+      }
+      throw new Error(`The font request failed (HTTP ${response.status}).`);
+    } catch (error) {
+      if (attempt || signal.aborted || !(error instanceof TypeError)) {
+        throw error;
+      }
+    }
+  }
 }

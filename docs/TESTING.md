@@ -83,7 +83,8 @@ The syllabus test in `e2e/pages.spec.js` checks the heights of the first four li
 the metrics of Atkinson Hyperlegible Next. A paste in `e2e/editing.spec.js` checks the caret in a line
 with two fonts that reach different distances below the baseline. A second checks that highlights
 on consecutive lines touch even when a word is bold.
-The opening failure test blocks a font download and checks the alert, status bar and logged cause.
+The opening tests hold a font retry to check that the page stays empty, then check the alert, status bar,
+logged cause and **Try again** after a second failure.
 Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 

@@ -11,6 +11,7 @@ import {BackspaceCommand} from './command/backspace_command.js';
 import {Component, ComponentError} from './ui/component.ts';
 import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
+import {FontLoadError} from './fonts/font_family.ts';
 import {FontsManager} from './fonts/fonts_manager.ts';
 import {ImeEventType} from './typing/ime_event_type.ts';
 import {InsertTextCommand} from './command/insert_text_command.ts';
@@ -102,6 +103,9 @@ export class Editor extends Component {
      */
     this.ready_ = false;
 
+    /** @private {?FontLoadError} The failed download, cleared as soon as a retry starts. */
+    this.fontLoadError_ = null;
+
     /**
      * Whether the next Tab or Shift+Tab moves the keyboard out of the editor rather than indenting or inserting a
      * tab. Escape sets it, so the keyboard is never trapped in the document (WCAG 2.1.2).
@@ -133,18 +137,23 @@ export class Editor extends Component {
 
     setUnselectable(element, true, true);
 
-    // The document is added once the fonts load, so its text is measured with them.
-    FontsManager.getInstance().preloadFonts(env.fonts).then(() => {
-      if (!this.isDisposed()) {
-        this.initializeDocument_();
-      }
-    }, (error) => {
-      if (!this.isDisposed()) {
-        element.setAttribute('role', 'alert');
-        element.textContent = 'The document could not open. Reload the page to try again.';
-        this.dispatchEvent({type: EditorEventType.FONT_LOAD_ERROR, error});
-      }
-    });
+    this.loadFonts_();
+  }
+
+  /** @return {?FontLoadError} The families that prevented opening, or null if there is no font to retry. */
+  getFontLoadError() {
+    return this.fontLoadError_;
+  }
+
+  /** Retry the same document after a failed font load. The input is attached only on success. */
+  retryFontLoad() {
+    if (this.fontLoadError_ && this.isInDocument()) {
+      this.fontLoadError_ = null;
+      const element = this.getElementStrict();
+      element.removeAttribute('role');
+      element.textContent = '';
+      this.loadFonts_();
+    }
   }
 
   /** @override */
@@ -192,6 +201,25 @@ export class Editor extends Component {
     }
 
     return this.typingHandler_ || (this.typingHandler_ = new TypingHandler(this.document_));
+  }
+
+  /** @private */
+  loadFonts_() {
+    FontsManager.getInstance().preloadFonts(env.fonts).then(() => {
+      if (!this.isDisposed()) {
+        this.initializeDocument_();
+      }
+    }, (error) => {
+      if (!this.isDisposed()) {
+        this.fontLoadError_ = error instanceof FontLoadError ? error : null;
+        const element = this.getElementStrict();
+        element.setAttribute('role', 'alert');
+        element.textContent = this.fontLoadError_ ?
+            `The document could not open because ${this.fontLoadError_.families.join(', ')} failed to load.` :
+            'The document could not open. Reload the page to try again.';
+        this.dispatchEvent({type: EditorEventType.FONT_LOAD_ERROR, error});
+      }
+    });
   }
 
   /**

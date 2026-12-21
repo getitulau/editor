@@ -22,23 +22,57 @@ test('sets the lines and caret to the heights in the syllabus font', async ({pag
   expect(errors).toEqual([]);
 });
 
-test('a failed font request ends the busy state and reports the cause', async ({page}) => {
+test('waits for a font retry before showing the first line', async ({page}) => {
+  const retry = Promise.withResolvers();
+  let requests = 0;
+  await page.route('**/AtkinsonHyperlegibleNext-*.ttf', (route) => {
+    if (route.request().url().includes('-Italic-')) {
+      return route.continue();
+    }
+    return ++requests === 1 ? route.fulfill({status: 503}) : retry.resolve(route);
+  });
+  await page.goto('/?doc=syllabus');
+  await expect.poll(() => requests).toBe(2);
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.itulau-line')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: /Font$/}).first()).toBeDisabled();
+  await (await retry.promise).continue();
+  await expect(page.getByRole('contentinfo')).toContainText('words');
+  const title = page.locator('.itulau-line').getByText(/Biology 101/).first();
+  await expect(title).toHaveCSS('font-family', /Atkinson/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('names a failed font and retries opening the same document', async ({page}) => {
   const messages = [];
   page.on('console', (message) => {
     if (message.type() === 'error') {
       messages.push(...message.args());
     }
   });
-  await page.route('**/LiberationSans-Regular*.ttf', (route) => route.fulfill({status: 503}));
+  let requests = 0;
+  await page.route('**/LiberationSans-Regular*.ttf', (route) =>
+    ++requests <= 2 ? route.fulfill({status: 503}) : route.continue());
   await page.goto('/?doc=syllabus');
 
   const view = page.getByRole('main');
-  await expect(view.getByRole('alert')).toContainText('The document could not open');
+  await expect(view.getByRole('alert')).toContainText('Liberation Sans');
+  await expect(page.locator('.itulau-line')).toHaveCount(0);
+  expect(requests).toBe(2);
   await expect(view).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('contentinfo')).toHaveText('Document unavailable');
   // Firefox reports just "Error" in the console preview. Read the logged error itself.
   const errors = await Promise.all(messages.map((arg) => arg.evaluate((value) => String(value))));
-  expect(errors).toContain('Error: The font request failed (HTTP 503).');
+  expect(errors.some((message) => message.includes('503'))).toBe(true);
+
+  await view.getByRole('button', {name: 'Try again'}).click();
+  await expect(page.getByRole('contentinfo')).toContainText('words');
+  await expect(view.getByRole('alert')).toHaveCount(0);
+  await expect(view.getByRole('button', {name: 'Try again'})).toHaveCount(0);
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await page.keyboard.type('X');
+  expect((await texts(page))[0]).toMatch(/^XBiology/);
+  expect(requests).toBe(3);
 });
 
 for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {

@@ -64,10 +64,55 @@ describe('registerFontFamily', () => {
     expect(faces('Spec Invalid')).toHaveLength(1);
   });
 
-  it('reports the HTTP error and retries the file on the next registration', async () => {
-    vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response(null, {status: 503}));
-    await expect(registerFontFamily('Spec Retry', [{source: regular}])).rejects.toThrow('503');
-    await registerFontFamily('Spec Retry', [{source: regular}]);
-    expect(faces('Spec Retry')).toHaveLength(1);
+  it('retries only the file with a temporary server error', async () => {
+    const request = vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response(null, {status: 503}));
+    await registerFontFamily('Spec Retry', [{source: regular}, {source: variable, style: 'italic'}]);
+    expect(request.mock.calls.map(([url]) => url)).toEqual([regular, variable, regular]);
+    expect(faces('Spec Retry')).toHaveLength(2);
+  });
+
+  it('recovers from an interrupted download', async () => {
+    const request = vi.spyOn(window, 'fetch').mockRejectedValueOnce(new TypeError('Network error'));
+    await registerFontFamily('Spec Network', [{source: regular}]);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(faces('Spec Network')).toHaveLength(1);
+  });
+
+  it('stops after one retry and leaves the family available for a new attempt', async () => {
+    const request = vi.spyOn(window, 'fetch')
+        .mockResolvedValueOnce(new Response(null, {status: 502}))
+        .mockResolvedValueOnce(new Response(null, {status: 503}));
+    vi.useFakeTimers({toFake: ['setTimeout']});
+    try {
+      const failure = expect(registerFontFamily('Spec Gateway', [{source: regular}])).rejects.toThrow('503');
+      await vi.advanceTimersByTimeAsync(999);
+      const requestsBeforeRetry = request.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(1);
+      await failure;
+      expect(requestsBeforeRetry).toBe(1);
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(faces('Spec Gateway')).toHaveLength(0);
+    await registerFontFamily('Spec Gateway', [{source: regular}]);
+    expect(faces('Spec Gateway')).toHaveLength(1);
+  });
+
+  it('respects a server that asks for a later retry', async () => {
+    const response = new Response(null, {status: 503, headers: {'Retry-After': '60'}});
+    const request = vi.spyOn(window, 'fetch').mockResolvedValueOnce(response);
+    await expect(registerFontFamily('Spec Busy', [{source: regular}])).rejects.toThrow('503');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not repeat a missing file request or an invalid download', async () => {
+    const request = vi.spyOn(window, 'fetch')
+        .mockResolvedValueOnce(new Response(null, {status: 404}))
+        .mockResolvedValueOnce(new Response('invalid data'));
+    await expect(registerFontFamily('Spec Gone', [{source: regular}])).rejects.toThrow('404');
+    await expect(registerFontFamily('Spec Gone', [{source: regular}])).rejects.toThrow('TTF or OTF');
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(faces('Spec Gone')).toHaveLength(0);
   });
 });

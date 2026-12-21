@@ -354,6 +354,20 @@ export class EditorSession {
     this.focus();
   }
 
+  /** @return The failed font load, or null if there is no family to retry. */
+  getFontLoadError() {
+    return this.editor.getFontLoadError();
+  }
+
+  /** Retry opening after a font failed to load. */
+  retryFontLoad(): void {
+    if (this.getFontLoadError()) {
+      this.format = INITIAL_FORMAT;
+      this.editor.retryFontLoad();
+      this.notify();
+    }
+  }
+
   /** Starts the editor again on the same content, with other settings. */
   private relayOut(pageless: boolean, paperName: string): void {
     if (!this.format.ready || !this.mountElement) {

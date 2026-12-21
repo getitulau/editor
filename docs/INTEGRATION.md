@@ -70,10 +70,15 @@ env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
   requests show that face. If a saved family is absent from the registry, the editor displays the text in
   Liberation Sans with the requested style and weight. The document and copied HTML keep the saved family.
   A missing glyph in the displayed font appears as a box.
-- If loading fails, the editor shows a message and dispatches `EditorEventType.FONT_LOAD_ERROR` with the cause in
-  `event.error`. The React session logs the error and sets `loadFailed` to true. The interface stops reporting
-  that the document is opening. Dispose of the editor and open a new one to retry a font download.
-  If HarfBuzz failed to initialize, reload the page. The browser remembers the failed module on the current page.
+- After an interrupted transfer or HTTP 408, 500, 502, 503 or 504, the editor waits one second and retries
+  once within the original 60 seconds. It skips the automatic retry if the server sends `Retry-After`,
+  the file is missing or the font is invalid.
+- If a font fails, the document stays closed. The editor names the family and dispatches
+  `EditorEventType.FONT_LOAD_ERROR`. For a `FontLoadError`, `event.error.families` lists the family names.
+  Call `editor.retryFontLoad()` to try again. Families that loaded successfully stay available.
+- In React, `loadFailed` ends the busy state and the session logs the cause. The page view offers **Try again**.
+  Custom controls can read `session.getFontLoadError()` and call `session.retryFontLoad()`.
+  If HarfBuzz itself failed to initialize, reload the page. The browser remembers the failed module on that page.
 
 Serve the font files alongside the built modules. Enable Brotli or gzip for TTF, OTF and WebAssembly.
 If the page has a Content Security Policy, allow the requests in `connect-src` and allow WebAssembly
