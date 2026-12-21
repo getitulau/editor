@@ -107,7 +107,7 @@ describe('TypingHandler', () => {
     const middle = {nodeType: 'paragraph', content: {text: 'two', styles}};
     const commands = doc.getCommandManager();
     const lines = () => Array.from({length: doc.getNodeCount()}, (_, i) => doc.getNodeAt(i).toPlainText());
-    const result = ['Loremone', 'two', 'one', ' ipsum dolor sit amet.'];
+    const result = ['Loremone', 'two', 'one ipsum dolor sit amet.'];
 
     await paste([paragraph, middle, paragraph], 'one\ntwo\none');
     expect(lines()).toEqual(result);

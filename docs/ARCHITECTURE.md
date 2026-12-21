@@ -115,8 +115,10 @@ pages do.
   Before removing the selection, the editor checks the incoming nodes and their font ranges. A missing
   family takes the selected family. If the slice is unusable or the HTML comes from another app, the
   editor pastes plain text, one paragraph per line. With no usable text, the selection stays intact.
-- Consecutive pasted paragraphs split the text at the caret before the new paragraphs or list items enter
-  the document. Each lays out once, with the original suffix in the last node.
+- Pasting several paragraphs splits the destination paragraph or list item at each pasted break.
+  The last pasted line joins the text after the caret. A final newline puts that text on a new line.
+  The paragraphs keep the destination's alignment and indentation. Each part keeps its own text styles.
+  The editor splits the content before attaching the new nodes so each lays out once.
 
 ## Commands and history
 

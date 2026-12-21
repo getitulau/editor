@@ -859,9 +859,8 @@ describe('InsertContentCommand', () => {
       commands.executeCommand(new InsertContentCommand(pieces));
       await waitFor(() => !commands.executionInProgress());
 
-      // The first piece stays with the prefix. The original suffix forms the fourth node.
-      expect(render).toHaveBeenCalledTimes(4);
-      expect(new Set(render.mock.instances).size).toBe(4);
+      expect(render).toHaveBeenCalledTimes(3);
+      expect(new Set(render.mock.instances).size).toBe(3);
     });
 
     it('should do nothing if no content to insert', async () => {
@@ -887,9 +886,10 @@ describe('InsertContentCommand', () => {
       expect(leadNode.getContent().getText().startsWith('«Не мала баба клопоту та купила порося»')).toBe(true);
     });
 
-    it('should insert two leaf nodes inside leaf node (first will be inserted, second will be below)', async () => {
+    it('joins the last piece to the suffix with the destination paragraph styles and both fonts', async () => {
       const contentToInsert = [getShortTestLeafNodeModel(), getShortTestLeafNodeModel()];
       const leadNode = doc.getNodeAt(0);
+      const suffix = leadNode.toPlainText(12);
       const rangeOffset = /** @type {!RangeOffset} */(leadNode.getRangeOffsetForOffset(12));
       doc.getSelection().setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -897,15 +897,45 @@ describe('InsertContentCommand', () => {
 
       await waitFor(() => !doc.getCommandManager().executionInProgress());
       const expectedFirstNodeText = 'Lorem ipsum «Не мала баба клопоту та купила порося»';
-      const expectedSecondNodeText = '«Не мала баба клопоту та купила порося»';
       const secondNode = doc.getNodeAt(1);
-      const thirdNode = doc.getNodeAt(2);
-      expect(leadNode.getLength()).toEqual(51);
+      expect(doc.getNodeCount()).toBe(3);
       expect(leadNode.getContent().getText()).toEqual(expectedFirstNodeText);
-      expect(secondNode.getLength()).toEqual(39);
-      expect(secondNode.getContent().getText()).toEqual(expectedSecondNodeText);
-      expect(thirdNode.getLength()).toEqual(1196);
-      expect(thirdNode.getContent().getText().startsWith('dolor sit amet,')).toBe(true);
+      expect(secondNode.toPlainText()).toBe(contentToInsert[1].content.text + suffix);
+      expect(secondNode.getNodeStyles()).toMatchObject({textAlign: 'justify', indent: 100});
+      expect(secondNode.getContentAt(38, 39).getDefaultStyles().font.variation).toBe('Liberation Sans:n4');
+      expect(secondNode.getContentAt(39, 40).getDefaultStyles().font.variation).toBe('Liberation Sans:i7');
+      const caret = doc.getSelection().getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+      expect(caret.getNode()).toBe(secondNode);
+      expect(caret.getNodeOffset()).toBe(39);
+    });
+
+    it('keeps a pasted list separate and joins the paragraph after it to the suffix', async () => {
+      const lead = doc.getNodeAt(0);
+      const caret = lead.getRangeOffsetForOffset(12);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const paragraph = getShortTestLeafNodeModel();
+      const expected = paragraph.content.text + lead.toPlainText(12);
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand([getTestListModel(), paragraph]));
+      await waitFor(() => !commands.executionInProgress());
+
+      expect(doc.getNodeCount()).toBe(4);
+      expect(doc.getNodeAt(1)).toBeInstanceOf(List);
+      expect(doc.getNodeAt(2).toPlainText()).toBe(expected);
+      expect(doc.getNodeAt(3)).toBeInstanceOf(List);
+    });
+
+    it('joins a final single-item list as text at the start of the next paragraph', async () => {
+      const lead = doc.getNodeAt(0);
+      const caret = lead.getRangeOffsetForOffset(0);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const expected = '1. First list item.' + lead.toPlainText();
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand([getShortTestLeafNodeModel(), getSingleItemListModel()]));
+      await waitFor(() => !commands.executionInProgress());
+
+      expect(doc.getNodeCount()).toBe(3);
+      expect(doc.getNodeAt(1).toPlainText()).toBe(expected);
     });
 
     it('should remove content before insertion', async () => {
@@ -967,7 +997,7 @@ describe('InsertContentCommand', () => {
       expect(updatedListItem.getContent().getText()).toEqual(expectedUpdatedContent);
     });
 
-    it('should insert two leaf nodes inside branch node (list)', async () => {
+    it('joins the last pasted paragraph to the rest of a nested list item', async () => {
       const contentToInsert = [getShortTestLeafNodeModel(), getShortTestLeafNodeModel()];
       const branchNode = doc.getNodeAt(1);
       const rangeOffset = /** @type {!RangeOffset} */(branchNode.getRangeOffsetForOffset(70));
@@ -978,8 +1008,12 @@ describe('InsertContentCommand', () => {
       await waitFor(() => !doc.getCommandManager().executionInProgress());
       const updatedListItem = rangeOffset.getNodeOffsetInfo().getNode();
       const expectedUpdatedContent = '4. Third «Не мала баба клопоту та купила порося»';
-      expect(branchNode.getLength()).toEqual(879);
+      expect(branchNode.getLength()).toEqual(878);
       expect(updatedListItem.getContent().getText()).toEqual(expectedUpdatedContent);
+      const caret = doc.getSelection().getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+      expect(caret.getNode().getParent()).toBe(updatedListItem.getParent());
+      expect(caret.getNode().toPlainText()).toBe(contentToInsert[1].content.text + 'list item.');
+      expect(caret.getNodeOffset()).toBe(39);
     });
 
     it('should insert branch node with single leaf node inside branch node', async () => {

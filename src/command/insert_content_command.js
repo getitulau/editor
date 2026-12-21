@@ -60,8 +60,8 @@ export class InsertContentCommand extends Command {
   }
 
   /**
-   * Inserts the models at the caret, one after another. With more than one model, the node splits after each
-   * inserted piece, so the next one starts a new node.
+   * Inserts the models at the caret. Each paragraph break starts a new node, so the last piece of text
+   * shares a node with the text after the caret.
    * @param {!Document} document Editor document instance
    * @return {boolean} Whether the content went in here, rather than through the commands queued for a selection.
    * @override
@@ -69,7 +69,6 @@ export class InsertContentCommand extends Command {
   execute(document) {
     const selection = document.getSelection();
     const content = this.content_;
-    const splitNodeAfterContentInsertion = content.length > 1;
 
     if (this.content_.length === 0) {
       return false;
@@ -104,19 +103,22 @@ export class InsertContentCommand extends Command {
 
     for (let i = 0; i < content.length; i++) {
       let loopModel = content[i];
+      const hasNext = i + 1 < content.length;
 
       if (position && loopModel.content != null) {
         const {node, offset} = position;
         const piece = Content.createFromModel(loopModel.content);
-        if (splitNodeAfterContentInsertion) {
+        if (hasNext) {
           // Group consecutive paragraphs. A list model needs its own insertion at the new caret.
           const pieces = [piece];
           while (i + 1 < content.length && content[i + 1].content != null) {
             i++;
             pieces.push(Content.createFromModel(content[i].content));
           }
-          const last = this.insertParagraphs_(document, node, offset, pieces);
-          position = {node: last, offset: 0};
+          const listFollows = i + 1 < content.length;
+          const parts = node.insertAndSplit(pieces, offset, listFollows);
+          const last = this.insertParagraphs_(document, node, parts);
+          position = {node: last, offset: listFollows ? 0 : pieces[pieces.length - 1].getLength()};
         } else {
           node.insertContentAt(piece, offset);
           position = {node, offset: offset + piece.getLength()};
@@ -132,14 +134,14 @@ export class InsertContentCommand extends Command {
       if (activeNode instanceof LeafNode) {
         if (loopModel.content != null) { // A leaf node model
           const content = Content.createFromModel(loopModel.content);
-          newRangeOffset = this.insertContent_(document, content, splitNodeAfterContentInsertion);
+          newRangeOffset = this.insertContent_(document, content, hasNext);
         } else {
           // A branch node with a single child inserts only its content at the caret. Any other splits the leaf node
           // and goes between the two parts.
           const node = document.nodeFromModel(loopModel);
 
           if ((/** @type {!BranchNode} */(node)).isSingleChildNode()) {
-            newRangeOffset = this.insertContent_(document, node.getContent(), splitNodeAfterContentInsertion);
+            newRangeOffset = this.insertContent_(document, node.getContent(), hasNext);
           } else {
             newRangeOffset = this.insertBranchNodeIntoLeafNode_(document, node);
           }
@@ -147,14 +149,13 @@ export class InsertContentCommand extends Command {
       } else {
         if (loopModel.content != null) { // A leaf node model
           const content = Content.createFromModel(loopModel.content);
-          newRangeOffset = this.insertContentIntoBranchNode_(document, content, splitNodeAfterContentInsertion);
+          newRangeOffset = this.insertContentIntoBranchNode_(document, content, hasNext);
         } else {
           // A branch node with a single child inserts only its content at the caret.
           const node = document.nodeFromModel(loopModel);
 
           if ((/** @type {!BranchNode} */(node)).isSingleChildNode()) {
-            newRangeOffset =
-                this.insertContentIntoBranchNode_(document, node.getContent(), splitNodeAfterContentInsertion);
+            newRangeOffset = this.insertContentIntoBranchNode_(document, node.getContent(), hasNext);
           } else {
             // Insert the branch node at the caret if the target can take it. Otherwise split the target and put the
             // node between the two parts.
@@ -245,17 +246,16 @@ export class InsertContentCommand extends Command {
    * New nodes take the kind of the destination, including inside a nested list.
    * @param {!Document} document
    * @param {!LeafNode} node
-   * @param {number} offset
-   * @param {!Array<!Content>} pieces
-   * @return {!LeafNode} The new node starting at the caret.
+   * @param {!Array<!Content>} parts Content of the nodes below the split.
+   * @return {!LeafNode} The last inserted node.
    * @private
    */
-  insertParagraphs_(document, node, offset, pieces) {
+  insertParagraphs_(document, node, parts) {
     const parent = node.getParent();
     const inList = parent instanceof BranchNode;
     let index = inList ? parent.indexOfChild(node) : document.indexOfNode(node);
     let last = node;
-    for (const part of node.insertAndSplit(pieces, offset)) {
+    for (const part of parts) {
       index++;
       if (inList) {
         last = new ListItem(part);

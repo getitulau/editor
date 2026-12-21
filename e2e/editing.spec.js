@@ -788,8 +788,8 @@ test.describe('history and the clipboard', () => {
     });
 
     const all = await texts(page);
-    expect(all).toContain('Labs: 30% One bold');
-    expect(all).toContain('Two');
+    const first = all.indexOf('Labs: 30% One bold');
+    expect(all.slice(first, first + 3)).toEqual(['Labs: 30% One bold', 'Two', 'Quizzes: 20%']);
   });
 
   test('uses the chosen family only for missing fonts on paste, through redo and a layout change', async ({page}) => {
@@ -846,7 +846,7 @@ test.describe('history and the clipboard', () => {
     const checkPaste = async () => {
       const all = await texts(page);
       const first = all.indexOf('Labsone');
-      expect(all.slice(first, first + 4)).toEqual(['Labsone', 'two', 'one', ': 30%']);
+      expect(all.slice(first, first + 3)).toEqual(['Labsone', 'two', 'one: 30%']);
     };
     await checkPaste();
     await page.keyboard.press('ControlOrMeta+z');
@@ -872,7 +872,7 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('LZs: 30%');
   });
 
-  test('keeps the split paragraph and empty lines through paste, undo and redo', async ({page}) => {
+  test('joins the last pasted line to the rest of a list item and keeps empty lines through redo', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 4);
     await paste(page, {
       'text/plain': ' first\n\nlast',
@@ -880,16 +880,33 @@ test.describe('history and the clipboard', () => {
     const lines = async () => {
       const all = await texts(page);
       const first = all.indexOf('Labs first');
-      return all.slice(first, first + 4);
+      return all.slice(first, first + 3);
     };
-    const expected = ['Labs first', '', 'last', ': 30%'];
+    const expected = ['Labs first', '', 'last: 30%'];
     expect(await lines()).toEqual(expected);
     await page.keyboard.press('ControlOrMeta+z');
     expect(await texts(page)).toContain('Labs: 30%');
     await page.keyboard.press('ControlOrMeta+Shift+z');
     expect(await lines()).toEqual(expected);
     await page.keyboard.type('!');
-    expect(await texts(page)).toContain('!: 30%');
+    expect(await texts(page)).toContain('last!: 30%');
+  });
+
+  test('keeps a trailing newline when pasting over a backward selection', async ({page}) => {
+    const before = await texts(page);
+    const index = before.indexOf('Course description');
+    await clickAt(page, 'Course description', 7);
+    await clickAt(page, 'Course description', 6, {shift: true});
+    await paste(page, {'text/plain': 'work\r\nNotes\r\n'});
+    const expected = [...before];
+    expected.splice(index, 1, 'Coursework', 'Notes', 'description');
+    expect(await texts(page)).toEqual(expected);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(expected);
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('!description');
   });
 
   function copy(page, type) {

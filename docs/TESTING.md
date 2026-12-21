@@ -93,7 +93,9 @@ Undoing Delete just before a list must restore the list without repeating any it
 A paste with two families checks that only the missing one changes and that the formatting survives
 undo, redo and a switch to the flow layout. The clipboard tests also check that a paragraph missing
 its font leaves the text after the caret intact and that plain text replaces a mixed-font selection
-in one undo step. A copy starting at the end of a list checks that the following heading stays bold
+in one undo step. Multiline pastes join the last line to the rest of the paragraph or list item.
+The tests check empty lines, a trailing newline and where typing resumes after redo.
+A copy starting at the end of a list checks that the following heading stays bold
 through paste, undo and redo. Copying just the break between two list items gives a newline in
 plain text and two items in HTML. After typing in a pasted list, undoing both edits and redoing
 the paste puts bold back on the original letters.
