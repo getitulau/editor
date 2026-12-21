@@ -82,6 +82,9 @@ env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
 Rich text pasted from another Itulau editor keeps each loaded family, including families outside the menu.
 Where a family is missing, the text takes the selected family. A selection with mixed families uses the
 font at the insertion point. Size, weight, italic and other formatting stay as copied.
+If the clipboard data is unreadable or font ranges leave a gap, the editor pastes the plain text instead.
+With no usable text, it leaves the selection untouched. Plain text takes the styles at the start of
+the range when the selection mixes fonts.
 
 Serve the font files alongside the built modules. Enable Brotli or gzip for TTF, OTF and WebAssembly.
 If the page has a Content Security Policy, allow the requests in `connect-src` and allow WebAssembly
@@ -118,8 +121,8 @@ A command applies to the selection. The commands in the public entry point are `
 size, weight and style), `TextStyleCommand` (color, highlight, underline, strikethrough), `SubscriptCommand`,
 `SuperscriptCommand`, `JustifyCommand`, `IndentCommand`, `OutdentCommand` and `ListCommand`.
 
-Load a family before applying it. Trying to set an unloaded family raises a `FontLoadError` before any
-text changes. The command manager logs errors from commands.
+Load a family before applying it. If a font command requests an unloaded family, the document stays
+unchanged. The command manager logs the `FontLoadError`. A `try` block around `executeCommand()` won't catch it.
 
 ## Following the state
 

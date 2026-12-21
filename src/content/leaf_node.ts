@@ -25,7 +25,7 @@ import {Range} from '../range/range.ts';
 import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
-import {equals, isObject} from '../utils/object.ts';
+import {equals, isObject, unsafeClone} from '../utils/object.ts';
 import {find} from '../utils/array.ts';
 import {assert} from '../utils/asserts.ts';
 import {Rect} from '../utils/math.ts';
@@ -730,6 +730,11 @@ export class LeafNode extends Node {
       const startOffset = selectionRange.getStartOffset().getNodeOffset();
       const endOffset = selectionRange.getEndOffset().getNodeOffset();
       selectedContent = this.content.getContentAt(startOffset, endOffset);
+      if (startOffset === endOffset) {
+        // A copied break can become an empty list item. Its height comes from the font at that boundary.
+        const source = startOffset === 0 ? this.content : this.content.getContentAt(startOffset - 1, startOffset);
+        selectedContent.setDefaultStyles(unsafeClone(source.getDefaultStyles()));
+      }
     }
 
     return selectedContent;

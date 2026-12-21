@@ -588,11 +588,9 @@ export abstract class BranchNode extends Node {
    *    a selection gives its whole model.
    */
   override toModel(selectedContentOnly?: boolean): BranchNodeModel {
-    const selectionRange = this.selectionRange;
-    const startNodeOffset = selectionRange?.getStartOffset().getBranchNodeOffset();
-    const endNodeOffset = selectionRange?.getEndOffset().getBranchNodeOffset();
-    const startOffset = selectedContentOnly && startNodeOffset ? startNodeOffset : 0;
-    const endOffset = selectedContentOnly && endNodeOffset ? endNodeOffset : this.getLength();
+    const selectionRange = selectedContentOnly ? this.selectionRange : null;
+    const startOffset = selectionRange?.getStartOffset().getBranchNodeOffset() ?? 0;
+    const endOffset = selectionRange?.getEndOffset().getBranchNodeOffset() ?? this.getLength();
     const childCount = this.getChildCount();
     const contentRange = new NumberRange(startOffset, endOffset);
     const model = new BranchNodeModel();

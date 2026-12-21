@@ -107,12 +107,15 @@ pages do.
   keyboard is never trapped in the document.
 - A command that puts a selection back, as undo and redo do, passes `SelectionScroll.RESTORE`: the view stays
   while some of the selection is in it.
-- Copying inside the editor puts the selected nodes on the clipboard as JSON, under the type
-  `application/vnd.itulau-document-slice`, next to the text and HTML. Pasting takes the editor's own nodes when the
-  clipboard has them, and the plain text otherwise, a paragraph for each line: the formatting of HTML from other
-  apps isn't kept yet. In the editor's own nodes, a missing family takes the selected family before the
-  paste enters the undo history. Consecutive pasted paragraphs split the text at the caret before the new paragraphs
-  or list items enter the document. Each lays out once, with the original suffix in the last node.
+- Copying puts the selected nodes on the clipboard as JSON under `application/vnd.itulau-document-slice`,
+  alongside text and HTML. If the browser omits the JSON, matching HTML identifies the last local copy.
+  A copied break can leave an empty list item. It keeps the text styles at that end of the selection
+  so the item has a font to set its height.
+  Before removing the selection, the editor checks the incoming nodes and their font ranges. A missing
+  family takes the selected family. If the slice is unusable or the HTML comes from another app, the
+  editor pastes plain text, one paragraph per line. With no usable text, the selection stays intact.
+- Consecutive pasted paragraphs split the text at the caret before the new paragraphs or list items enter
+  the document. Each lays out once, with the original suffix in the last node.
 
 ## Commands and history
 

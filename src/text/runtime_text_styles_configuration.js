@@ -273,24 +273,23 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
 
   /**
    * @param {string} text
-   * @return {!Content} The text, styled with the text styles at the selection.
+   * @param {Record<string, object | null>=} styles The styles to apply, by default those at the selection.
+   * @return {!Content} The styled text.
    */
-  getContentForText(text) {
+  getContentForText(text, styles = this.textStylesConfigurationsMap_) {
     const textStyles = {};
     const textLength = getCharsCount(text);
-    const defaultTextStyles = unsafeClone(this.getTextStyleConfigurationMap(true));
+    const defaultTextStyles = {};
 
-    if (text.length > 0) {
-      forEach(defaultTextStyles, (config, styleName) => {
-        const textStyleConfig = /** @type {!Object} */(unsafeClone(config));
-        const offsetsObj = {'offsets': [{'start': 0, 'end': textLength}]};
-
-        Object.assign(textStyleConfig, offsetsObj);
-
-        textStyles[styleName] = [];
-        textStyles[styleName].push(textStyleConfig);
-      });
-    }
+    forEach(styles, (config, styleName) => {
+      if (config == null) {
+        return;
+      }
+      defaultTextStyles[styleName] = unsafeClone(config);
+      if (text.length > 0) {
+        textStyles[styleName] = [{...unsafeClone(config), 'offsets': [{'start': 0, 'end': textLength}]}];
+      }
+    });
 
     return new Content(text, textStyles, null, defaultTextStyles);
   }

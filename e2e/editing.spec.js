@@ -779,6 +779,44 @@ test.describe('history and the clipboard', () => {
     await expect(code).toHaveCSS('font-family', /Liberation Mono/);
   });
 
+  test('keeps the text after the caret when a pasted paragraph lacks a font', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 4);
+    const font = [{variation: 'Liberation Mono:n4', size: 12, offsets: [{start: 0, end: 3}]}];
+    const line = {nodeType: 'paragraph', content: {text: 'one', styles: {font}}};
+    const middle = {nodeType: 'paragraph', content: {text: 'two', styles: {}}};
+    await paste(page, {
+      'application/vnd.itulau-document-slice': JSON.stringify([line, middle, line]),
+      'text/plain': 'one\ntwo\none',
+    });
+    const checkPaste = async () => {
+      const all = await texts(page);
+      const first = all.indexOf('Labsone');
+      expect(all.slice(first, first + 4)).toEqual(['Labsone', 'two', 'one', ': 30%']);
+    };
+    await checkPaste();
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await checkPaste();
+  });
+
+  test('replaces a mixed-font selection with plain text in one undo step', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.getByRole('button', {name: /Font$/}).first().click();
+    await page.getByRole('option', {name: 'Liberation Serif', exact: true}).click();
+    await clickAt(page, 'Labs: 30%', 1);
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight');
+    await paste(page, {'text/plain': 'Z'});
+    expect(await texts(page)).toContain('LZs: 30%');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toContain('LZs: 30%');
+  });
+
   test('keeps the split paragraph and empty lines through paste, undo and redo', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 4);
     await paste(page, {
@@ -797,6 +835,28 @@ test.describe('history and the clipboard', () => {
     expect(await lines()).toEqual(expected);
     await page.keyboard.type('!');
     expect(await texts(page)).toContain('!: 30%');
+  });
+
+  test('keeps bold text copied from after the last list item through undo and redo', async ({page}) => {
+    await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length);
+    await clickAt(page, 'Lab safety rules', 'Lab safety'.length, {shift: true});
+    const entries = await page.evaluate(() => {
+      const event = new ClipboardEvent('copy', {clipboardData: new DataTransfer(), bubbles: true, cancelable: true});
+      document.querySelector('.itulau-input').dispatchEvent(event);
+      // Send the editor's own data through the clipboard as a copy from another tab would.
+      const type = 'application/vnd.itulau-document-slice';
+      return {[type]: event.clipboardData.getData(type), 'text/plain': event.clipboardData.getData('text/plain')};
+    });
+    expect(entries['text/plain']).toBe('\nLab safety');
+    await clickAt(page, 'Cells, membranes', 5);
+    await paste(page, entries);
+    const pasted = page.locator('.itulau-paragraph').getByText('Lab safety', {exact: true});
+    await expect(pasted).toHaveCSS('font-weight', '700');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(pasted).toHaveCount(0);
+    expect(await texts(page)).toContain('Cells, membranes and energy. The readings are chapters 1 to 5.');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(pasted).toHaveCSS('font-weight', '700');
   });
 
   test('copies and pastes within the document', async ({page, context}) => {

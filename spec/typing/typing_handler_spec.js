@@ -85,12 +85,189 @@ describe('TypingHandler', () => {
     expect(doc.getCommandManager().undoStack()[0].isChainedCommand()).toBe(false);
   });
 
-  async function paste(nodes) {
+  async function paste(nodes, text = '') {
     const event = new ClipboardEvent('paste', {clipboardData: new DataTransfer(), cancelable: true});
-    event.clipboardData.setData('application/vnd.itulau-document-slice', JSON.stringify(nodes));
+    if (nodes) {
+      event.clipboardData.setData('application/vnd.itulau-document-slice', JSON.stringify(nodes));
+    }
+    event.clipboardData.setData('text/plain', text);
     typingHandler.getElement().dispatchEvent(event);
     await waitFor(() => !doc.getCommandManager().executionInProgress());
   }
+
+  it.each([
+    ['missing', {}],
+    ['incomplete', {font: [{variation: 'Roboto:n4', size: 12, offsets: [{start: 0, end: 2}]}]}],
+  ])('pastes plain text when a middle paragraph has %s font ranges, through undo and redo', async (_, styles) => {
+    const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);
+    doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+    const font = [{variation: 'Roboto:n4', size: 12, offsets: [{start: 0, end: 3}]}];
+    const paragraph = {nodeType: 'paragraph', content: {text: 'one', styles: {font}}};
+    const middle = {nodeType: 'paragraph', content: {text: 'two', styles}};
+    const commands = doc.getCommandManager();
+    const lines = () => Array.from({length: doc.getNodeCount()}, (_, i) => doc.getNodeAt(i).toPlainText());
+    const result = ['Loremone', 'two', 'one', ' ipsum dolor sit amet.'];
+
+    await paste([paragraph, middle, paragraph], 'one\ntwo\none');
+    expect(lines()).toEqual(result);
+    expect(doc.getNodeAt(1).getContent().getDefaultStyles().font.variation).toBe('Liberation Sans:n4');
+    commands.undo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(lines()).toEqual(['Lorem ipsum dolor sit amet.']);
+    commands.redo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(lines()).toEqual(result);
+  });
+
+  it.each([
+    ['a gap in the font ranges', {
+      text: 'abc',
+      styles: {font: [{variation: 'Roboto:n4', size: 12, offsets: [{start: 0, end: 1}, {start: 2, end: 3}]}]},
+    }],
+    ['an empty fragment', {text: '', styles: {}, defaultStyles: {font: {variation: 'Roboto:n4', size: 12}}}],
+  ])('leaves the selection and history intact with %s and no plain text', async (_, content) => {
+    const node = doc.getNodeAt(0);
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(1), node.getRangeOffsetForOffset(4)));
+    await paste([{nodeType: 'paragraph', content}]);
+    expect(doc.getNodeAt(0).toPlainText()).toBe('Lorem ipsum dolor sit amet.');
+    expect(selection.toPlainText()).toBe('ore');
+    expect(doc.getCommandManager().undoStack()).toHaveLength(0);
+  });
+
+  it('keeps rich text with font ranges grouped by style and counted in code points', async () => {
+    const caret = doc.getNodeAt(0).getRangeOffsetForOffset(0);
+    doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+    const font = [
+      {variation: 'Roboto:n4', size: 12, offsets: [{start: 0, end: 1}, {start: 2, end: 3}]},
+      {variation: 'Liberation Serif:i7', size: 17, offsets: [{start: 1, end: 2}]},
+    ];
+    await paste([{nodeType: 'paragraph', content: {text: 'a𐐀b', styles: {font}}}], 'a𐐀b');
+    expect(doc.getNodeAt(0).getContentAt(1, 2).getDefaultStyles().font)
+        .toEqual({variation: 'Liberation Serif:i7', size: 17});
+  });
+
+  it('keeps formatting when a copy starts at the end of a paragraph', async () => {
+    const first = doc.getNodeAt(0);
+    const second = doc.nodeFromModel(first.toModel());
+    doc.insertNodeAt(second, 1);
+    const selection = doc.getSelection();
+    selection.setAndUpdateSelection(new Range(second.getRangeOffsetForOffset(0), second.getRangeOffsetForOffset(5)));
+    doc.getRuntimeTextStylesConfiguration().setFontStyleConfiguration(new FontDetails('Liberation Serif'));
+    const end = first.getRangeOffsetForOffset(first.getLength());
+    selection.setAndUpdateSelection(new Range(end, second.getRangeOffsetForOffset(5)));
+    const copy = selection.toModelList();
+    selection.setAndUpdateSelection(new Range(end, end));
+
+    await paste(copy, '\nLorem');
+    expect(doc.getNodeAt(1).toPlainText()).toBe('Lorem');
+    expect(doc.getNodeAt(1).getContent().getDefaultStyles().font.variation).toBe('Liberation Serif:n4');
+  });
+
+  describe('copying part of a list', () => {
+    const first = {variation: 'Roboto:n4', size: 14};
+    const last = {variation: 'Liberation Serif:i7', size: 17};
+
+    function item(text) {
+      const font = [
+        {...first, offsets: [{start: 0, end: 1}]},
+        {...last, offsets: [{start: 1, end: 2}]},
+      ];
+      return {nodeType: 'list-item', content: {text, styles: {font}}};
+    }
+
+    async function copyAndPaste(childNodes, start, end) {
+      const list = doc.nodeFromModel({nodeType: 'list', childNodes});
+      doc.appendNode(list);
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(
+          list.getRangeOffsetForOffset(start), list.getRangeOffsetForOffset(end)));
+      const copy = selection.toModelList();
+      const plain = selection.toPlainText();
+      const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);
+      selection.setAndUpdateSelection(new Range(caret, caret));
+
+      await paste(copy, plain);
+      const pasted = doc.getNodeAt(1).toModel();
+      expect(pasted).toEqual(copy[0]);
+      const commands = doc.getCommandManager();
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(2);
+      expect(doc.getNodeAt(0).toPlainText()).toBe('Lorem ipsum dolor sit amet.');
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeAt(1).toModel()).toEqual(pasted);
+      return pasted.childNodes;
+    }
+
+    it('keeps the font of the last character when a copy starts at the end of an item', async () => {
+      const [empty, text] = await copyAndPaste([item('ab'), item('cd')], 2, 4);
+      expect(empty.content).toMatchObject({text: '', defaultStyles: {font: last}});
+      expect(text.content.text).toBe('c');
+    });
+
+    it('keeps the font of the first character when a copy ends at the start of an item', async () => {
+      const [text, empty] = await copyAndPaste([item('ab'), item('cd')], 1, 3);
+      expect(text.content.text).toBe('b');
+      expect(empty.content).toMatchObject({text: '', defaultStyles: {font: first}});
+    });
+
+    it('keeps the styles of an empty nested item inside a backward selection', async () => {
+      const defaultStyles = {font: {variation: 'Liberation Mono:n4', size: 18}, underline: {}};
+      const empty = {nodeType: 'list-item', content: {text: '', styles: {}, defaultStyles}};
+      const nested = {nodeType: 'list', childNodes: [empty, item('cd')]};
+      const [, pasted] = await copyAndPaste([item('ab'), nested], 5, 1);
+      expect(pasted.childNodes[0].content.defaultStyles).toEqual(defaultStyles);
+    });
+
+    it('uses plain text if an incoming list starts with an empty item without a font', async () => {
+      const empty = {nodeType: 'list-item', content: {text: '', styles: {}, defaultStyles: {}}};
+      const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+
+      await paste([{nodeType: 'list', childNodes: [empty, item('cd')]}], 'cd');
+      expect(doc.getNodeCount()).toBe(1);
+      expect(doc.getNodeAt(0).toPlainText()).toBe('Loremcd ipsum dolor sit amet.');
+    });
+
+    it('copies only the break when a selection ends at the start of a multi-item list', async () => {
+      const list = doc.nodeFromModel({nodeType: 'list', childNodes: [item('ab'), item('cd')]});
+      doc.appendNode(list);
+      const paragraph = doc.getNodeAt(0);
+      const end = paragraph.getRangeOffsetForOffset(paragraph.getLength());
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(end, list.getRangeOffsetForOffset(0)));
+      const copy = selection.toModelList();
+      expect(copy[1].childNodes).toHaveLength(1);
+      expect(copy[1].childNodes[0].content.text).toBe('');
+      expect(copy[1].childNodes[0].content.defaultStyles.font).toEqual(first);
+    });
+  });
+
+  it.each(['Liberation Serif', 'Liberation Sans'])(
+      'pastes plain text at the start of a mixed selection in %s italic, through undo and redo', async (family) => {
+        const node = doc.getNodeAt(0);
+        const selection = doc.getSelection();
+        const commands = doc.getCommandManager();
+        selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(0), node.getRangeOffsetForOffset(5)));
+        doc.getRuntimeTextStylesConfiguration().setFontStyleConfiguration(new FontDetails(family, 17, 'italic'));
+        selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(8), node.getRangeOffsetForOffset(2)));
+        const checkPaste = () => {
+          expect(doc.getNodeAt(0).toPlainText()).toBe('LoXsum dolor sit amet.');
+          expect(doc.getNodeAt(0).getContentAt(2, 3).getDefaultStyles().font)
+              .toEqual({variation: family + ':i4', size: 17});
+        };
+
+        await paste(null, 'X');
+        checkPaste();
+        commands.undo();
+        await waitFor(() => !commands.executionInProgress());
+        expect(doc.getNodeAt(0).toPlainText()).toBe('Lorem ipsum dolor sit amet.');
+        commands.redo();
+        await waitFor(() => !commands.executionInProgress());
+        checkPaste();
+      });
 
   it('keeps loaded fonts and replaces missing ones even in an empty nested list item', async () => {
     const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);

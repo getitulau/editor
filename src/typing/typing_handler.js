@@ -11,15 +11,14 @@
  *  - https://www.w3.org/TR/uievents/#events-compositionevents
  *  - http://udn.realityripple.com/docs/Mozilla/IME_handling_guide
  */
-import {ClipboardConverter} from '../utils/clipboard_converter.js';
+import {clipboardNodes} from '../utils/clipboard_converter.ts';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
-import {FontsManager, replaceMissingFonts} from '../fonts/fonts_manager.ts';
+import {FontsManager} from '../fonts/fonts_manager.ts';
 import {ImeEvent} from './ime_event.js';
 import {InsertContentCommand} from '../command/insert_content_command.js';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
-import {Range} from '../range/range.ts';
 import {RemoveCommand} from '../command/remove_command.js';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SelectionSource} from '../selection/selection_changed_event.ts';
@@ -31,7 +30,6 @@ import {IS_CHROME} from '../utils/user_agent.ts';
 import {Component} from '../ui/component.ts';
 import {ImeEventType} from './ime_event_type.ts';
 import {createDom} from '../utils/dom.ts';
-/** @import {NodeModel} from '../typedefs.ts' */
 /** @import {BrowserEvent} from '../events/browser_event.ts' */
 /** @import {Document} from '../document/document.js' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
@@ -72,12 +70,6 @@ export class TypingHandler extends Component {
      * @private
      */
     this.selection_ = doc.getSelection();
-
-    /**
-     * @const {!ClipboardConverter}
-     * @private
-     */
-    this.clipboardConverter_ = new ClipboardConverter();
 
     /**
      * The nodes of the last copy, for pastes whose clipboard has their HTML but not their model.
@@ -263,9 +255,7 @@ export class TypingHandler extends Component {
   }
 
   /**
-   * Pastes the clipboard at the selection, from the richest form it holds: the editor's own nodes, the
-   * nodes of the last copy when the HTML is that copy's, then plain text. Formatting in other HTML is not
-   * kept yet: its plain text, which the clipboard always has with it, goes in.
+   * When the browser omits the editor's clipboard type, matching HTML identifies the last local copy.
    * @param {!BrowserEvent} e The paste event.
    * @private
    */
@@ -274,29 +264,12 @@ export class TypingHandler extends Component {
 
     if (clipboardData) {
       const internalClipboard = this.internalClipboard_;
-      const clipboardConverter = this.clipboardConverter_;
-      const plainText = clipboardData.getData('text/plain');
-      const htmlText = clipboardData.getData('text/html');
       const nodesJson = clipboardData.getData(CLIPBOARD_MIME_TYPE);
-      /** @type {!Array<!NodeModel>} */
-      let nodesToInsert = [];
-
-      if (nodesJson) {
-        nodesToInsert = JSON.parse(nodesJson);
-        let family = this.runtimeTextStylesConfiguration_.getFontStyleConfiguration()?.fontName;
-        if (!family) {
-          // A mixed selection has no single family. The paste replaces it at the top of the range.
-          const {topOffset} = this.selection_.getRangeOffsetsInfo();
-          family = this.selection_.getTextStyles(new Range(topOffset, topOffset)).fontDetails.fontName;
-        }
-        replaceMissingFonts(nodesToInsert, family);
-      } else if (internalClipboard.isInternalClipboardContent(htmlText)) {
-        nodesToInsert = internalClipboard.getData();
-      } else {
-        nodesToInsert = clipboardConverter.plainTextToNodes(plainText);
+      const nodes = !nodesJson && internalClipboard.isInternalClipboardContent(clipboardData.getData('text/html')) ?
+          internalClipboard.getData() : clipboardNodes(nodesJson, clipboardData.getData('text/plain'), this.selection_);
+      if (nodes.length) {
+        this.document_.getCommandManager().executeCommand(new InsertContentCommand(nodes));
       }
-
-      this.document_.getCommandManager().executeCommand(new InsertContentCommand(nodesToInsert));
     }
 
     e.preventDefault();
