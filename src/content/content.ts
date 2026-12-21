@@ -339,6 +339,12 @@ export class Content {
     return this.textCodePoints;
   }
 
+  /** Counts whole characters by excluding the code-point boundaries inside each grapheme. */
+  getGraphemeCount(): number {
+    this.graphemeInteriors ??= graphemeInteriors(this.text);
+    return this.getLength() - this.graphemeInteriors.size;
+  }
+
   /**
    * @param offset A position between code points.
    * @param direction Which edge to take if the offset splits a grapheme.

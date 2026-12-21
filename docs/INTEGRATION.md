@@ -191,6 +191,10 @@ export function SyllabusEditor({model}) {
 - **Your own controls.** `useFormat(...fields)` reads the formatting of the selection, and re-renders only when one
   of those fields changes. `useOutline()` and `useDocumentInfo()` read the document's counts and layout. The session
   (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setLayout(true)`.
+- **Counts.** `useOutline().words` counts words and numbers with the browser's word segmenter. Punctuation on
+  its own and emoji add no words. `characters` counts graphemes, including each typed space. A letter with
+  combining marks or a joined emoji counts once. Neither count includes paragraph breaks or the separators
+  between list items in the outline.
 - **Next.js.** The component needs the browser, so load it in a client component that's rendered only in the
   browser.
 

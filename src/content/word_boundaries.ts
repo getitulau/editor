@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Word boundaries in a paragraph or list item. Use moveByWord for the keyboard
+ * @fileoverview Word boundaries and counts in a paragraph or list item. Use moveByWord for the keyboard
  * and wordRangeAt for a double click. Both work in code points across changes of text style.
  */
 import {DIRECTIONS} from '../base.ts';
@@ -30,13 +30,11 @@ export function moveByWord(content: Content, offset: number, direction: DIRECTIO
     if (!part) {
       return backward ? 0 : content.getLength();
     }
-    // Firefox can mark the last Thai or Chinese word before a space as non-word text.
-    const isWord = part.isWordLike || /[\p{Letter}\p{Extended_Pictographic}]/u.test(part.segment) ||
-        isEmojiSequence(part.segment);
+    const isStop = isWord(part) || /\p{Extended_Pictographic}/u.test(part.segment) || isEmojiSequence(part.segment);
     const end = part.index + part.segment.length;
     const stop = backward || platform.isWindows ? part.index : end;
     // On Windows the current word can start at or behind the caret. Ctrl+Right must advance.
-    if (isWord && (backward || stop > from)) {
+    if (isStop && (backward || stop > from)) {
       index = stop;
       break;
     }
@@ -66,6 +64,25 @@ export function wordRangeAt(content: Content, offset: number): {start: number, e
     start: content.getGraphemeBoundary(start, DIRECTIONS.BACKWARD),
     end: content.getGraphemeBoundary(start + getCharsCount(part.segment)),
   };
+}
+
+/** Counts words and numbers. An emoji is a keyboard stop but does not add a word. */
+export function countWords(text: string): number {
+  // Document text omits U+FE0F, so a digit keycap is the digit followed by U+20E3.
+  // Its digit can make it part of a number or join the words on either side.
+  const words = text.replace(/\d\u20e3/g, ' ');
+  let count = 0;
+  for (const part of segmenter.segment(words)) {
+    if (isWord(part)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+function isWord(part: Intl.SegmentData): boolean {
+  // Firefox can mark the last Thai or Chinese word before a space as non-word text.
+  return part.isWordLike || /\p{Letter}/u.test(part.segment);
 }
 
 /**

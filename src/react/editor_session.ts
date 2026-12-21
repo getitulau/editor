@@ -37,6 +37,7 @@ import {
 } from '../index.ts';
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
 import {CommandManager} from '../command/command_manager.ts';
+import {countWords} from '../content/word_boundaries.ts';
 import type {Event} from '../events/event.ts';
 import {resolvePaperSizeName} from '../document/paper_size.ts';
 import {hasFontFamily} from '../fonts/font_family.ts';
@@ -97,6 +98,14 @@ export interface OutlineItem {
 /** The document's top-level nodes, and its counts. */
 export interface Outline {
   readonly items: readonly OutlineItem[];
+  /** Words and numbers in the document text. */
+  readonly words: number;
+  /** Graphemes including spaces, excluding the breaks between paragraphs and list items. */
+  readonly characters: number;
+}
+
+interface ParagraphSummary {
+  readonly text: string;
   readonly words: number;
   readonly characters: number;
 }
@@ -166,6 +175,8 @@ export class EditorSession {
   private readonly listeners = new Set<() => void>();
   private format: Format = INITIAL_FORMAT;
   private outline: Outline = EMPTY_OUTLINE;
+  /** Keyed by the original text so changes in spacing still affect the character count. */
+  private summaries = new Map<string, ParagraphSummary>();
   private fontFamilies: readonly FontFamily[] = [];
   private info: DocumentInfo;
   private outlineTimer = 0;
@@ -617,16 +628,43 @@ export class EditorSession {
     const items: OutlineItem[] = [];
     let words = 0;
     let characters = 0;
+
+    // Reuse counts across edits and repeated paragraphs. Keep only text still in the document.
+    const summaries = new Map<string, ParagraphSummary>();
+    const textOf = (node: ContentNode): string => {
+      if (node instanceof List) {
+        const parts: string[] = [];
+        for (let i = 0; i < node.getChildCount(); i++) {
+          const child = node.getChildNodeAt(i);
+          const text = child ? textOf(child) : '';
+          if (text) {
+            parts.push(text);
+          }
+        }
+        return parts.join(' · ');
+      }
+
+      const content = node.getContent();
+      const text = content.getText();
+      const summary = summaries.get(text) ?? this.summaries.get(text) ?? {
+        text: text.replace(/[\s\u200b]+/g, ' ').trim(),
+        words: countWords(text),
+        characters: content.getGraphemeCount(),
+      };
+      summaries.set(text, summary);
+      words += summary.words;
+      characters += summary.characters;
+      return summary.text;
+    };
+
     for (let index = 0; index < document.getNodeCount(); index++) {
       const node = document.getNodeAt(index);
       if (!node) {
         continue;
       }
-      const text = textOf(node);
-      words += text ? text.replace(/ · /g, ' ').split(' ').length : 0;
-      characters += text.length;
-      items.push({index, kind: node instanceof List ? 'list' : 'paragraph', text});
+      items.push({index, kind: node instanceof List ? 'list' : 'paragraph', text: textOf(node)});
     }
+    this.summaries = summaries;
     const outline = {items, words, characters};
     if (!sameOutline(this.outline, outline)) {
       this.outline = outline;
@@ -639,22 +677,6 @@ export class EditorSession {
       listener();
     }
   }
-}
-
-/** @return The text of a node with white space collapsed. A list's items are joined with ' · '. */
-function textOf(node: ContentNode): string {
-  if (node instanceof List) {
-    const items: string[] = [];
-    for (let i = 0; i < node.getChildCount(); i++) {
-      const child = node.getChildNodeAt(i);
-      const text = child ? textOf(child) : '';
-      if (text) {
-        items.push(text);
-      }
-    }
-    return items.join(' · ');
-  }
-  return node.getContent().getText().replace(/[\s​]+/g, ' ').trim();
 }
 
 function isAlignment(value: unknown): value is Alignment {

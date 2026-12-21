@@ -313,6 +313,18 @@ test.describe('graphemes', () => {
   });
 });
 
+test('updates the word count after paste and undo, skipping punctuation and emoji', async ({page}) => {
+  const status = page.getByRole('contentinfo');
+  const before = await status.textContent();
+  await clickAt(page, 'Labs: 30%', 0);
+  await page.keyboard.press('ControlOrMeta+a');
+  await paste(page, {'text/plain': 'Київ — 🇺🇦 3.14'});
+  await expect(status).toContainText(/\b2 words\b/);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(status).toHaveText(before);
+});
+
 test.describe('selecting', () => {
   test('undo and redo treat typing a word over a keyboard selection as one edit', async ({page}) => {
     await clickAt(page, 'Final exam: 30%', 0);

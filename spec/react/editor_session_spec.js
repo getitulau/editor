@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests the session's font list, formatting history, layout and paper size.
+ * @fileoverview Tests the session's font list, formatting history, document counts, layout and paper size.
  * A host can replace the font list or set a paper size the paper pickers don't offer.
  */
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -17,7 +17,7 @@ function paragraph(text) {
     content: {
       text,
       nodeStyles: {textAlign: 'left'},
-      styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}]},
+      styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: [...text].length}]}]},
     },
   };
 }
@@ -42,8 +42,8 @@ describe('EditorSession', () => {
   });
 
   /** Opens a document on pages of the paper size, and waits until it can be edited. */
-  async function open(paperSize) {
-    session = new EditorSession({title: 'Spec', settings: {type: 'pages', paperSize}, content: [paragraph('Hello')]});
+  async function open(paperSize, content = [paragraph('Hello')]) {
+    session = new EditorSession({title: 'Spec', settings: {type: 'pages', paperSize}, content});
     const element = document.createElement('div');
     container.appendChild(element);
     session.mount(element);
@@ -83,6 +83,28 @@ describe('EditorSession', () => {
     session.setAlignment('right');
     await waitFor(() => session.getFormat().align === 'right');
     expect(session.getFormat()).toMatchObject({canUndo: true, canRedo: false});
+  });
+
+  it('counts Thai words and decimals but skips punctuation and emoji', async () => {
+    await open('Letter', [paragraph('ภาษาไทย '), paragraph('— 3.14 👩‍💻 4\ufe0f\u20e3')]);
+    expect(session.getOutline().words).toBe(3);
+  });
+
+  it('counts whole letters, emoji and every typed space before collapsing the outline text', async () => {
+    await open('Letter', [paragraph('Киі\u0308в  🇺🇦 👩‍💻')]);
+    const outline = session.getOutline();
+    expect(outline.items[0].text).toBe('Киі\u0308в 🇺🇦 👩‍💻');
+    expect(outline.characters).toBe(9);
+  });
+
+  it('counts nested list items without the separators in the outline', async () => {
+    const item = (text) => ({nodeType: 'list-item', content: paragraph(text).content});
+    const list = (...childNodes) => ({nodeType: 'list', childNodes});
+    await open('Letter', [list(item('one'), list(item('two')), item('one'))]);
+    const outline = session.getOutline();
+    expect(outline.items[0].text).toBe('one · two · one');
+    expect(outline.words).toBe(3);
+    expect(outline.characters).toBe(9);
   });
 
   it('sets the pages on Letter when set on a paper size it does not know', async () => {
