@@ -915,6 +915,25 @@ describe('RemoveCommand', () => {
       expect(doc.getNodeAt(1) instanceof List).toBe(true);
     });
 
+    it('restores a list only once after Delete joins its first item to the preceding paragraph', () => {
+      const models = () => Array.from({length: doc.getNodeCount()}, (_, i) => doc.getNodeAt(i).toModel());
+      const before = models();
+      const paragraph = doc.getNodeAt(0);
+      const end = paragraph.getRangeOffsetForOffset(paragraph.getLength());
+      doc.getSelection().setAndUpdateSelection(new Range(end, end));
+      const command = new RemoveCommand();
+
+      command.execute(doc);
+      expect(paragraph.getContent().getText()).toMatch(/1\. First list item\.$/);
+      const joined = models();
+      command.undo(doc);
+      expect(models()).toEqual(before);
+      command.redo(doc);
+      expect(models()).toEqual(joined);
+      command.undo(doc);
+      expect(models()).toEqual(before);
+    });
+
     it('should remove one content item forward', async () => {
       const commandManager = doc.getCommandManager();
       const firstNode = doc.getNodeAt(0);

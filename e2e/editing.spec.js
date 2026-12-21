@@ -645,6 +645,19 @@ test.describe('history and the clipboard', () => {
     await expect(redo).toBeDisabled();
   });
 
+  test('undoes Delete before a list without duplicating the remaining items', async ({page}) => {
+    const before = await texts(page);
+    await clickAt(page, 'Grading', 'Grading'.length);
+    await page.keyboard.press('Delete');
+    const joined = await texts(page);
+    expect(joined).toContain('GradingLabs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(joined);
+  });
+
   test('undoes underline across a backward selection without duplicating paragraphs', async ({page}) => {
     const before = await texts(page);
     const underline = page.getByRole('button', {name: 'Underline', exact: true});

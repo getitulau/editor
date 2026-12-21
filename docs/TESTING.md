@@ -89,6 +89,7 @@ logged cause and **Try again** after a second failure. The formatting tests chec
 after a font change uses the chosen family without another download. Choosing the current family,
 weight or alignment returns the keyboard to the document without adding an undo step.
 After Select All and Bold, the Undo and Redo buttons must work without moving the selection first.
+Undoing Delete just before a list must restore the list without repeating any items.
 A paste with two families checks that only the missing one changes and that the formatting survives
 undo, redo and a switch to the flow layout. The clipboard tests also check that a paragraph missing
 its font leaves the text after the caret intact and that plain text replaces a mixed-font selection

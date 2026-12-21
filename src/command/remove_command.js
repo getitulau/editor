@@ -375,7 +375,8 @@ export class RemoveCommand extends Command {
 
       if (document.mergeNodes(currentNode, nodeBelow)) {
         this.undoIndex_ = document.indexOfNode(currentNode);
-        this.nodesToRemove_++;
+        // A paragraph takes only the first item of a list. Undo replaces the remaining list too.
+        this.nodesToRemove_ = nodeBelow.isInDocument() ? 2 : 1;
         this.modelsToUndo_.push(currentNodeModel, nodeBelowModel);
         this.undoStartNodeOffset_ = rangeNodeOffset;
         this.undoEndNodeOffset_ = rangeNodeOffset;
