@@ -104,6 +104,9 @@ Undo restores the empty bullet created by Enter. After redo, typing resumes in t
 After typing in a pasted list, undoing both edits and redoing the paste puts bold back on the original letters.
 Typing and pasting over list items must leave the neighbouring bullets intact, including an empty bullet.
 The tests cross a pasted list and paste from a heading into a list, then check undo, redo and the next keystroke.
+Delete, Backspace, Cut and Enter across lists must keep the unselected bullets separate through undo and redo.
+The Cut test checks the clipboard text too. A backward selection into a heading checks that Backspace
+leaves the next item in the list.
 The word count test pastes Ukrainian text, punctuation, an emoji and a number, then checks the
 status bar after the paste and after undo.
 Tests that open the document with `open()` check for unexpected console errors.

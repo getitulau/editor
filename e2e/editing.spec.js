@@ -988,15 +988,60 @@ test.describe('history and the clipboard', () => {
       await checkReplacement(page, before, 2, labs, quizzes);
     });
 
-    test('keeps both neighbours when the selection crosses a pasted list', async ({page}) => {
+    async function selectAcrossList(page) {
       const entries = await copyList(page);
       await clickAt(page, quizzes, quizzes.length);
       await paste(page, entries);
       const before = await texts(page);
       await clickAt(page, quizzes, 0);
       await clickAt(page, midterm, midterm.length, {shift: true});
+      return before;
+    }
+
+    test('keeps both neighbours when the selection crosses a pasted list', async ({page}) => {
+      const before = await selectAcrossList(page);
       await page.keyboard.type('X');
       await checkReplacement(page, before, 4, 'X');
+    });
+
+    for (const key of ['Delete', 'Backspace', 'Cut', 'Enter']) {
+      test(`${key} keeps the bullets on either side of a selected range across lists`, async ({page}) => {
+        const before = await selectAcrossList(page);
+        const expected = [...before];
+        expected.splice(before.indexOf(quizzes), 4, ...(key === 'Enter' ? [''] : []));
+        if (key === 'Cut') {
+          const cut = await page.evaluate(() => {
+            const event = new ClipboardEvent('cut', {
+              clipboardData: new DataTransfer(), bubbles: true, cancelable: true,
+            });
+            document.querySelector('.itulau-input').dispatchEvent(event);
+            return event.clipboardData.getData('text/plain');
+          });
+          expect(cut).toBe([quizzes, labs, quizzes, midterm].join('\n'));
+        } else {
+          await page.keyboard.press(key);
+        }
+        expect(await texts(page)).toEqual(expected);
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await texts(page)).toEqual(before);
+        await page.keyboard.press('ControlOrMeta+Shift+z');
+        expect(await texts(page)).toEqual(expected);
+      });
+    }
+
+    test('Backspace from a paragraph into a list leaves the next item in the list', async ({page}) => {
+      const before = await texts(page);
+      await clickAt(page, quizzes, quizzes.length);
+      await clickAt(page, 'Grading', 4, {shift: true});
+      await page.keyboard.press('Backspace');
+      const expected = [...before];
+      expected.splice(before.indexOf('Grading'), 3, 'Grad');
+      expect(await texts(page)).toEqual(expected);
+      await expect(page.locator('.itulau-list-item', {hasText: midterm})).toHaveCount(1);
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await texts(page)).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      expect(await texts(page)).toEqual(expected);
     });
 
     test('Enter creates one blank item and stays in the list', async ({page}) => {

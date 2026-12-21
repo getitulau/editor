@@ -13,6 +13,7 @@ import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
 import {RemoveCommand} from '../../src/command/remove_command.js';
+import {ReturnCommand} from '../../src/command/return_command.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';
@@ -894,6 +895,25 @@ describe('RemoveCommand', () => {
       ['part of an item into another list', ['AB'], 1, ['C', 'E'], 1, [['AX', 'E']]],
     ])('replaces text from %s without joining adjacent items', (_, first, from, last, to, expected) =>
       checkAcrossNodes(new InsertTextCommand('X'), first, from, last, to, expected));
+
+    it.each([
+      ['a paragraph into a list', 'Top', 1, ['A', 'B', 'C'], 3, ['T', ['C']]],
+      ['a list into part of a paragraph', ['A', 'B'], 2, 'End', 1, [['A', 'nd']]],
+      ['whole items in two lists', ['A', 'B'], 2, ['C', 'D'], 1, [['A', 'D']]],
+      ['the end of the first list', ['A', 'B'], 2, ['CD', 'E'], 1, [['A', 'D', 'E']]],
+      ['the start of the second list', ['AB'], 1, ['C', 'E'], 1, [['A', 'E']]],
+      ['the entire second list', ['A', 'B'], 2, ['C'], 1, [['A']]],
+      ['parts of both items', ['AB'], 1, ['CD'], 1, [['AD']]],
+    ])('deletes across %s without taking neighbouring text', (_, first, from, last, to, expected) =>
+      checkAcrossNodes(new RemoveCommand(), first, from, last, to, expected));
+
+    it.each([
+      ['a paragraph into a list', 'Top', 1, ['A', 'B', 'C'], 3, ['T', '', ['C']]],
+      ['a list into part of a paragraph', ['A', 'B'], 2, 'End', 1, [['A', '', 'nd']]],
+      ['a list through a whole paragraph', ['A', 'B'], 2, 'End', 3, [['A', '']]],
+      ['one list into another', ['A', 'B'], 2, ['C', 'D'], 1, [['A', '', 'D']]],
+    ])('inserts a break across %s without taking neighbouring text', (_, first, from, last, to, expected) =>
+      checkAcrossNodes(new ReturnCommand(), first, from, last, to, expected));
 
     it('keeps the first item nested when replacing through part of a later item', () => {
       selectItems(['A', ['B'], 'CD'], 2, 5);

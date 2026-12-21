@@ -98,7 +98,10 @@ pages do.
 - Typing or pasting across paragraphs and list items puts the replacement where the selection starts
   in document order. A list item there keeps its nesting level. The items outside the selection stay
   separate, even when a selection crosses two lists. Cancelling a composition over whole items leaves
-  the first one empty. Enter creates its own break.
+  the first one empty.
+- Delete, Backspace, Cut and Enter treat a selection across two lists as a range in one list. Only
+  the items at the ends of the selection can join. At a paragraph boundary, any remaining text
+  joins the item or paragraph where the selection began. Enter then inserts a break.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.

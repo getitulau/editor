@@ -515,65 +515,63 @@ export class RemoveCommand extends Command {
       return false;
     }
 
-    let {topOffset, bottomNodeIndex, bottomOffset, topNodeIndex} = selection.getRangeOffsetsInfo(opt_range);
+    const {topOffset, bottomNodeIndex, bottomOffset, topNodeIndex} = selection.getRangeOffsetsInfo(opt_range);
     const topInfo = topOffset.getNodeOffsetInfo();
     const bottomInfo = bottomOffset.getNodeOffsetInfo();
     const topNode = topInfo.getRootNode();
     const bottomNode = bottomInfo.getRootNode();
-    const topOffsetNodeOffset = topInfo.getRootNodeOffset();
-    const bottomOffsetNodeOffset = bottomInfo.getRootNodeOffset();
+    const start = topInfo.getRootNodeOffset();
+    const end = bottomInfo.getRootNodeOffset();
 
     this.undoIndex_ = topNodeIndex;
-    this.undoStartNodeOffset_ = topOffsetNodeOffset;
-    this.undoEndNodeOffset_ = bottomOffsetNodeOffset;
+    this.undoStartNodeOffset_ = start;
+    this.undoEndNodeOffset_ = end;
     this.undoSelectionType_ = SelectionType.FULL;
 
-    for (let i = topNodeIndex, loopNode; i <= bottomNodeIndex; i++) {
-      loopNode = document.getNodeAt(i);
-      this.modelsToUndo_.push(loopNode.toModel());
-
-      // The range covers every node between its ends, even if the live selection has moved before redo.
-      if (i !== topNodeIndex && i !== bottomNodeIndex) {
-        document.removeNodeAt(i);
-        i--;
-        bottomNodeIndex--;
-      } else {
-        const rangeStartOffset = i === topNodeIndex ? topOffsetNodeOffset : 0;
-        const rangeEndOffset = i === bottomNodeIndex ? bottomOffsetNodeOffset : undefined;
-
-        loopNode.unselect();
-        if (loopNode instanceof List) {
-          loopNode.removeAt(rangeStartOffset, rangeEndOffset, range, this.keepListItem_);
-        } else {
-          loopNode.removeAt(rangeStartOffset, rangeEndOffset, range);
-        }
-      }
+    // Save both ends before moving any items between them.
+    for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
+      this.modelsToUndo_.push(document.getNodeAt(i).toModel());
+    }
+    for (let i = bottomNodeIndex - 1; i > topNodeIndex; i--) {
+      document.removeNodeAt(i);
     }
 
-    if (topNode.isInDocument() && bottomNode.isInDocument() && topNodeIndex !== bottomNodeIndex) {
+    topNode.unselect();
+    if (bottomNode !== topNode) {
+      bottomNode.unselect();
+    }
+
+    if (topNode instanceof List && bottomNode instanceof List) {
+      // Remove the range as one list. Merging after removal could join two items outside the selection.
+      let listEnd = end;
+      if (topNode !== bottomNode) {
+        listEnd += topNode.getLength() + 1; // One break between the lists.
+        topNode.merge(bottomNode);
+        document.removeNode(bottomNode);
+      }
+      topNode.removeAt(start, listEnd, range, this.keepListItem_);
+    } else if (topNode === bottomNode) {
+      topNode.removeAt(start, end, range);
+    } else {
+      if (topNode instanceof List) {
+        // Any text left in the paragraph belongs in the item where the selection began.
+        topNode.removeAt(start, undefined, range, this.keepListItem_ || end < bottomNode.getLength());
+      } else {
+        topNode.removeAt(start, undefined, range);
+      }
+
+      if (bottomNode instanceof List) {
+        // The paragraph takes the first item, even when the selection cleared all its text.
+        bottomNode.removeAt(0, end, range, true);
+      } else {
+        bottomNode.removeAt(0, end, range);
+      }
       document.mergeNodes(topNode, bottomNode);
-
-      if (bottomNode.isInDocument()) {
-        this.nodesToRemove_ = 2;
-      } else {
-        this.nodesToRemove_ = 1;
-      }
-    } else {
-      this.nodesToRemove_ = 1;
     }
+    this.nodesToRemove_ = topNode !== bottomNode && bottomNode.isInDocument() ? 2 : 1;
 
-    // The caret goes to the start of the removed range, or to the end of the top node if that is shorter now, as when
-    // the range ended a branch node.
-    const topNodeLength = topNode.getLength();
-    let newRangeNodeOffset;
-
-    if (topNodeLength < topOffsetNodeOffset) {
-      newRangeNodeOffset = topNodeLength;
-    } else {
-      newRangeNodeOffset = topOffsetNodeOffset;
-    }
-
-    const newRangeOffset = topNode.getRangeOffsetForOffset(newRangeNodeOffset);
+    // Removing the last items of a list can leave it shorter than the original start offset.
+    const newRangeOffset = topNode.getRangeOffsetForOffset(Math.min(start, topNode.getLength()));
     if (newRangeOffset) {
       const caret = new Range(newRangeOffset, newRangeOffset);
       if (this.forReplacement_) {
