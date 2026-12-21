@@ -170,12 +170,7 @@ function AlignmentMenu() {
       </TooltipTrigger>
       <Popover className={popoverClass} placement="bottom start" offset={4}>
         <Menu className={MENU} aria-label="Alignment" selectionMode="single" selectedKeys={align ? [align] : []}
-            onSelectionChange={(keys) => {
-              const [alignment] = keys === 'all' ? [] : [...keys];
-              if (alignment) {
-                session.setAlignment(alignment as Alignment);
-              }
-            }}>
+            onAction={(key) => key === align ? session.focus() : session.setAlignment(key as Alignment)}>
           {ALIGNMENTS.map(({value, label, icon}) => <CommandItem key={value} id={value} label={label} icon={icon}/>)}
         </Menu>
       </Popover>

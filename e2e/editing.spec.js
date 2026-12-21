@@ -572,6 +572,18 @@ test.describe('the toolbar', () => {
       expect(await texts(page)).toContain('ZLabs: 30%');
     });
 
+    test('returns focus after choosing the current alignment with Enter', async ({page}) => {
+      await clickAt(page, 'Labs: 30%', 0);
+      const alignment = page.getByRole('button', {name: 'Alignment: left'});
+      await alignment.press('Enter');
+      await page.getByRole('menuitemradio', {checked: true}).press('Enter');
+
+      await expect(page.locator('.itulau-input')).toBeFocused();
+      await expect(page.getByRole('button', {name: 'Undo', exact: true})).toBeDisabled();
+      await page.keyboard.type('X');
+      expect(await texts(page)).toContain('XLabs: 30%');
+    });
+
     test('gives the keyboard back to the document when a clicked menu closes, and to its button otherwise',
         async ({page}) => {
           const more = page.getByRole('button', {name: 'More formatting'});
