@@ -10,6 +10,8 @@ import {BranchNode} from '../content/branch_node.ts';
 import {Command} from './command.ts';
 import {Content} from '../content/content.ts';
 import {LeafNode} from '../content/leaf_node.ts';
+import {ListItem} from '../content/list_item.ts';
+import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
@@ -103,9 +105,22 @@ export class InsertContentCommand extends Command {
     for (let i = 0; i < content.length; i++) {
       let loopModel = content[i];
 
-      if (position && position.node instanceof LeafNode && loopModel.content != null) {
-        position = this.insertIntoLeafNode_(document, position.node, position.offset,
-            Content.createFromModel(loopModel.content), splitNodeAfterContentInsertion);
+      if (position && loopModel.content != null) {
+        const {node, offset} = position;
+        const piece = Content.createFromModel(loopModel.content);
+        if (splitNodeAfterContentInsertion) {
+          // Group consecutive paragraphs. A list model needs its own insertion at the new caret.
+          const pieces = [piece];
+          while (i + 1 < content.length && content[i + 1].content != null) {
+            i++;
+            pieces.push(Content.createFromModel(content[i].content));
+          }
+          const last = this.insertParagraphs_(document, node, offset, pieces);
+          position = {node: last, offset: 0};
+        } else {
+          node.insertContentAt(piece, offset);
+          position = {node, offset: offset + piece.getLength()};
+        }
         continue;
       }
       moveSelectionToPosition();
@@ -227,34 +242,30 @@ export class InsertContentCommand extends Command {
   }
 
   /**
-   * Inserts content into a leaf node, a paragraph or a list item, without measuring anything.
-   * @param {!Document} document Editor document instance
+   * New nodes take the kind of the destination, including inside a nested list.
+   * @param {!Document} document
    * @param {!LeafNode} node
    * @param {number} offset
-   * @param {!Content} content Content to insert
-   * @param {boolean} splitNode Whether to split the node after the content
-   * @return {{node: !LeafNode, offset: number}} Where the inserted content ends, or the start of the new node after
-   *     a split.
+   * @param {!Array<!Content>} pieces
+   * @return {!LeafNode} The new node starting at the caret.
    * @private
    */
-  insertIntoLeafNode_(document, node, offset, content, splitNode) {
-    const end = offset + content.getLength();
-    node.insertContentAt(content, offset);
-
-    if (splitNode) {
-      const below = /** @type {?LeafNode} */(node.split(/** @type {!NodeOffsetInfo} */(node.getOffsetInfo(end))));
-      if (below !== null) {
-        // A list item's part goes into its list, as Enter in a list puts it.
-        const parent = node.getParent();
-        if (parent instanceof BranchNode) {
-          parent.addChildAt(below, parent.indexOfChild(node) + 1, true);
-        } else {
-          document.insertNodeAt(below, document.indexOfNode(node) + 1);
-        }
-        return {node: below, offset: 0};
+  insertParagraphs_(document, node, offset, pieces) {
+    const parent = node.getParent();
+    const inList = parent instanceof BranchNode;
+    let index = inList ? parent.indexOfChild(node) : document.indexOfNode(node);
+    let last = node;
+    for (const part of node.insertAndSplit(pieces, offset)) {
+      index++;
+      if (inList) {
+        last = new ListItem(part);
+        parent.addChildAt(last, index, true);
+      } else {
+        last = new Paragraph(part);
+        document.insertNodeAt(last, index);
       }
     }
-    return {node, offset: end};
+    return last;
   }
 
   /**

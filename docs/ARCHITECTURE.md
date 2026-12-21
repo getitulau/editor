@@ -110,7 +110,8 @@ pages do.
 - Copying inside the editor puts the selected nodes on the clipboard as JSON, under the type
   `application/vnd.itulau-document-slice`, next to the text and HTML. Pasting takes the editor's own nodes when the
   clipboard has them, and the plain text otherwise, a paragraph for each line: the formatting of HTML from other
-  apps isn't kept yet.
+  apps isn't kept yet. Consecutive pasted paragraphs split the text at the caret before the new paragraphs
+  or list items enter the document. Each lays out once, with the original suffix in the last node.
 
 ## Commands and history
 

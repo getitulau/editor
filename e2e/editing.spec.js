@@ -19,6 +19,17 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
+async function paste(page, entries) {
+  await page.evaluate((entries) => {
+    // Firefox gives a synthetic paste its own clipboard even when the constructor receives one.
+    const event = new ClipboardEvent('paste', {clipboardData: new DataTransfer(), bubbles: true, cancelable: true});
+    for (const [type, value] of Object.entries(entries)) {
+      event.clipboardData.setData(type, value);
+    }
+    document.querySelector('.itulau-input').dispatchEvent(event);
+  }, entries);
+}
+
 test.describe('the caret', () => {
   test('goes where the mouse clicks', async ({page}) => {
     await clickAt(page, 'Explain how cells', 0);
@@ -691,17 +702,34 @@ test.describe('history and the clipboard', () => {
 
   test('pastes text from another app, which comes with HTML, as paragraphs', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
-    await page.evaluate(() => {
-      const data = new DataTransfer();
-      data.setData('text/html', '<p>One <b>bold</b></p><p>Two</p>');
-      data.setData('text/plain', ' One bold\nTwo');
-      document.querySelector('.itulau-input').dispatchEvent(
-          new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    await paste(page, {
+      'text/html': '<p>One <b>bold</b></p><p>Two</p>',
+      'text/plain': ' One bold\nTwo',
     });
 
     const all = await texts(page);
     expect(all).toContain('Labs: 30% One bold');
     expect(all).toContain('Two');
+  });
+
+  test('keeps the split paragraph and empty lines through paste, undo and redo', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 4);
+    await paste(page, {
+      'text/plain': ' first\n\nlast',
+    });
+    const lines = async () => {
+      const all = await texts(page);
+      const first = all.indexOf('Labs first');
+      return all.slice(first, first + 4);
+    };
+    const expected = ['Labs first', '', 'last', ': 30%'];
+    expect(await lines()).toEqual(expected);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await lines()).toEqual(expected);
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('!: 30%');
   });
 
   test('copies and pastes within the document', async ({page, context}) => {
@@ -912,9 +940,8 @@ test.describe('formatting', () => {
     });
     await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
     // A paste of the editor's own nodes keeps their fonts.
-    await page.evaluate(() => {
-      const data = new DataTransfer();
-      data.setData('application/vnd.itulau-document-slice', JSON.stringify([{
+    await paste(page, {
+      'application/vnd.itulau-document-slice': JSON.stringify([{
         'nodeType': 'paragraph',
         'content': {
           'text': 'Pasted',
@@ -922,10 +949,8 @@ test.describe('formatting', () => {
             'font': [{'variation': 'Liberation Mono:n7:extra', 'size': 12, 'offsets': [{'start': 0, 'end': 6}]}],
           },
         },
-      }]));
-      data.setData('text/plain', 'Pasted');
-      document.querySelector('.itulau-input').dispatchEvent(
-          new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+      }]),
+      'text/plain': 'Pasted',
     });
     expect(await style()).toMatch(/^normal 400 "?Liberation Mono/);
 

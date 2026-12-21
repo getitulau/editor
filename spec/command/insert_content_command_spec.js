@@ -847,6 +847,23 @@ describe('InsertContentCommand', () => {
   });
 
   describe('test execute', () => {
+    it.each([
+      ['paragraph', 0, 12],
+      ['list item', 1, 70],
+    ])('breaks each %s into lines just once during a multi-paragraph paste', async (_, index, offset) => {
+      const start = doc.getNodeAt(index).getRangeOffsetForOffset(offset);
+      doc.getSelection().setAndUpdateSelection(new Range(start, start));
+      const render = vi.spyOn(LeafNode.prototype, 'renderContent');
+      const pieces = [getShortTestLeafNodeModel(), getEmptyParagraph(), getShortTestLeafNodeModel()];
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand(pieces));
+      await waitFor(() => !commands.executionInProgress());
+
+      // The first piece stays with the prefix. The original suffix forms the fourth node.
+      expect(render).toHaveBeenCalledTimes(4);
+      expect(new Set(render.mock.instances).size).toBe(4);
+    });
+
     it('should do nothing if no content to insert', async () => {
       const leadNode = doc.getNodeAt(0);
       const rangeOffset = /** @type {!RangeOffset} */(leadNode.getRangeOffsetForOffset(0));

@@ -495,6 +495,27 @@ export class LeafNode extends Node {
     this.dispatchEvent(new ContentRenderingReadyEvent(this, offsetInfo!.getLineIndex()));
   }
 
+  /**
+   * Inserts a series of paragraphs, splitting after each one. Only the first stays in this node.
+   * Split the rest before attaching them, so the suffix is laid out only in its final position.
+   * @return The content of the new nodes in order, ending with the text after the original caret.
+   */
+  insertAndSplit(pieces: Content[], offset: number): Content[] {
+    const line = this.getOffsetInfo(offset)!.getLineIndex();
+    const below: Content[] = [];
+    let current = this.content;
+    for (const piece of pieces) {
+      current.insertContentAt(piece, offset);
+      current = current.cut(offset + piece.getLength());
+      below.push(current);
+      offset = 0;
+    }
+
+    this.unselect();
+    this.dispatchEvent(new ContentRenderingReadyEvent(this, line));
+    return below;
+  }
+
   override appendText(content: Content): void {
     const lastLineIndex = this.getChildCount() - 1;
     this.getContent().appendText(content);
