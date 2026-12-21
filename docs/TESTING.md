@@ -91,7 +91,8 @@ A paste with two families checks that only the missing one changes and that the 
 undo, redo and a switch to the flow layout. The clipboard tests also check that a paragraph missing
 its font leaves the text after the caret intact and that plain text replaces a mixed-font selection
 in one undo step. A copy starting at the end of a list checks that the following heading stays bold
-through paste, undo and redo.
+through paste, undo and redo. Copying just the break between two list items gives a newline in
+plain text and two items in HTML.
 Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 

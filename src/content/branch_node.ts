@@ -1043,7 +1043,8 @@ export abstract class BranchNode extends Node {
   }
 
   /**
-   * The children's text in the range, one child per line.
+   * The children's text in the range, one child per line. Empty children and empty parts at
+   * either end preserve all the line breaks in the range.
    * @param startOffset The zero-based offset at which to begin.
    * @param endOffset The zero-based offset before which to end.
    */
@@ -1056,7 +1057,7 @@ export abstract class BranchNode extends Node {
       } else {
         textArray.push(child.getContentAt(start, end).getText());
       }
-    }, false, startOffset, endOffset);
+    }, true, startOffset, endOffset);
 
     return textArray.join('\n');
   }

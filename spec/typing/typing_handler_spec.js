@@ -201,6 +201,21 @@ describe('TypingHandler', () => {
       return pasted.childNodes;
     }
 
+    it('keeps breaks at both ends of a nested list and around an empty item in plain text and HTML', () => {
+      const empty = {nodeType: 'list-item', content: {text: '', styles: {}, defaultStyles: {font: first}}};
+      const nested = {nodeType: 'list', childNodes: [empty, item('cd')]};
+      const list = doc.nodeFromModel({nodeType: 'list', childNodes: [item('ab'), nested, item('ef')]});
+      doc.appendNode(list);
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(list.getRangeOffsetForOffset(7), list.getRangeOffsetForOffset(2)));
+
+      expect(selection.toPlainText()).toBe('\n\ncd\n');
+      const html = document.createElement('div');
+      html.innerHTML = selection.toHtml();
+      const items = Array.from(html.querySelectorAll('li'), (li) => li.textContent.replaceAll('\u200b', ''));
+      expect(items).toEqual(['', '', 'cd', '']);
+    });
+
     it('keeps the font of the last character when a copy starts at the end of an item', async () => {
       const [empty, text] = await copyAndPaste([item('ab'), item('cd')], 2, 4);
       expect(empty.content).toMatchObject({text: '', defaultStyles: {font: last}});

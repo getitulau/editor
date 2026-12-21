@@ -55,7 +55,8 @@ export class List extends BranchNode {
   /**
    * @param startOffset The zero-based offset at which to begin.
    * @param endOffset The zero-based offset before which to end; the end of the list by default.
-   * @return The items in the range as a `<ul>` element with the list's styles.
+   * @return A `<ul>` with the list's styles. It includes empty items within the range and empty
+   *    parts of items at either end.
    */
   override getOuterHtml(startOffset: number, endOffset = this.getLength()): string {
     const element = createElement('ul');
@@ -63,7 +64,7 @@ export class List extends BranchNode {
 
     this.forEachChildInOffset((child, start, end) => {
       htmlList.push(child.getOuterHtml(start, end));
-    }, false, startOffset, endOffset);
+    }, true, startOffset, endOffset);
 
     element.innerHTML = htmlList.join('');
     this.applyNodeStyles(element);

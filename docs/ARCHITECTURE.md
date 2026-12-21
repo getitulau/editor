@@ -109,8 +109,9 @@ pages do.
   while some of the selection is in it.
 - Copying puts the selected nodes on the clipboard as JSON under `application/vnd.itulau-document-slice`,
   alongside text and HTML. If the browser omits the JSON, matching HTML identifies the last local copy.
-  A copied break can leave an empty list item. It keeps the text styles at that end of the selection
-  so the item has a font to set its height.
+  A copied list break separates two items even when the selection contains no letters. Plain text
+  keeps the line break and HTML keeps both items. In the model, an empty item keeps the text styles
+  at that end of the selection so it has a font to set its height.
   Before removing the selection, the editor checks the incoming nodes and their font ranges. A missing
   family takes the selected family. If the slice is unusable or the HTML comes from another app, the
   editor pastes plain text, one paragraph per line. With no usable text, the selection stays intact.

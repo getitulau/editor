@@ -837,16 +837,28 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('!: 30%');
   });
 
+  function copy(page, type) {
+    return page.evaluate((type) => {
+      const event = new ClipboardEvent('copy', {clipboardData: new DataTransfer(), bubbles: true, cancelable: true});
+      document.querySelector('.itulau-input').dispatchEvent(event);
+      const data = event.clipboardData;
+      return {[type]: data.getData(type), 'text/plain': data.getData('text/plain')};
+    }, type);
+  }
+
+  test('copies just the break between list items as plain text and HTML', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await page.keyboard.press('Shift+ArrowRight');
+    const entries = await copy(page, 'text/html');
+    expect(entries['text/plain']).toBe('\n');
+    expect(entries['text/html'].match(/<li\b/g)).toHaveLength(2);
+  });
+
   test('keeps bold text copied from after the last list item through undo and redo', async ({page}) => {
     await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length);
     await clickAt(page, 'Lab safety rules', 'Lab safety'.length, {shift: true});
-    const entries = await page.evaluate(() => {
-      const event = new ClipboardEvent('copy', {clipboardData: new DataTransfer(), bubbles: true, cancelable: true});
-      document.querySelector('.itulau-input').dispatchEvent(event);
-      // Send the editor's own data through the clipboard as a copy from another tab would.
-      const type = 'application/vnd.itulau-document-slice';
-      return {[type]: event.clipboardData.getData(type), 'text/plain': event.clipboardData.getData('text/plain')};
-    });
+    // Without HTML, the paste has to use the copied nodes instead of recognizing the last local copy.
+    const entries = await copy(page, 'application/vnd.itulau-document-slice');
     expect(entries['text/plain']).toBe('\nLab safety');
     await clickAt(page, 'Cells, membranes', 5);
     await paste(page, entries);
