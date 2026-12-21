@@ -926,6 +926,53 @@ test.describe('history and the clipboard', () => {
     expect(entries['text/html'].match(/<li\b/g)).toHaveLength(2);
   });
 
+  for (const [where, pressEnter] of [['between items', false], ['into an empty item after Enter', true]]) {
+    test(`pastes a list ${where} and types in the last pasted item`, async ({page}) => {
+      const before = await texts(page);
+      const index = before.indexOf('Labs: 30%');
+      await clickAt(page, 'Midterm exam: 20%', 0);
+      await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length, {shift: true});
+      const entries = await copy(page, 'application/vnd.itulau-document-slice');
+      await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+      const expected = [...before];
+      expected.splice(index + 1, 0, 'Midterm exam: 20%', 'Final exam: 30%');
+      if (pressEnter) {
+        await page.keyboard.press('Enter');
+        before.splice(index + 1, 0, '');
+        expect(await texts(page)).toEqual(before);
+      }
+      await paste(page, entries);
+      expect(await texts(page)).toEqual(expected);
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await texts(page)).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      expect(await texts(page)).toEqual(expected);
+      await page.keyboard.type('!');
+      expected[index + 2] += '!';
+      expect(await texts(page)).toEqual(expected);
+    });
+  }
+
+  test('keeps the paragraphs around a copied list when pasting inside another list', async ({page}) => {
+    const before = await texts(page);
+    const index = before.indexOf('Labs: 30%');
+    await clickAt(page, 'Grading', 4);
+    await clickAt(page, 'Lab safety rules', 3, {shift: true});
+    const entries = await copy(page, 'application/vnd.itulau-document-slice');
+    await clickAt(page, 'Labs: 30%', 4);
+    await paste(page, entries);
+
+    const expected = [...before];
+    expected.splice(index, 1, 'Labsing', ...before.slice(index, index + 4), 'Lab: 30%');
+    expect(await texts(page)).toEqual(expected);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(expected);
+    await page.keyboard.type('!');
+    expect(await texts(page)).toContain('Lab!: 30%');
+  });
+
   test('keeps bold on the same letters when redoing a list paste after typing', async ({page}) => {
     await clickAt(page, 'Quizzes: 20%', 'Quizzes: '.length);
     await clickAt(page, 'Quizzes: 20%', 'Quizzes: 20%'.length, {shift: true});

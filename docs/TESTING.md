@@ -97,8 +97,11 @@ in one undo step. Multiline pastes join the last line to the rest of the paragra
 The tests check empty lines, a trailing newline and where typing resumes after redo.
 A copy starting at the end of a list checks that the following heading stays bold
 through paste, undo and redo. Copying just the break between two list items gives a newline in
-plain text and two items in HTML. After typing in a pasted list, undoing both edits and redoing
-the paste puts bold back on the original letters.
+plain text and two items in HTML. Pasting a list with text on either side into another list checks
+that the surrounding text stays outside the pasted list through undo and redo.
+Pasting a list between items, with or without pressing Enter first, leaves no extra bullet.
+Undo restores the empty bullet created by Enter. After redo, typing resumes in the last pasted item.
+After typing in a pasted list, undoing both edits and redoing the paste puts bold back on the original letters.
 The word count test pastes Ukrainian text, punctuation, an emoji and a number, then checks the
 status bar after the paste and after undo.
 Tests that open the document with `open()` check for unexpected console errors.

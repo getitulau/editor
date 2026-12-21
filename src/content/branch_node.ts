@@ -1084,16 +1084,6 @@ export abstract class BranchNode extends Node {
   }
 
   /**
-   * Inserts a node at an offset, which follows the offset rules for branch nodes. Subclasses implement it.
-   * @param node The node to insert.
-   * @param offset The offset to insert the node at.
-   * @return The offset at the end of the inserted node.
-   */
-  insertNodeAt(node: Node, offset: number): RangeOffset | null {
-    throw new Error('insertNodeAt method not implemented');
-  }
-
-  /**
    * Starts a new line at an offset, as Enter does inside the node. Subclasses implement it.
    * @return The offset where the new line starts.
    */

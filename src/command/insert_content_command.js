@@ -16,7 +16,9 @@ import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.js';
 /** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
 /** @import {Document} from '../document/document.js' */
+/** @import {List} from '../content/list.ts' */
 /** @import {Node} from '../content/node.ts' */
+/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
 /** @import {RangeOffset} from '../range/range_offset.ts' */
 
 export class InsertContentCommand extends Command {
@@ -86,7 +88,11 @@ export class InsertContentCommand extends Command {
     const activeNode = nodeOffsetInfo.getRootNode();
     const undoOffset = nodeOffsetInfo.getRootNodeOffset();
     const undoStartIndex = document.indexOfNode(activeNode);
+    const nodeCount = document.getNodeCount();
     const modelToUndo = activeNode.toModel();
+    // A preceding piece of the paste can split the item before the list itself goes in.
+    const start = nodeOffsetInfo.getNode();
+    const atItemEnd = start instanceof ListItem && nodeOffsetInfo.getNodeOffset() === start.getLength();
 
     let /** @type {?RangeOffset} */ newRangeOffset;
     // Where the next model goes while leaf models go into leaf nodes, paragraphs or list items. Measuring a range
@@ -102,7 +108,7 @@ export class InsertContentCommand extends Command {
     };
 
     for (let i = 0; i < content.length; i++) {
-      let loopModel = content[i];
+      const loopModel = content[i];
       const hasNext = i + 1 < content.length;
 
       if (position && loopModel.content != null) {
@@ -127,54 +133,16 @@ export class InsertContentCommand extends Command {
       }
       moveSelectionToPosition();
 
-      let range = selection.getSelectionRange();
-      let startRangeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
-      let activeNode = startRangeOffsetInfo.getRootNode();
-
-      if (activeNode instanceof LeafNode) {
-        if (loopModel.content != null) { // A leaf node model
-          const content = Content.createFromModel(loopModel.content);
-          newRangeOffset = this.insertContent_(document, content, hasNext);
-        } else {
-          // A branch node with a single child inserts only its content at the caret. Any other splits the leaf node
-          // and goes between the two parts.
-          const node = document.nodeFromModel(loopModel);
-
-          if ((/** @type {!BranchNode} */(node)).isSingleChildNode()) {
-            newRangeOffset = this.insertContent_(document, node.getContent(), hasNext);
-          } else {
-            newRangeOffset = this.insertBranchNodeIntoLeafNode_(document, node);
-          }
-        }
+      const info = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+      const branch = loopModel.content == null ? /** @type {!BranchNode} */(document.nodeFromModel(loopModel)) : null;
+      if (branch && !branch.isSingleChildNode()) {
+        newRangeOffset = this.insertBranchNode_(document, branch, info, hasNext, atItemEnd);
       } else {
-        if (loopModel.content != null) { // A leaf node model
-          const content = Content.createFromModel(loopModel.content);
-          newRangeOffset = this.insertContentIntoBranchNode_(document, content, hasNext);
-        } else {
-          // A branch node with a single child inserts only its content at the caret.
-          const node = document.nodeFromModel(loopModel);
-
-          if ((/** @type {!BranchNode} */(node)).isSingleChildNode()) {
-            newRangeOffset = this.insertContentIntoBranchNode_(document, node.getContent(), hasNext);
-          } else {
-            // Insert the branch node at the caret if the target can take it. Otherwise split the target and put the
-            // node between the two parts.
-            const endPosition =
-                (/** @type {!BranchNode} */(activeNode)).insertNodeAt(node, startRangeOffsetInfo.getRootNodeOffset());
-
-            if (endPosition == null) {
-              let nodeToAddBelow = activeNode.split(startRangeOffsetInfo);
-              document.insertNodeAt(node, document.indexOfNode(activeNode) + 1);
-              newRangeOffset = node.getRangeOffsetForOffset(node.getLength());
-
-              if (nodeToAddBelow !== null && nodeToAddBelow.getLength() > 0) {
-                document.insertNodeAt(nodeToAddBelow, document.indexOfNode(node) + 1);
-              }
-            } else {
-              newRangeOffset = endPosition;
-            }
-          }
-        }
+        // A list with a single item inserts just the item's text.
+        const piece = branch ? branch.getContent() : Content.createFromModel(loopModel.content);
+        newRangeOffset = info.getRootNode() instanceof LeafNode ?
+            this.insertContent_(document, piece, hasNext) :
+            this.insertContentIntoBranchNode_(document, piece, hasNext);
       }
 
       // The next model goes in where this one ended.
@@ -186,8 +154,8 @@ export class InsertContentCommand extends Command {
     moveSelectionToPosition();
 
     if (newRangeOffset) {
-      const lastNodeIndex = document.indexOfNode(newRangeOffset.getNodeOffsetInfo().getRootNode());
-      this.nodesToRemove_ = lastNodeIndex - undoStartIndex + 1;
+      // Undo replaces the original node and every node added, even those after the caret.
+      this.nodesToRemove_ = 1 + document.getNodeCount() - nodeCount;
       selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
     }
 
@@ -323,22 +291,40 @@ export class InsertContentCommand extends Command {
   }
 
   /**
-   * Splits the leaf node at the caret and puts the branch node between the two parts.
+   * Places a branch between the parts of the destination.
    * @param {!Document} document Editor document instance
    * @param {!Node} node Branch node to insert
-   * @return {?RangeOffset} Range offset at the start of the part after the inserted node
+   * @param {!NodeOffsetInfo} info Insertion point
+   * @param {boolean} hasNext Whether another piece needs a place after the branch
+   * @param {boolean} atItemEnd Whether the paste started at the end of a list item, including an empty one
+   * @return {?RangeOffset} The start of the remaining text, or the end of the branch if no text remains.
    * @private
    */
-  insertBranchNodeIntoLeafNode_(document, node) {
-    const range = document.getSelection().getSelectionRange();
-    const startRangeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
-    const activeNode = startRangeOffsetInfo.getRootNode();
-    const nodeInsertBelow = activeNode.split(startRangeOffsetInfo);
-    const activeNodeIndex = document.indexOfNode(activeNode);
+  insertBranchNode_(document, node, info, hasNext, atItemEnd) {
+    const target = info.getRootNode();
+    const index = document.indexOfNode(target);
+    const atStart = info.getRootNodeOffset() === 0;
+    // At the start the whole destination follows the break. Splitting a list here would detach it.
+    const below = atStart ? target : target.split(info);
 
-    document.insertNodeAt(nodeInsertBelow, activeNodeIndex + 1);
-    document.insertNodeAt(node, activeNodeIndex + 1);
-    return nodeInsertBelow.getRangeOffsetForOffset(0);
+    const keepBelow = hasNext || below.getLength() > 0;
+    if (atStart && !keepBelow) {
+      document.replaceNode(target, node);
+    } else {
+      document.insertNodeAt(node, atStart ? index : index + 1);
+      if (!atStart && keepBelow) {
+        document.insertNodeAt(below, index + 2);
+      }
+    }
+
+    if (keepBelow) {
+      if (hasNext || !atItemEnd) {
+        return below.getRangeOffsetForOffset(0);
+      }
+      // The first item is the empty destination or the empty half of a split item. Keep any empty items after it.
+      (/** @type {!List} */(below)).shiftLine();
+    }
+    return node.getRangeOffsetForOffset(node.getLength());
   }
 
   /**

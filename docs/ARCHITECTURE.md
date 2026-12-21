@@ -119,6 +119,11 @@ pages do.
   The last pasted line joins the text after the caret. A final newline puts that text on a new line.
   The paragraphs keep the destination's alignment and indentation. Each part keeps its own text styles.
   The editor splits the content before attaching the new nodes so each lays out once.
+- A copied list with a single item inserts the item's text. A list with several items stays a list
+  between the two parts of the destination. The paste continues at the start of the second part.
+  When a paste ends with a list and there is no text left in the destination paragraph or item,
+  the caret stays at the end of the last pasted item. Pasting after the text of a list item
+  uses the existing break before the next item and preserves any empty items that follow.
 
 ## Commands and history
 

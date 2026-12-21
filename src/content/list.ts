@@ -467,16 +467,6 @@ export class List extends BranchNode {
   }
 
   /**
-   * A list takes no nodes other than its items: it inserts nothing.
-   * @param node The node to insert.
-   * @param offset The offset to insert the node at.
-   * @return Always null.
-   */
-  override insertNodeAt(node: Node, offset: number): null {
-    return null;
-  }
-
-  /**
    * Removes a list left with no items, and each enclosing list that becomes empty in turn.
    * @param parent The list to check.
    */

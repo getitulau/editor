@@ -1030,8 +1030,127 @@ describe('InsertContentCommand', () => {
       expect(updatedListItem.getContent().getText()).toEqual(expectedUpdatedContent);
     });
 
-    it('should split list during list insertion', async () => {
+    it.each(['start', 'end', 'empty'])('pastes a list without an extra blank paragraph (%s)', async (where) => {
+      const paragraph = where === 'empty' ? doc.nodeFromModel(getEmptyParagraph()) : doc.getNodeAt(0);
+      if (where === 'empty') {
+        doc.insertNodeAt(paragraph, 0);
+      }
+      const before = paragraph.toModel();
+      const caret = paragraph.getRangeOffsetForOffset(where === 'end' ? paragraph.getLength() : 0);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand([getTestListModel()]));
+      await waitFor(() => !commands.executionInProgress());
+
+      expect(doc.getNodeCount()).toBe(3);
+      expect(doc.getNodeAt(where === 'end' ? 1 : 0)).toBeInstanceOf(List);
+      expect(doc.getNodeAt(where === 'end' ? 0 : 1).getLength()).toBe(1208);
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(where === 'empty' ? 3 : 2);
+      expect(doc.getNodeAt(0).toModel()).toEqual(before);
+    });
+
+    it('keeps the break before a pasted list without inserting an extra paragraph', async () => {
+      const lead = doc.getNodeAt(0);
+      const caret = lead.getRangeOffsetForOffset(12);
+      const suffix = lead.toPlainText(12);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand([getShortTestLeafNodeModel(), getTestListModel()]));
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(4);
+      expect(doc.getNodeAt(1)).toBeInstanceOf(List);
+      expect(doc.getNodeAt(2).toPlainText()).toBe(suffix);
+    });
+
+    it.each([0, 19, 70, 799])('continues after a pasted list at offset %i through undo and redo', async (offset) => {
+      const list = doc.getNodeAt(1);
+      const before = list.toModel();
+      const start = list.getRangeOffsetForOffset(offset);
+      const info = start.getNodeOffsetInfo();
+      const suffix = info.getNode().toPlainText(info.getNodeOffset());
+      doc.getSelection().setAndUpdateSelection(new Range(start, start));
+      const paragraph = getShortTestLeafNodeModel();
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertContentCommand([getTestListModel(), paragraph]));
+      await waitFor(() => !commands.executionInProgress());
+
+      const checkPaste = () => {
+        const index = offset === 0 ? 1 : 2;
+        expect(doc.getNodeAt(0)).toBeInstanceOf(Paragraph);
+        expect(doc.getNodeAt(index).getLength()).toBe(799);
+        const caret = doc.getSelection().getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+        expect(caret.getRootNode()).toBe(doc.getNodeAt(index + 1));
+        expect(caret.getNode().toPlainText()).toBe(paragraph.content.text + suffix);
+        expect(caret.getNodeOffset()).toBe(39);
+      };
+      checkPaste();
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(2);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      checkPaste();
+    });
+
+    const labs = 'Labs: 30%';
+    const quizzes = 'Quizzes: 20%';
+    it.each([
+      ['before more items', [labs], [quizzes, 'Midterm exam: 20%', 'Final exam: 30%']],
+      ['before an empty item', [labs], ['']],
+      ['before an empty item followed by text', [labs], ['', quizzes]],
+      ['into an empty first item', [''], [quizzes]],
+      ['into an empty middle item', [labs, ''], [quizzes]],
+      ['into the first of two empty items', [labs, ''], ['', quizzes]],
+    ])('pastes a list %s', async (_, throughCaret, remaining) => {
+      const list = (...items) => ({
+        nodeType: 'list',
+        childNodes: items.map(text => ({
+          nodeType: 'list-item',
+          content: text ? {
+            text,
+            styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}]},
+          } : getEmptyParagraph().content,
+        })),
+      });
+      const target = doc.nodeFromModel(list(...throughCaret, ...remaining));
+      doc.replaceNode(doc.getNodeAt(1), target);
+      const before = target.toModel();
+      const start = target.getRangeOffsetForOffset(throughCaret.join('\n').length);
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(start, start));
+      const commands = doc.getCommandManager();
+      const checkPaste = () => {
+        const items = index => doc.getNodeAt(index).toModel().childNodes.map(item => item.content.text);
+        const pastedIndex = throughCaret[0] === labs ? 2 : 1;
+        expect(doc.getNodeCount()).toBe(pastedIndex + 2);
+        if (pastedIndex === 2) {
+          expect(items(1)).toEqual([labs]);
+        }
+        expect(items(pastedIndex)).toEqual(['I', 'J']);
+        expect(items(pastedIndex + 1)).toEqual(remaining);
+        const caret = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+        expect(caret.getNode()).toBe(doc.getNodeAt(pastedIndex).getChildNodeAt(1));
+        expect(caret.getNodeOffset()).toBe(1);
+      };
+
+      commands.executeCommand(new InsertContentCommand([list('I', 'J')]));
+      await waitFor(() => !commands.executionInProgress());
+      checkPaste();
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(2);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      checkPaste();
+    });
+
+    it('restores both parts of a list when undoing a list paste', async () => {
       const branchNode = doc.getNodeAt(1);
+      const before = branchNode.toModel();
       const rangeOffset = /** @type {!RangeOffset} */(branchNode.getRangeOffsetForOffset(70));
       doc.getSelection().setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
 
@@ -1044,6 +1163,10 @@ describe('InsertContentCommand', () => {
       expect(topListNode.getLength()).toEqual(70);
       expect(insertedList.getLength()).toEqual(799);
       expect(splittedNode.getLength()).toEqual(729);
+      doc.getCommandManager().undo();
+      await waitFor(() => !doc.getCommandManager().executionInProgress());
+      expect(doc.getNodeCount()).toBe(2);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
     });
   });
 
