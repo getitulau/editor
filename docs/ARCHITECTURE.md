@@ -95,6 +95,10 @@ pages do.
   form a single grapheme, so moving the caret to its edge would put the replacement in the wrong place.
   If composition ends without inserting text, the caret goes after any grapheme formed by the deletion.
   Redo puts it there too.
+- Typing or pasting across paragraphs and list items puts the replacement where the selection starts
+  in document order. A list item there keeps its nesting level. The items outside the selection stay
+  separate, even when a selection crosses two lists. Cancelling a composition over whole items leaves
+  the first one empty. Enter creates its own break.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.

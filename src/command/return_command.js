@@ -61,7 +61,7 @@ export class ReturnCommand extends Command {
     // Remove the selection with a RemoveCommand chained to a new ReturnCommand, which carry the history.
     if (!range.isCollapsed()) {
       const commandManager = document.getCommandManager();
-      commandManager.executeCommand(RemoveCommand.forReplacement(), true);
+      commandManager.executeCommand(RemoveCommand.forReplacement('break'), true);
       commandManager.executeCommand(new ReturnCommand());
       return false;
     }

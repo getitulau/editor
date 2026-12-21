@@ -49,6 +49,13 @@ export class RemoveCommand extends Command {
     this.forReplacement_ = false;
 
     /**
+     * A text replacement needs an item of its own. Redo keeps that item even if composition was cancelled.
+     * @type {boolean}
+     * @private
+     */
+    this.keepListItem_ = false;
+
+    /**
      * Index where undo puts the saved nodes back.
      * @type {?number}
      * @private
@@ -105,10 +112,14 @@ export class RemoveCommand extends Command {
     this.undoSelectionType_;
   }
 
-  /** @return {!RemoveCommand} A removal that leaves the insertion point between the surrounding code points. */
-  static forReplacement() {
+  /**
+   * @param {('content'|'break')=} kind A break creates its own item. Content needs an item to go into.
+   * @return {!RemoveCommand} A removal that leaves the insertion point between the surrounding code points.
+   */
+  static forReplacement(kind = 'content') {
     const command = new RemoveCommand();
     command.forReplacement_ = true;
+    command.keepListItem_ = kind === 'content';
     return command;
   }
 
@@ -505,8 +516,12 @@ export class RemoveCommand extends Command {
     }
 
     let {topOffset, bottomNodeIndex, bottomOffset, topNodeIndex} = selection.getRangeOffsetsInfo(opt_range);
-    const topOffsetNodeOffset = topOffset.getNodeOffsetInfo().getRootNodeOffset();
-    const bottomOffsetNodeOffset = bottomOffset.getNodeOffsetInfo().getRootNodeOffset();
+    const topInfo = topOffset.getNodeOffsetInfo();
+    const bottomInfo = bottomOffset.getNodeOffsetInfo();
+    const topNode = topInfo.getRootNode();
+    const bottomNode = bottomInfo.getRootNode();
+    const topOffsetNodeOffset = topInfo.getRootNodeOffset();
+    const bottomOffsetNodeOffset = bottomInfo.getRootNodeOffset();
 
     this.undoIndex_ = topNodeIndex;
     this.undoStartNodeOffset_ = topOffsetNodeOffset;
@@ -527,12 +542,13 @@ export class RemoveCommand extends Command {
         const rangeEndOffset = i === bottomNodeIndex ? bottomOffsetNodeOffset : undefined;
 
         loopNode.unselect();
-        loopNode.removeAt(rangeStartOffset, rangeEndOffset, range);
+        if (loopNode instanceof List) {
+          loopNode.removeAt(rangeStartOffset, rangeEndOffset, range, this.keepListItem_);
+        } else {
+          loopNode.removeAt(rangeStartOffset, rangeEndOffset, range);
+        }
       }
     }
-
-    const topNode = topOffset.getNodeOffsetInfo().getRootNode();
-    const bottomNode = bottomOffset.getNodeOffsetInfo().getRootNode();
 
     if (topNode.isInDocument() && bottomNode.isInDocument() && topNodeIndex !== bottomNodeIndex) {
       document.mergeNodes(topNode, bottomNode);

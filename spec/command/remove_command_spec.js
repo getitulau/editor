@@ -8,6 +8,7 @@ import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
@@ -842,6 +843,117 @@ describe('RemoveCommand', () => {
       new RemoveCommand(true).execute(doc);
       expect(doc.getNodeAt(1)).toBe(list);
       expect(item.getContent().getText()).toBe('🇺🇦'.repeat(99) + text);
+    });
+  });
+
+  describe('removing selected list items', () => {
+    function model(text, nodeType = 'paragraph') {
+      if (Array.isArray(text)) {
+        return {nodeType: 'list', childNodes: text.map(item => model(item, 'list-item'))};
+      }
+      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      return {nodeType, content: {text, styles: {font: [font]}}};
+    }
+
+    function selectItems(items, from, to) {
+      const list = doc.nodeFromModel(model(items));
+      doc.replaceNode(doc.getNodeAt(1), list);
+      doc.getSelection().setAndUpdateSelection(
+          new Range(list.getRangeOffsetForOffset(from), list.getRangeOffsetForOffset(to)));
+    }
+
+    async function checkAcrossNodes(command, first, from, last, to, expected) {
+      const top = doc.nodeFromModel(model(first));
+      const bottom = doc.nodeFromModel(model(last));
+      doc.replaceNode(doc.getNodeAt(0), top);
+      doc.replaceNode(doc.getNodeAt(1), bottom);
+      const start = top.getRangeOffsetForOffset(from);
+      const end = bottom.getRangeOffsetForOffset(to);
+      doc.getSelection().setAndUpdateSelection(new Range(start, end));
+      const models = () => Array.from({length: doc.getNodeCount()}, (_, i) => doc.getNodeAt(i).toModel());
+      const text = node => node.childNodes ? node.childNodes.map(text) : node.content.text;
+      const before = models();
+      const commands = doc.getCommandManager();
+      commands.executeCommand(command);
+      await waitFor(() => !commands.executionInProgress());
+      const after = models();
+      expect(after.map(text)).toEqual(expected);
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(models()).toEqual(before);
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(models()).toEqual(after);
+    }
+
+    it.each([
+      ['a paragraph into a list', 'Top', 0, ['A', 'B', 'C'], 3, ['X', ['C']]],
+      ['a list into a paragraph', ['A', 'B'], 2, 'End', 3, [['A', 'X']]],
+      ['a list into part of a paragraph', ['A', 'B'], 2, 'End', 1, [['A', 'Xnd']]],
+      ['a whole item into part of another list', ['A', 'B'], 2, ['CD', 'E'], 1, [['A', 'XD', 'E']]],
+      ['part of an item into another list', ['AB'], 1, ['C', 'E'], 1, [['AX', 'E']]],
+    ])('replaces text from %s without joining adjacent items', (_, first, from, last, to, expected) =>
+      checkAcrossNodes(new InsertTextCommand('X'), first, from, last, to, expected));
+
+    it('keeps the first item nested when replacing through part of a later item', () => {
+      selectItems(['A', ['B'], 'CD'], 2, 5);
+      RemoveCommand.forReplacement().execute(doc);
+      const list = doc.getNodeAt(1);
+      expect(list.getChildCount()).toBe(2);
+      expect(list.getChildNodeAt(1)).toBeInstanceOf(List);
+      expect(list.getChildNodeAt(1).toPlainText()).toBe('D');
+    });
+
+    it.each([
+      ['in the middle', ['A', 'B', 'C', 'D'], 2, 5, ['A', '', 'D']],
+      ['backward at the end', ['A', 'B', 'C'], 5, 2, ['A', '']],
+      ['up to a partial item', ['A', 'B', 'CD'], 2, 5, ['A', 'D']],
+    ])('leaves the insertion point for a replacement %s', (_, items, from, to, expected) => {
+      selectItems(items, from, to);
+      const before = doc.getNodeAt(1).toModel();
+      const command = RemoveCommand.forReplacement();
+      const check = () => {
+        const list = doc.getNodeAt(1);
+        expect(list.toModel().childNodes.map(item => item.content.text)).toEqual(expected);
+        const caret = doc.getSelection().getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+        expect(caret.getNode()).toBe(list.getChildNodeAt(1));
+        expect(caret.getNodeOffset()).toBe(0);
+      };
+      command.execute(doc);
+      check();
+      command.undo(doc);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      command.redo(doc);
+      check();
+    });
+
+    it('keeps the first item at its depth when replacing a whole nested list', () => {
+      const list = doc.getNodeAt(1);
+      const nested = list.getChildNodeAt(1);
+      const start = list.getChildNodeAt(0).getLength() + 1;
+      const end = start + nested.getLength();
+      doc.getSelection().setAndUpdateSelection(
+          new Range(list.getRangeOffsetForOffset(start), list.getRangeOffsetForOffset(end)));
+      RemoveCommand.forReplacement().execute(doc);
+      expect(list.getChildNodeAt(1)).toBeInstanceOf(List);
+      expect(nested.getChildCount()).toBe(1);
+      expect(nested.getLength()).toBe(0);
+    });
+
+    it('removes the items themselves when there is no replacement', () => {
+      selectItems(['A', 'B', 'C', 'D'], 2, 5);
+      new RemoveCommand().execute(doc);
+      expect(doc.getNodeAt(1).toModel().childNodes.map(item => item.content.text)).toEqual(['A', 'D']);
+    });
+
+    it('keeps the empty item on redo after a cancelled composition', () => {
+      selectItems(['A', 'B', 'C', 'D'], 2, 5);
+      const command = RemoveCommand.forReplacement();
+      command.execute(doc);
+      command.finishReplacement(false);
+      command.undo(doc);
+      command.redo(doc);
+      expect(doc.getNodeAt(1).toModel().childNodes.map(item => item.content.text)).toEqual(['A', '', 'D']);
     });
   });
 

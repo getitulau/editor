@@ -918,6 +918,100 @@ test.describe('history and the clipboard', () => {
     }, type);
   }
 
+  test.describe('replacing whole list items', () => {
+    const labs = 'Labs: 30%';
+    const quizzes = 'Quizzes: 20%';
+    const midterm = 'Midterm exam: 20%';
+    const final = 'Final exam: 30%';
+
+    async function copyList(page) {
+      await clickAt(page, labs, 0);
+      await clickAt(page, quizzes, quizzes.length, {shift: true});
+      return copy(page, 'application/vnd.itulau-document-slice');
+    }
+
+    async function checkReplacement(page, before, count, ...inserted) {
+      const expected = [...before];
+      const index = before.indexOf(quizzes);
+      expected.splice(index, count, ...inserted);
+      expect(await texts(page)).toEqual(expected);
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await texts(page)).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      expect(await texts(page)).toEqual(expected);
+      await page.keyboard.type('!');
+      expected[index + inserted.length - 1] += '!';
+      expect(await texts(page)).toEqual(expected);
+    }
+
+    test('keeps typed text separate from the next item', async ({page}) => {
+      const before = await texts(page);
+      await clickAt(page, quizzes, 0);
+      await clickAt(page, midterm, midterm.length, {shift: true});
+      await page.keyboard.type('X');
+      await checkReplacement(page, before, 2, 'X');
+    });
+
+    test('pastes from a paragraph into a list without taking the next bullet', async ({page}) => {
+      const before = await texts(page);
+      const expected = [...before];
+      expected.splice(before.indexOf('Grading'), 3, 'X');
+      await clickAt(page, 'Grading', 0);
+      await clickAt(page, quizzes, quizzes.length, {shift: true});
+      await paste(page, {'text/plain': 'X'});
+      expect(await texts(page)).toEqual(expected);
+      await expect(page.locator('.itulau-list-item', {hasText: midterm})).toHaveCount(1);
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await texts(page)).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      expect(await texts(page)).toEqual(expected);
+      await page.keyboard.type('!');
+      await expect(page.locator('.itulau-paragraph', {hasText: 'X!'})).toHaveCount(1);
+    });
+
+    test('keeps plain text separate from the previous item after a backward selection', async ({page}) => {
+      const before = await texts(page);
+      await clickAt(page, final, final.length);
+      await clickAt(page, quizzes, 0, {shift: true});
+      await paste(page, {'text/plain': 'X'});
+      await checkReplacement(page, before, 3, 'X');
+    });
+
+    test('keeps an empty item after a pasted list', async ({page}) => {
+      const entries = await copyList(page);
+      await clickAt(page, midterm, midterm.length);
+      await page.keyboard.press('Enter');
+      const before = await texts(page);
+      await clickAt(page, quizzes, 0);
+      await clickAt(page, midterm, midterm.length, {shift: true});
+      await paste(page, entries);
+      await checkReplacement(page, before, 2, labs, quizzes);
+    });
+
+    test('keeps both neighbours when the selection crosses a pasted list', async ({page}) => {
+      const entries = await copyList(page);
+      await clickAt(page, quizzes, quizzes.length);
+      await paste(page, entries);
+      const before = await texts(page);
+      await clickAt(page, quizzes, 0);
+      await clickAt(page, midterm, midterm.length, {shift: true});
+      await page.keyboard.type('X');
+      await checkReplacement(page, before, 4, 'X');
+    });
+
+    test('Enter creates one blank item and stays in the list', async ({page}) => {
+      const items = page.locator('.itulau-list-item');
+      const count = await items.count();
+      await clickAt(page, quizzes, 0);
+      await clickAt(page, midterm, midterm.length, {shift: true});
+      await page.keyboard.press('Enter');
+      await expect(items).toHaveCount(count - 1);
+      const after = await texts(page);
+      const index = after.indexOf(labs);
+      expect(after.slice(index, index + 3)).toEqual([labs, '', final]);
+    });
+  });
+
   test('copies just the break between list items as plain text and HTML', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
     await page.keyboard.press('Shift+ArrowRight');

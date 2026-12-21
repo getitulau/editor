@@ -102,9 +102,11 @@ export class List extends BranchNode {
    * are joined. A list left with no items keeps one empty item.
    * @param startOffset The zero-based offset at which to begin removing.
    * @param endOffset The zero-based offset before which to end removing.
-   * @param currentSelectionRange The document's current selection.
+   * @param currentSelectionRange The selection being removed.
+   * @param keepFirstItem Clear the first selected item in place so replacement text stays at the same depth.
    */
-  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null): void {
+  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null,
+      keepFirstItem = false): void {
     const nodesToRemove: Array<List | ListItem> = [];
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
@@ -127,17 +129,17 @@ export class List extends BranchNode {
         const start = intersection.start - loopStartOffset;
         const end = intersection.end - loopStartOffset;
 
-        if (start === 0 && end === child.getLength()) {
-          // A selection within this one item clears its text but keeps the item.
-          if (child instanceof ListItem &&
-              currentSelectionRange?.getStartRangeOffset().getNode() === child &&
-              currentSelectionRange?.getEndRangeOffset().getNode() === child) {
-            child.removeAt(start, end);
-          } else {
-            nodesToRemove.push(child);
-          }
+        // Follow the start into a nested list even when the selection covers that list in full.
+        const keep = keepFirstItem && loopStartOffset <= startOffset;
+        const onlyItem = child instanceof ListItem &&
+            currentSelectionRange?.getStartRangeOffset().getNode() === child &&
+            currentSelectionRange?.getEndRangeOffset().getNode() === child;
+        if (start === 0 && end === childLength && !keep && !onlyItem) {
+          nodesToRemove.push(child);
+        } else if (child instanceof List) {
+          child.removeAt(start, end, currentSelectionRange, keep);
         } else {
-          child.removeAt(start, end, currentSelectionRange);
+          child.removeAt(start, end);
         }
       }
 
