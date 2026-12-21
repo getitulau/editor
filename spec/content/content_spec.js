@@ -130,6 +130,15 @@ describe('Content', () => {
       expect(content.toHtmlString()).toContain(text);
     });
 
+    it('keeps the Unicode hyphen when the font has its own glyph', () => {
+      const text = 'well\u2010being';
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const line = convertStringToDom(content.toHtmlString(true));
+      expect(line.textContent).toBe(text);
+    });
+
     it('uses the default family on screen and the requested family in copied HTML', () => {
       const font = [{variation: 'Missing Book:i7', size: 12, offsets: [{start: 0, end: 4}]}];
       const content = new Content('Book', {font});
@@ -157,6 +166,7 @@ describe('Content', () => {
           expect(getComputedStyle(element).textDecorationLine).toBe(decoration);
           expect(getComputedStyle(element).fontSize).not.toBe('0px');
         }
+        expect(run.querySelector('.itulau-missing-space').textContent).toMatch(/^ +$/);
         expect(getComputedStyle(run.querySelector('.itulau-missing-glyph')).textDecorationSkipInk).toBe('none');
       } finally {
         line.dispose();
