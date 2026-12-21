@@ -7,7 +7,6 @@
  */
 import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
-import {unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
@@ -144,10 +143,7 @@ describe('Document', () => {
         }
       }));
   const documentModel = new DocumentModel();
-  documentModel.content = [
-      unsafeClone(contentJson),
-      unsafeClone(contentJson),
-  ];
+  documentModel.content = [contentJson, contentJson];
   let fakeEditorContainer = createElement('div');
   /** @type {!Document} */
   let doc;
@@ -202,6 +198,20 @@ describe('Document', () => {
   });
 
   describe('Models', () => {
+    it('keeps the styles of a list and its empty item independent of the model', () => {
+      const defaultStyles = {font: {variation: 'Liberation Sans:n4', size: 12}};
+      const item = {nodeType: 'list-item', content: {text: '', styles: {}, nodeStyles: {}, defaultStyles}};
+      const model = {nodeType: 'list', nodeStyles: {}, childNodes: [item]};
+      const original = structuredClone(model);
+      const list = doc.nodeFromModel(model);
+      doc.appendNode(list);
+      const content = list.getChildNodeAt(0).getContent();
+      content.addTextStyle('underline', {});
+
+      expect(content.getDefaultStyles().underline).toEqual({});
+      expect(model).toEqual(original);
+    });
+
     it('should save a nested list\'s indent of 0, so the list loads with it again', () => {
       const item = (text) => ({
         'nodeType': 'list-item',
@@ -212,11 +222,10 @@ describe('Document', () => {
           },
         },
       });
-      // Loads a copy: the document fills the defaults into the model it's given.
       const load = (listModel) => {
         dispose(doc);
         keyHandler = new KeyHandler(document);
-        doc = new Document(keyHandler, Object.assign(new DocumentModel(), {'content': [unsafeClone(listModel)]}));
+        doc = new Document(keyHandler, Object.assign(new DocumentModel(), {'content': [listModel]}));
         doc.render(fakeEditorContainer);
         return doc.getNodeAt(0);
       };

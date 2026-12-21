@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests opening with saved fonts, closing during a download, rendering in a scroll container, the caret
- * after an input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
+ * @fileoverview Tests opening a host's model, loading fonts, rendering in a scroll container, the caret after an
+ * input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.js';
 import {EditorRenderer} from '../src/editor_renderer.ts';
@@ -30,7 +30,7 @@ function paragraph(text) {
   };
 }
 
-describe('Editor while fonts load', () => {
+describe('Opening an editor', () => {
   let container;
   let editor;
 
@@ -43,6 +43,27 @@ describe('Editor while fonts load', () => {
   afterEach(() => {
     editor.dispose();
     container.remove();
+  });
+
+  it('keeps the host model and repeated paragraphs independent when pasting', async () => {
+    const node = paragraph('Kyiv city');
+    const model = {content: [node, node]};
+    const original = structuredClone(model);
+    editor = new Editor(model);
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+
+    const doc = editor.getDocument();
+    const caret = doc.getNodeAt(0).getRangeOffsetForOffset(4);
+    doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+    const event = new ClipboardEvent('paste', {clipboardData: new DataTransfer(), cancelable: true});
+    event.clipboardData.setData('text/plain', 'X');
+    container.querySelector('.itulau-input').dispatchEvent(event);
+    await waitFor(() => !doc.getCommandManager().executionInProgress());
+
+    expect(doc.getNodeAt(0).toPlainText()).toBe('KyivX city');
+    expect(model).toEqual(original);
+    expect(doc.getNodeAt(1).getContent().getTextStyles()).toEqual(original.content[1].content.styles);
   });
 
   it('names all missing families before layout and opens once the host supplies them', async () => {

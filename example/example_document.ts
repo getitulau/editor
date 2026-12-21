@@ -25,7 +25,7 @@ export interface ModelOptions {
 /** @return The document as the editor's model, with its nodes repeated `copies` times. */
 export function documentModel({title, content}: ExampleDocument,
     {copies, pageless, paperSize}: ModelOptions): DocumentModel {
-  const nodes = Array.from({length: copies}, () => structuredClone(content)).flat();
+  const nodes = Array.from({length: copies}, () => content).flat();
   // The example's nodes are plain objects in the JSON format, typed only as objects.
   return {
     title,

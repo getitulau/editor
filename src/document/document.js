@@ -21,7 +21,7 @@ import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {Selection} from '../selection/selection.ts';
-import {isEmpty, isObject} from '../utils/object.ts';
+import {isEmpty, isObject, unsafeClone} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
 import {dispose} from '../utils/disposable.ts';
 import {Component} from '../ui/component.ts';
@@ -373,7 +373,7 @@ export class Document extends Component {
           }
         });
 
-        return new List(listItems, model.nodeStyles);
+        return new List(listItems, unsafeClone(model.nodeStyles));
     }
 
     throw new Error('Unknown node type');

@@ -1320,11 +1320,10 @@ export class Content {
     return newContent;
   }
 
-  /**
-   * Creates a content from its JSON model.
-   */
+  /** Creates content from its JSON model with independent styles, since edits change style ranges in place. */
   static createFromModel(model: NodeContentModel): Content {
-    return new Content(model.text, model.styles, model.nodeStyles, model.defaultStyles);
+    return new Content(model.text, unsafeClone(model.styles), unsafeClone(model.nodeStyles),
+        unsafeClone(model.defaultStyles));
   }
 
   /**

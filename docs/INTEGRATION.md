@@ -34,6 +34,10 @@ listen(editor, EditorEventType.READY, () => {
 editor.render(document.getElementById('editor'));
 ```
 
+Keep the model unchanged until `EditorEventType.READY`. The editor reads the font names first and
+builds the document once the fonts load. Each node gets its own styles, so opening and editing leave
+your model unchanged and you can reuse it to open the original document.
+
 Call `editor.dispose()` to remove the editor. You can do this while fonts are loading. In that case the editor
 won't take focus or fire `EditorEventType.READY` when they finish loading.
 

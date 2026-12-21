@@ -854,6 +854,31 @@ test.describe('history and the clipboard', () => {
     expect(entries['text/html'].match(/<li\b/g)).toHaveLength(2);
   });
 
+  test('keeps bold on the same letters when redoing a list paste after typing', async ({page}) => {
+    await clickAt(page, 'Quizzes: 20%', 'Quizzes: '.length);
+    await clickAt(page, 'Quizzes: 20%', 'Quizzes: 20%'.length, {shift: true});
+    await page.keyboard.press('ControlOrMeta+b');
+    await clickAt(page, 'Labs: 30%', 0);
+    await clickAt(page, 'Quizzes: 20%', 'Quizzes: 20%'.length, {shift: true});
+    const entries = await copy(page, 'application/vnd.itulau-document-slice');
+    await clickAt(page, 'Cells, membranes', 5);
+    await paste(page, entries);
+    const items = page.locator('.itulau-line').filter({hasText: 'Quizzes: 20%'});
+    await expect(items).toHaveCount(2);
+    const bold = items.first().getByText('20%', {exact: true});
+    await expect(bold).toHaveCSS('font-weight', '700');
+
+    await clickAt(page, 'Quizzes: 20%', 1);
+    await page.keyboard.type('X');
+    expect(await texts(page)).toContain('QXuizzes: 20%');
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(items).toHaveCount(1);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(items).toHaveCount(2);
+    await expect(bold).toHaveCSS('font-weight', '700');
+  });
+
   test('keeps bold text copied from after the last list item through undo and redo', async ({page}) => {
     await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length);
     await clickAt(page, 'Lab safety rules', 'Lab safety'.length, {shift: true});

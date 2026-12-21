@@ -8,6 +8,7 @@ import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
@@ -200,6 +201,58 @@ describe('TypingHandler', () => {
       expect(doc.getNodeAt(1).toModel()).toEqual(pasted);
       return pasted.childNodes;
     }
+
+    async function editPastedItem() {
+      const list = doc.getNodeAt(1);
+      const caret = list.getRangeOffsetForOffset(4);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      const commands = doc.getCommandManager();
+      commands.executeCommand(new InsertTextCommand('X'));
+      await waitFor(() => !commands.executionInProgress());
+      expect(list.toPlainText()).toBe('ab\ncXd');
+    }
+
+    it('keeps the copied list intact when pasting again from matching HTML after typing', async () => {
+      const list = doc.nodeFromModel({nodeType: 'list', childNodes: [item('ab'), item('cd')]});
+      doc.appendNode(list);
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(new Range(
+          list.getRangeOffsetForOffset(0), list.getRangeOffsetForOffset(list.getLength())));
+      const copy = new ClipboardEvent('copy', {clipboardData: new DataTransfer(), cancelable: true});
+      typingHandler.getElement().dispatchEvent(copy);
+      const html = copy.clipboardData.getData('text/html');
+      const pasteHtml = async (offset) => {
+        const caret = doc.getNodeAt(0).getRangeOffsetForOffset(offset);
+        selection.setAndUpdateSelection(new Range(caret, caret));
+        const event = new ClipboardEvent('paste', {clipboardData: new DataTransfer(), cancelable: true});
+        event.clipboardData.setData('text/html', html);
+        typingHandler.getElement().dispatchEvent(event);
+        await waitFor(() => !doc.getCommandManager().executionInProgress());
+      };
+
+      await pasteHtml(5);
+      const original = doc.getNodeAt(1).toModel();
+      await editPastedItem();
+      await pasteHtml(2);
+      expect(doc.getNodeAt(1).toModel()).toEqual(original);
+    });
+
+    it('restores the original list styles when redoing a JSON paste after typing', async () => {
+      const caret = doc.getNodeAt(0).getRangeOffsetForOffset(5);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      await paste([{nodeType: 'list', childNodes: [item('ab'), item('cd')]}]);
+      const original = doc.getNodeAt(1).toModel();
+      await editPastedItem();
+
+      const commands = doc.getCommandManager();
+      commands.undo();
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeCount()).toBe(1);
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeAt(1).toModel()).toEqual(original);
+    });
 
     it('keeps breaks at both ends of a nested list and around an empty item in plain text and HTML', () => {
       const empty = {nodeType: 'list-item', content: {text: '', styles: {}, defaultStyles: {font: first}}};
