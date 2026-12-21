@@ -31,10 +31,10 @@ export const FONT_SIZES: readonly string[] =
     ['6', '8', '9', '10', '11', '12', '14', '18', '24', '30', '36', '48', '60', '72'];
 
 /** @return The visible font families and their weights. */
-export function getFontFamilies(): readonly FontFamily[] {
+export function getFontFamilies(configuration = env.fonts.Custom): readonly FontFamily[] {
   const manager = FontsManager.getInstance();
   const byName = new Map<string, Set<number>>();
-  for (const font of manager.getFonts(env.fonts.Custom)) {
+  for (const font of manager.getFonts(configuration)) {
     const name = font.getName();
     const weights = byName.get(name) ?? new Set<number>();
     weights.add(Number(font.getCssWeight()));

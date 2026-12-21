@@ -8,10 +8,9 @@
  */
 import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectValue} from 'react-aria-components';
 import type {Key} from 'react-aria-components';
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import type {RefObject} from 'react';
-import {env} from '../index.ts';
-import {FONT_SIZES, describeWeight, getFontFamilies, previewStyle} from './fonts.ts';
+import {FONT_SIZES, describeWeight, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
 import {useEditorSession, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
@@ -25,20 +24,20 @@ const SIZE_ITEMS = FONT_SIZES.map((id) => ({id}));
 export function FontFamilyPicker() {
   const session = useEditorSession();
   const {ready, fontFamily} = useFormat('ready', 'fontFamily');
-  const families = useMemo(getFontFamilies, [session, env.fonts]);
+  const {families, family} = useFontChoices(fontFamily);
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
   const onSelectionChange = (key: Key | null) => {
-    if (key != null && key !== fontFamily) {
+    if (key != null && key !== family?.name) {
       session.setFontFamily(String(key));
     } else {
       session.focus();
     }
   };
   return (
-    <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font" placeholder="Mixed fonts"
-        isDisabled={!ready} selectedKey={fontFamily} onSelectionChange={onSelectionChange}
-        onOpenChange={onOpenChange}>
+    <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
+        placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} selectedKey={family?.name ?? null}
+        onSelectionChange={onSelectionChange} onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
@@ -61,8 +60,7 @@ export function FontFamilyPicker() {
 export function FontWeightPicker() {
   const session = useEditorSession();
   const {ready, fontFamily, fontWeight} = useFormat('ready', 'fontFamily', 'fontWeight');
-  const families = useMemo(getFontFamilies, [session, env.fonts]);
-  const family = families.find((item) => item.name === fontFamily);
+  const {family} = useFontChoices(fontFamily);
   const weights = family?.weights ?? NO_WEIGHTS;
   const items = useMemo(() => weights.map((weight) => ({id: String(weight), weight})), [weights]);
   const selected = fontWeight != null && weights.includes(fontWeight) ? String(fontWeight) : null;
@@ -155,6 +153,14 @@ export function FontSizeField() {
       </Popover>
     </ComboBox>
   );
+}
+
+/** A document can use a family outside the menu or spell its name with different capitalization. */
+function useFontChoices(name: string | null) {
+  const session = useEditorSession();
+  const families = useSyncExternalStore(session.subscribe, session.getFontFamilies);
+  const key = name?.toLowerCase();
+  return {families, family: families.find((item) => item.name.toLowerCase() === key)};
 }
 
 /**

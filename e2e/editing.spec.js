@@ -1065,6 +1065,24 @@ test.describe('formatting', () => {
     expect(await style()).toMatch(/^italic 400 "?Liberation Mono/);
   });
 
+  test('draws the first letter in the chosen font without another download', async ({page}) => {
+    const requests = [];
+    page.on('request', (request) => {
+      if (/\.(ttf|otf)(\?|$)/i.test(request.url())) {
+        requests.push(request.url());
+      }
+    });
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.getByRole('button', {name: /Font$/}).first().click();
+    await page.getByRole('option', {name: 'Liberation Serif', exact: true}).click();
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await page.keyboard.type('X');
+
+    const line = page.locator('.itulau-line', {hasText: 'XLabs: 30%'});
+    await expect(line.getByText('X', {exact: true})).toHaveCSS('font-family', /Liberation Serif/);
+    expect(requests).toEqual([]);
+  });
+
   test('names a weight the font family lacks, kept from the family before', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     for (let i = 0; i < 4; i++) {

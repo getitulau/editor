@@ -60,8 +60,8 @@ env.fonts = {Custom: {Book: ['n4', 'i4', 'n7', 'i7']}};
   faces are installed and you can retry. Use a distinct name without commas, quotes or colons. Avoid CSS
   declarations under the same name. Measurements depend on the exact files.
 - Set `env.fonts` before mounting the editor. The picker offers `Custom` families and their listed variations
-  (`n4` is regular and `i7` is bold italic). Use `LoadOnly` for families the picker should omit. Registering a
-  family during editing lets you apply it after the promise resolves. It doesn't update an open picker.
+  (`n4` is regular and `i7` is bold italic). Use `LoadOnly` for families the picker should omit. The picker
+  shows a saved font outside the menu by name. Choosing a font never starts a download.
 - Replace the map to omit bundled families as in the example above. Opening loads all faces of the listed
   families plus Liberation Sans for unstyled text and Adobe NotDef for missing glyphs. The editor also loads
   any bundled family the document uses, even if the picker omits it. A different font file can change the layout.
@@ -86,6 +86,20 @@ font at the insertion point. Size, weight, italic and other formatting stay as c
 Serve the font files alongside the built modules. Enable Brotli or gzip for TTF, OTF and WebAssembly.
 If the page has a Content Security Policy, allow the requests in `connect-src` and allow WebAssembly
 compilation in `script-src`. Cross-origin files need CORS permission.
+
+### Adding a family while editing
+
+Register the files first, then pass the complete menu to the open React session. Every family in the menu
+must be loaded. Otherwise `setFontFamilies` throws a `FontLoadError` and leaves the menu and `env.fonts` unchanged.
+
+```js
+await registerFontFamily('Headings', [{source: '/fonts/headings.ttf'}]);
+session.setFontFamilies({...env.fonts.Custom, Headings: ['n4']});
+```
+
+The session updates the family and weight pickers, even if a menu is open. It sets `env.fonts.Custom` so
+new sessions on this page use the same list. `LoadOnly` stays unchanged. On a new page, register the files
+again before opening the first document. A longer list costs more time and memory at startup.
 
 ## Changing the document
 

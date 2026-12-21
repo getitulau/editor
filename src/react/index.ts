@@ -19,6 +19,7 @@ export {PageView} from './page_view.tsx';
 export {StatusBar} from './status_bar.tsx';
 export {ShortcutsDialog} from './shortcuts_dialog.tsx';
 export {ColorPicker} from './color_picker.tsx';
+export type {FontFamily} from './fonts.ts';
 export {FontFamilyPicker, FontSizeField, FontWeightPicker} from './font_controls.tsx';
 
 export {EditorSession, MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';

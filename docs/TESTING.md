@@ -67,6 +67,7 @@ the line heights, and Backspace at the start of the document.
 ## Fonts in the specs
 
 The shared setup loads Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.
+`spec/react/font_controls_spec.js` opens the pickers in a host layout and changes the menu while it is open.
 To check that a width matches what the editor draws, render a `Line` and measure the run in its content element.
 
 ## The interface
@@ -84,7 +85,8 @@ the metrics of Atkinson Hyperlegible Next. A paste in `e2e/editing.spec.js` chec
 with two fonts that reach different distances below the baseline. A second checks that highlights
 on consecutive lines touch even when a word is bold.
 The opening tests hold a font retry to check that the page stays empty, then check the alert, status bar,
-logged cause and **Try again** after a second failure.
+logged cause and **Try again** after a second failure. The formatting tests check that the first letter
+after a font change uses the chosen family without another download.
 A paste with two families checks that only the missing one changes and that the formatting survives
 undo, redo and a switch to the flow layout.
 Tests that open the document with `open()` check for unexpected console errors.

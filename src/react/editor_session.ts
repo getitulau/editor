@@ -14,6 +14,7 @@ import {
   Editor,
   EditorEventType,
   FontDetails,
+  FontLoadError,
   FontStylesCommand,
   Identifiers,
   IndentCommand,
@@ -29,6 +30,7 @@ import {
   SuperscriptCommand,
   TextStyle,
   TextStyleCommand,
+  env,
   listen,
   setFocusToEditor,
   unlisten,
@@ -36,7 +38,10 @@ import {
 import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
 import type {Event} from '../events/event.ts';
 import {resolvePaperSizeName} from '../document/paper_size.ts';
+import {hasFontFamily} from '../fonts/font_family.ts';
 import {toHex} from '../utils/color.ts';
+import {getFontFamilies} from './fonts.ts';
+import type {FontFamily} from './fonts.ts';
 
 /** A toggle the selection can have in part: null when it mixes both states. */
 export type Mixed = boolean | null;
@@ -160,6 +165,7 @@ export class EditorSession {
   private readonly listeners = new Set<() => void>();
   private format: Format = INITIAL_FORMAT;
   private outline: Outline = EMPTY_OUTLINE;
+  private fontFamilies: readonly FontFamily[] = [];
   private info: DocumentInfo;
   private outlineTimer = 0;
   private focusFrame = 0;
@@ -208,6 +214,23 @@ export class EditorSession {
   readonly getOutline = (): Outline => this.outline;
 
   readonly getInfo = (): DocumentInfo => this.info;
+
+  /** The families and weights offered in this session, including changes made while the menu is open. */
+  readonly getFontFamilies = (): readonly FontFamily[] => this.fontFamilies;
+
+  /**
+   * Replaces the open menu and the list for new sessions on this page. Register any new families first.
+   * If a family is unavailable, both lists stay unchanged and a FontLoadError names the missing families.
+   */
+  setFontFamilies(configuration: Record<string, string[]>): void {
+    const missing = Object.keys(configuration).filter((name) => !hasFontFamily(name));
+    if (missing.length) {
+      throw new FontLoadError(missing);
+    }
+    this.fontFamilies = getFontFamilies(configuration);
+    env.fonts.Custom = configuration;
+    this.notify();
+  }
 
   /** Whether the document is being laid out again, after a change of layout. */
   isRelayingOut(): boolean {
@@ -423,8 +446,10 @@ export class EditorSession {
   }
 
   private handleReady(): void {
-    // The styles configuration outlives the editor, so it keeps the listeners of the first start.
+    // Changing the layout replaces the editor. The menu and the listeners on the shared styles
+    // configuration belong to the session and survive that change.
     if (this.styleListeners.length === 0) {
+      this.fontFamilies = getFontFamilies();
       const configuration = this.editor.getDocument().getRuntimeTextStylesConfiguration();
       for (const type of Object.values(RuntimeTextStylesConfigurationEventType)) {
         const selectionMoved = type === RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE;

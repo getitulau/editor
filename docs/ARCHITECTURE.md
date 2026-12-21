@@ -129,7 +129,9 @@ the removal stays a separate undo step.
 
 - Opening collects the families in the text and in the default styles of empty paragraphs and list items.
   `FontsManager` loads those families, all of `env.fonts`, the default and the fallback before layout.
-  It reports all missing families together. The picker offers only `Custom`.
+  It reports all missing families together. The picker starts with `Custom`.
+- Registration makes a family available for layout. A host can update the open pickers and `env.fonts.Custom`
+  together with `session.setFontFamilies()`. This leaves the document's formatting unchanged.
 - Bundled and host families go through `registerFontFamily`. It loads each face from its file or from the bytes
   the host supplies, then adds the whole family to `document.fonts`. Opening another editor on the same page
   reuses the registrations. See [Configuring fonts](INTEGRATION.md#configuring-fonts).
