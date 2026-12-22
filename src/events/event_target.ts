@@ -23,11 +23,8 @@ export type Listener<E extends Event = Event> = (event: E) => unknown;
  */
 export type EventLike = string | Event | {type: string};
 
-/**
- * A registered listener. It is also the key returned by listen().
- */
-export interface ListenerKey {
-  type: string;
+/** A listener registered for one event type and phase. */
+interface ListenerKey {
   listener: Listener<never>;
   capture: boolean;
   scope: object | null | undefined;
@@ -65,16 +62,15 @@ export class EventTarget extends Disposable {
   }
 
   /**
-   * Adds a listener. Adding the same listener, phase and scope again returns
-   * the existing key.
+   * Adds a listener once per phase and scope. Registering a one-time listener again makes it permanent.
    * @param type Event type.
    * @param listener Called with the event.
    * @param useCapture Listen in the capture phase.
    * @param scope Value of 'this' in the listener; the target by default.
    */
   listen<E extends Event = Event>(type: string, listener: Listener<E>, useCapture = false,
-      scope?: object | null): ListenerKey {
-    return this.addListener(type, listener, false, useCapture, scope);
+      scope?: object | null): void {
+    this.addListener(type, listener, false, useCapture, scope);
   }
 
   /**
@@ -85,8 +81,8 @@ export class EventTarget extends Disposable {
    * @param scope Value of 'this' in the listener.
    */
   listenOnce<E extends Event = Event>(type: string, listener: Listener<E>, useCapture = false,
-      scope?: object | null): ListenerKey {
-    return this.addListener(type, listener, true, useCapture, scope);
+      scope?: object | null): void {
+    this.addListener(type, listener, true, useCapture, scope);
   }
 
   /**
@@ -106,60 +102,8 @@ export class EventTarget extends Disposable {
       return false;
     }
 
-    listeners[index].removed = true;
-    listeners.splice(index, 1);
-    if (listeners.length === 0) {
-      delete this.listeners[type];
-    }
+    this.removeListener(type, index);
     return true;
-  }
-
-  /**
-   * Removes a listener by the key listen() returned.
-   * @return Whether a listener was removed.
-   */
-  unlistenByKey(key: ListenerKey): boolean {
-    const listeners = this.listeners[key.type];
-    const index = listeners ? listeners.indexOf(key) : -1;
-    if (index < 0) {
-      return false;
-    }
-
-    key.removed = true;
-    listeners.splice(index, 1);
-    if (listeners.length === 0) {
-      delete this.listeners[key.type];
-    }
-    return true;
-  }
-
-  /**
-   * Removes all listeners, or all listeners of one type.
-   * @return The number of removed listeners.
-   */
-  removeAllListeners(type?: string): number {
-    let count = 0;
-    for (const listenerType of Object.keys(this.listeners)) {
-      if (type === undefined || listenerType === type) {
-        for (const key of this.listeners[listenerType]) {
-          key.removed = true;
-          count++;
-        }
-        delete this.listeners[listenerType];
-      }
-    }
-    return count;
-  }
-
-  /**
-   * @param type Event type; any type by default.
-   * @param capture Phase; any phase by default.
-   * @return Whether there are matching listeners.
-   */
-  hasListener(type?: string, capture?: boolean): boolean {
-    const types = type === undefined ? Object.keys(this.listeners) : [type];
-    return types.some((listenerType) => (this.listeners[listenerType] || []).some(
-        (key) => capture === undefined || key.capture === capture));
   }
 
   /**
@@ -195,7 +139,7 @@ export class EventTarget extends Disposable {
     for (const key of [...listeners]) {
       if (!key.removed && key.capture === capture) {
         if (key.callOnce) {
-          this.unlistenByKey(key);
+          this.removeListener(type, listeners.indexOf(key));
         }
         result = (key.listener as Listener).call(key.scope || this, event) !== false && result;
       }
@@ -203,62 +147,53 @@ export class EventTarget extends Disposable {
     return result && !event.defaultPrevented;
   }
 
-  /**
-   * Native EventTarget API, so code that only knows DOM events can listen too.
-   */
-  addEventListener<E extends Event = Event>(type: string, listener: Listener<E> | {handleEvent: Listener<E>} | null,
-      options?: boolean | AddEventListenerOptions): void {
-    if (listener) {
-      const fn = typeof listener === 'function' ? listener : listener.handleEvent;
-      const capture = typeof options === 'object' ? !!options.capture : !!options;
-      const once = typeof options === 'object' && !!options.once;
-      once ? this.listenOnce(type, fn, capture, typeof listener === 'function' ? undefined : listener) :
-          this.listen(type, fn, capture, typeof listener === 'function' ? undefined : listener);
-    }
-  }
-
-  /**
-   * Native EventTarget API counterpart of {@link addEventListener}.
-   */
-  removeEventListener<E extends Event = Event>(type: string,
-      listener: Listener<E> | {handleEvent: Listener<E>} | null,
-      options?: boolean | EventListenerOptions): void {
-    if (listener) {
-      const fn = typeof listener === 'function' ? listener : listener.handleEvent;
-      const capture = typeof options === 'object' ? !!options.capture : !!options;
-      this.unlisten(type, fn, capture, typeof listener === 'function' ? undefined : listener);
-    }
-  }
-
+  /** Releases the listeners and detaches the target from its parent. */
   protected override disposeInternal(): void {
     super.disposeInternal();
     this.removeAllListeners();
     this.parentEventTarget = null;
   }
 
+  /** Removes all listeners so even a dispatch in progress skips the remaining callbacks. */
+  private removeAllListeners(): void {
+    for (const type of Object.keys(this.listeners)) {
+      for (const key of this.listeners[type]) {
+        key.removed = true;
+      }
+      delete this.listeners[type];
+    }
+  }
+
+  /** Removes a listener from the live list and marks it in any dispatch already in progress. */
+  private removeListener(type: string, index: number): void {
+    const listeners = this.listeners[type];
+    listeners[index].removed = true;
+    listeners.splice(index, 1);
+    if (listeners.length === 0) {
+      delete this.listeners[type];
+    }
+  }
+
+  /** Registers a listener without duplicating it or shortening its lifetime. */
   private addListener(type: string, listener: Listener<never>, callOnce: boolean, useCapture: boolean,
-      scope: object | null | undefined): ListenerKey {
+      scope: object | null | undefined): void {
     const listeners = this.listeners[type] || (this.listeners[type] = []);
     const index = findListenerIndex(listeners, listener, useCapture, scope);
 
     if (index > -1) {
-      const key = listeners[index];
       if (!callOnce) {
-        key.callOnce = false;
+        listeners[index].callOnce = false;
       }
-      return key;
+      return;
     }
 
-    const key: ListenerKey = {
-      type,
+    listeners.push({
       listener,
       capture: !!useCapture,
       scope,
       callOnce,
       removed: false,
-    };
-    listeners.push(key);
-    return key;
+    });
   }
 }
 

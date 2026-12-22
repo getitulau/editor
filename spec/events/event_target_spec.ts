@@ -35,6 +35,18 @@ describe('EventTarget', () => {
       expect(received).toEqual([['child', 2, false], ['parent', 2, false]]);
     });
 
+    it('skips the remaining listeners when the first listener disposes the target', () => {
+      const listener = vi.fn();
+      child.listen('change', () => child.dispose());
+      child.listen('change', listener);
+      child.listen('save', listener);
+
+      child.dispatchEvent('change');
+      child.dispatchEvent('save');
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
     it('should not reach the parent once a listener stops propagation', () => {
       const parentListener = vi.fn();
       child.listen('change', (e: Event) => e.stopPropagation());

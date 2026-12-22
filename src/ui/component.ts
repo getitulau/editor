@@ -350,15 +350,10 @@ export class Component extends EventTarget {
     return this.children && child ? this.children.indexOf(child) : -1;
   }
 
-  /**
-   * Calls a function for each child.
-   * @param fn Called with the child and its index.
-   * @param scope Value of 'this' in fn.
-   */
-  forEachChild<T = unknown>(fn: (this: T, child: Component, index: number) => unknown,
-      scope?: T): void {
+  /** Calls the function with each child and its index, in child order. */
+  forEachChild(fn: (child: Component, index: number) => unknown): void {
     if (this.children) {
-      this.children.forEach(fn, scope);
+      this.children.forEach(fn);
     }
   }
 

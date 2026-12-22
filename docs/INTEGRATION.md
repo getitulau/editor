@@ -38,6 +38,9 @@ Keep the model unchanged until `EditorEventType.READY`. The editor reads the fon
 builds the document once the fonts load. Each node gets its own styles, so opening and editing leave
 your model unchanged and you can reuse it to open the original document.
 
+Use `listen` or `listenOnce` from `@itulau/editor` for editor events. To stop listening, call `unlisten` with
+the same arguments, including the original callback.
+
 Call `editor.dispose()` to remove the editor. You can do this while fonts are loading. In that case the editor
 won't take focus or fire `EditorEventType.READY` when they finish loading.
 
