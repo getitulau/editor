@@ -60,7 +60,7 @@ describe('EditorSession', () => {
         'AtkinsonHyperlegibleNext-Italic.ttf', 'AtkinsonHyperlegibleNext.ttf',
       ]);
       session.setLayout(true);
-      await waitFor(() => !session.isRelayingOut());
+      await waitFor(() => session.getFormat().ready);
       expect(load).toHaveBeenCalledTimes(2);
     } finally {
       env.fonts = fonts;
@@ -110,7 +110,7 @@ describe('EditorSession', () => {
 
     session.setPaperSize('B5');
 
-    expect(session.isRelayingOut()).toBe(true);
+    expect(session.getFormat().ready).toBe(false);
     await waitFor(() => session.getFormat().ready);
     expect(session.getInfo()).toEqual(expect.objectContaining({paperName: 'Letter', pageWidth: 8.5, pageHeight: 11}));
   });
@@ -124,7 +124,7 @@ describe('EditorSession', () => {
 
     session.setPaperSize('B5');
 
-    expect(session.isRelayingOut()).toBe(false);
+    expect(session.getFormat().ready).toBe(true);
     expect(session.getInfo()).toBe(info);
     session.undo();
     await waitFor(() => session.getFormat().align === 'left');

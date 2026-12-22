@@ -2,12 +2,11 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The event a Selection dispatches when its range changes, and where the change came from.
- * Listen for SelectionEventType.SELECTION_CHANGED on the selection to read the new range.
+ * @fileoverview Listen for SelectionEventType.SELECTION_CHANGED to find out which selection changed
+ * and where the change came from.
  */
 import {SelectionEventType} from './selection_event_type.ts';
 import {Event} from '../events/event.ts';
-import type {Range} from '../range/range.ts';
 import type {Selection} from './selection.ts';
 
 /**
@@ -27,27 +26,17 @@ export type SelectionSource = typeof SelectionSource[keyof typeof SelectionSourc
  */
 export class SelectionChangedEvent extends Event {
   private readonly selection: Selection;
-  private readonly selectionRange: Range;
   private readonly source: SelectionSource;
 
   /**
    * @param target The selection that changed.
-   * @param selectionRange The new range.
    * @param source Where the change came from.
    */
-  constructor(target: Selection, selectionRange: Range, source: SelectionSource) {
+  constructor(target: Selection, source: SelectionSource) {
     super(SelectionEventType.SELECTION_CHANGED, target);
 
     this.selection = target;
-    this.selectionRange = selectionRange;
     this.source = source;
-  }
-
-  /**
-   * @return The new range.
-   */
-  getSelectionRange(): Range {
-    return this.selectionRange;
   }
 
   /**

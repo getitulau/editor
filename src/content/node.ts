@@ -268,11 +268,6 @@ export abstract class Node extends Component {
   abstract getBottommostOffsetByX(x: number): RangeOffset;
 
   /**
-   * @return The height of the node's content in pixels.
-   */
-  abstract getHeight(): number;
-
-  /**
    * @return Whether the node has any content.
    */
   abstract hasContent(): boolean;
@@ -292,13 +287,6 @@ export abstract class Node extends Component {
    * @param selectedContentOnly Whether to include only the selected content.
    */
   abstract toModel(selectedContentOnly?: boolean): BranchNodeModel | LeafNodeModel;
-
-  /**
-   * @return The node's JSON model as a string.
-   */
-  toJSON(): string {
-    return JSON.stringify(this.toModel());
-  }
 
   /**
    * Gets the node's content as plain text.

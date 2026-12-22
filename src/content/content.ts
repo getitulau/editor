@@ -47,7 +47,6 @@ type InlineStyles = Record<string, RangedStyle[]>;
 interface WordWidths {
   startOffset: number;
   endOffset: number;
-  endOffsetWithoutLeadingWhitespace: number;
   width: number;
   widthWithoutLeadingWhitespace: number;
   charsMap: number[];
@@ -549,7 +548,7 @@ export class Content {
   /**
    * Measures each word for line wrapping, including its range, its width with and without trailing whitespace
    * and each character's width.
-   * The fields named "LeadingWhitespace" are about that whitespace at the word's end.
+   * widthWithoutLeadingWhitespace excludes the whitespace at the word's end.
    */
   getWordsWidthsMap(): WordWidths[] {
     const wordList = this.getWords();
@@ -593,7 +592,6 @@ export class Content {
       wordsWidthsMap.push({
         startOffset: loopStartOffset,
         endOffset: endOffset,
-        endOffsetWithoutLeadingWhitespace: loopEndOffsetWithoutLeadingWhitespace,
         width: widthWithLeadingWhitespace,
         widthWithoutLeadingWhitespace: widthWithoutLeadingWhitespace,
         charsMap: loopCharsMap
@@ -1283,13 +1281,6 @@ export class Content {
     }
 
     return model;
-  }
-
-  /**
-   * @return The JSON model as a string.
-   */
-  toJSON(): string {
-    return JSON.stringify(this.toModel());
   }
 
   /**

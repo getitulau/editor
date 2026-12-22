@@ -3,39 +3,8 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Small value types for geometry and number ranges: Coordinate,
- * Size, Rect and NumberRange.
+ * @fileoverview Size and Rect describe layout geometry. NumberRange represents a numeric interval.
  */
-
-/**
- * A point with x and y coordinates.
- */
-export class Coordinate {
-  x: number;
-  y: number;
-
-  /**
-   * @param x Left coordinate.
-   * @param y Top coordinate.
-   */
-  constructor(x = 0, y = 0) {
-    this.x = x;
-    this.y = y;
-  }
-
-  /**
-   * Compares coordinates for equality.
-   */
-  static equals(a: Coordinate | null, b: Coordinate | null): boolean {
-    if (a === b) {
-      return true;
-    }
-    if (!a || !b) {
-      return false;
-    }
-    return a.x === b.x && a.y === b.y;
-  }
-}
 
 /**
  * Width and height of an object.
@@ -64,19 +33,6 @@ export class Rect {
     this.top = top;
     this.width = width;
     this.height = height;
-  }
-
-  /**
-   * Compares rectangles for equality.
-   */
-  static equals(a: Rect | null, b: Rect | null): boolean {
-    if (a === b) {
-      return true;
-    }
-    if (!a || !b) {
-      return false;
-    }
-    return a.left === b.left && a.width === b.width && a.top === b.top && a.height === b.height;
   }
 }
 

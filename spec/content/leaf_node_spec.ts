@@ -382,7 +382,7 @@ describe('LeafNode', () => {
       leafNode.appendText(contentToInsert);
 
       expect(leafNode.getContent().getText()).toEqual(expectedText);
-      expect(leafNode.getContent().toJSON()).toEqual(expectedContent.toJSON());
+      expect(leafNode.getContent().toModel()).toEqual(expectedContent.toModel());
 
       dispose(leafNode);
     });
@@ -796,7 +796,7 @@ describe('LeafNode', () => {
 
       expect(leafNode.getContent().getText()).toEqual(text);
       expect(leafNode.getChildCount()).toBeGreaterThan(1);
-      expect(leafNode.getContent().toJSON()).toEqual(content.toJSON());
+      expect(leafNode.getContent().toModel()).toEqual(content.toModel());
 
       dispose(leafNode);
     });
@@ -876,8 +876,8 @@ describe('LeafNode', () => {
 
       leafNode.render(fakeParentElement);
 
-      expect(leafNode.getContentAt(18, 40).toJSON()).toEqual(
-          expectedContent.toJSON());
+      expect(leafNode.getContentAt(18, 40).toModel()).toEqual(
+          expectedContent.toModel());
 
       dispose(leafNode);
     });
@@ -980,7 +980,7 @@ describe('LeafNode', () => {
       leafNode.render(fakeParentElement);
 
       const result = leafNode.cut(18, 40);
-      expect(result.toJSON()).toEqual(cuttedContent.toJSON());
+      expect(result.toModel()).toEqual(cuttedContent.toModel());
       expect(leafNode.getContent().getText()).toEqual(expectedTextResult);
 
       dispose(leafNode);
@@ -1349,8 +1349,8 @@ describe('LeafNode', () => {
     });
   });
 
-  describe('test .toJSON(...) method', () => {
-    it('should return JSON representation of leaf node', () => {
+  describe('toModel', () => {
+    it('includes the node type and its text in the model', () => {
       let text = '𐐀Lorem 𝌆"ƒ∂𐐀Lorem 𝌆ipsumµ≤ååßß∂∂ƒƒ©©˙˙∆∆.˚.';
       let content =
           new Content(text, {
@@ -1367,9 +1367,9 @@ describe('LeafNode', () => {
       let leafNode = new LeafNodeWrapper(content);
       leafNode.render(fakeParentElement);
 
-      const result: {nodeType: string, content: object} = JSON.parse(leafNode.toJSON());
+      const result = leafNode.toModel();
       expect(result.nodeType).toEqual('FakeLeafNode');
-      expect(result.content).toBeDefined();
+      expect(result.content.text).toBe(text);
 
       dispose(leafNode);
     });

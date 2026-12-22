@@ -290,7 +290,7 @@ describe('Layout after editing', () => {
         }
         expect(gaps.length, `${gaps.join(' | ')} -- ${message()}`).toBe(0);
         fresh = freshLayout(settings);
-        expect(RuntimeTextStylesConfiguration.getInstance().getSelection()).toBe(doc.getSelection());
+        expect(RuntimeTextStylesConfiguration.getInstance()['selection']).toBe(doc.getSelection());
       } catch (e) {
         throw new Error(`${e instanceof Error ? e.message : String(e)} -- ${message()}`);
       }

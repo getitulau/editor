@@ -168,21 +168,6 @@ export abstract class BranchNode extends Node {
   }
 
   /**
-   * @return The sum of the children's heights.
-   */
-  override getHeight(): number {
-    let height = 0;
-
-    this.forEachChild((child) => {
-      height += (child as Node).getHeight();
-    });
-
-    // TODO: Add the height that branch node styles add, if any.
-
-    return height;
-  }
-
-  /**
    * The width the node has: the parent branch node's width, or the document's content width for a
    * top-level node, less the indents.
    */

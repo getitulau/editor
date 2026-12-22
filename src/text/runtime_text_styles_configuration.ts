@@ -162,11 +162,6 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
     return styles;
   }
 
-  /** Returns the connected selection, or null after the document closes. */
-  getSelection(): Selection | null {
-    return this.selection;
-  }
-
   /** Builds content with the supplied styles or the selection's. Empty text gets only default styles. */
   getContentForText(text: string, styles = this.textStyles): Content {
     const textStyles: Record<string, StyleModelBase[]> = {};

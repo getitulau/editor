@@ -12,9 +12,10 @@ import {isObjectEquals} from '../../src/base.ts';
 import type {TabRenderer} from '../../src/content/char/tab_renderer.ts';
 import type {EventHandler} from '../../src/events/event_handler.ts';
 import type {EventTarget} from '../../src/events/event_target.ts';
-import type {ShortcutEvent} from '../../src/events/shortcut_handler.ts';
 import type {CharSizeProvider} from '../../src/fonts/char_size_provider.ts';
 import type {FontWidthCalculator} from '../../src/fonts/font_width_calculator.ts';
+import type {SelectionChangedEvent} from '../../src/selection/selection_changed_event.ts';
+import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import type {BranchNodeModel, FontStyleModel} from '../../src/typedefs.ts';
 import type {InsertTextEvent} from '../../src/typing/insert_text_event.ts';
 import {TypingEventType} from '../../src/typing/typing_event_type.ts';
@@ -46,12 +47,14 @@ const emptyContent = {text: '', styles: {}, defaultStyles: {font: {variation: 'L
 
 // The editor and its shortcut handler, as docs/INTEGRATION.md listens to them.
 listen(editor, EditorEventType.READY, () => {});
-listen(shortcuts, shortcuts.getEventType(Identifiers.BOLD), (e: ShortcutEvent) => e.identifier);
+listen(shortcuts, shortcuts.getEventType(Identifiers.BOLD), (e) => e.target);
 // @ts-expect-error The editor dispatches editor events, which have no DOM fields.
 listen(editor, EditorEventType.READY, (e) => e.clientX);
 
 // A listener on an editor event target receives an Event, or the subclass its parameter names.
 listen(target, 'change', (e) => e.preventDefault());
+listen(editor.getDocument().getSelection(), SelectionEventType.SELECTION_CHANGED,
+    (e: SelectionChangedEvent) => e.getSource());
 // @ts-expect-error The listener has to take an event.
 listen(target, 'change', (e: number) => e);
 
@@ -59,9 +62,9 @@ listen(target, 'change', (e: number) => e);
 listen(element, 'click', (e) => e.clientX);
 handler.listen(window, 'resize', (e) => e.preventDefault());
 // @ts-expect-error A DOM node never dispatches an editor event.
-listen(document, 'click', (e: ShortcutEvent) => e.identifier);
+listen(document, 'click', (e: SelectionChangedEvent) => e.getSource());
 // @ts-expect-error A DOM node never dispatches an editor event.
-handler.listen(element, 'click', (e: ShortcutEvent) => e.identifier);
+handler.listen(element, 'click', (e: SelectionChangedEvent) => e.getSource());
 
 // dispatchEvent() takes an event type, an event, or an object with a type and other fields.
 target.dispatchEvent('change');

@@ -8,18 +8,12 @@
 import {CustomCharRendererBase} from './custom_char_renderer_base.ts';
 import type {CharSizeProvider} from '../../fonts/char_size_provider.ts';
 
-const CHAR_STRING = '\t';
-
 const CHAR_CODE = 9;
 
 /**
  * Tab renderer.
  */
 export class TabRenderer extends CustomCharRendererBase {
-  override getCharString(): string {
-    return CHAR_STRING;
-  }
-
   override getCharCode(): number {
     return CHAR_CODE;
   }

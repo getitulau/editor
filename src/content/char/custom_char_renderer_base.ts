@@ -27,11 +27,6 @@ export abstract class CustomCharRendererBase {
       fontWidthCalculator: CharSizeProvider): number;
 
   /**
-   * @return The character.
-   */
-  abstract getCharString(): string;
-
-  /**
    * @return The character's Unicode code point.
    */
   abstract getCharCode(): number;

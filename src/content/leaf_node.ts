@@ -817,28 +817,6 @@ export class LeafNode extends Node {
   }
 
   /**
-   * Measures the text as lines without reading the node's DOM, so a node out of the document has a
-   * height too.
-   */
-  override getHeight(): number {
-    const content = this.content;
-    let height = 0;
-
-    if (content.hasContent()) {
-      const lines = content.fragmentText(this.getWidth());
-      for (let i = 0; i < lines.length; i++) {
-        height += lines[i].getHeight();
-      }
-    } else {
-      height = content.getHeight();
-    }
-
-    // TODO: Add the height that styles of the parent branch node add, if any.
-
-    return height;
-  }
-
-  /**
    * The width the text has: the parent branch node's width, or the document's content width for a
    * top-level node, less the indents.
    */

@@ -47,7 +47,6 @@ interface RangeOffsetsInfo {
   topNodeIndex: number;
   bottomNodeIndex: number;
   startNodeIndex: number;
-  endNodeIndex: number;
   isReversed: boolean;
 }
 
@@ -132,10 +131,6 @@ export class Selection extends EventTarget {
     unlisten(document, 'mousemove', this.handleMouseMove, true, this);
     unlisten(document, 'mouseup', this.handleMouseUp, true, this);
     unlisten(this.keyHandler, KeyEventType.KEY, this.handleKeyEvent, false, this);
-  }
-
-  getDocument(): Document {
-    return this.document;
   }
 
   getCaret(): Caret {
@@ -546,7 +541,6 @@ export class Selection extends EventTarget {
       topNodeIndex,
       topOffset,
       startNodeIndex,
-      endNodeIndex,
       isReversed,
     };
   }
@@ -1136,7 +1130,7 @@ export class Selection extends EventTarget {
       caret.hide();
     }
 
-    this.dispatchEvent(new SelectionChangedEvent(this, range, SelectionSource.KEYBOARD));
+    this.dispatchEvent(new SelectionChangedEvent(this, SelectionSource.KEYBOARD));
   }
 
   /**
@@ -1155,18 +1149,14 @@ export class Selection extends EventTarget {
     }
   }
 
-  /**
-   * Handles mouseup event.
-   * @param e Mouse event to handle.
-   */
+  /** Announces the end of a mouse selection. */
   private handleMouseUp(e: BrowserEvent): void {
     if (e.isMouseActionButton() && this.isSelectionUsingMouseInProgress) {
       this.isSelectionUsingMouseInProgress = false;
       this.scrollLoopInProgress = false;
 
-      const range = this.range;
-      if (range !== null) {
-        this.dispatchEvent(new SelectionChangedEvent(this, range, SelectionSource.MOUSE));
+      if (this.range !== null) {
+        this.dispatchEvent(new SelectionChangedEvent(this, SelectionSource.MOUSE));
       }
     }
   }

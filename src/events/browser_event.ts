@@ -3,9 +3,8 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Wrapper for native DOM events, with the fields the editor's
- * handlers read and a writable keyCode. Listeners added with listen() receive
- * a BrowserEvent; getBrowserEvent() returns the native event.
+ * @fileoverview BrowserEvent wraps a DOM event with a writable keyCode.
+ * Call getBrowserEvent() to read the native event.
  */
 import {Event} from './event.ts';
 import {IS_WEBKIT, platform} from '../utils/user_agent.ts';
@@ -30,32 +29,17 @@ export type MouseButton = typeof MouseButton[keyof typeof MouseButton];
  * A native DOM event wrapped for editor handlers.
  */
 export class BrowserEvent extends Event {
-  /** Element that the pointer moved from or to, for mouseover and mouseout. */
-  relatedTarget: Node | null = null;
-
-  offsetX = 0;
-
-  offsetY = 0;
-
   clientX = 0;
 
   clientY = 0;
 
-  screenX = 0;
-
-  screenY = 0;
-
   button = 0;
-
-  key = '';
 
   /**
    * Legacy key code. Handlers may rewrite it to hand an event to another
    * handler.
    */
   keyCode = 0;
-
-  charCode = 0;
 
   ctrlKey = false;
 
@@ -64,12 +48,6 @@ export class BrowserEvent extends Event {
   shiftKey = false;
 
   metaKey = false;
-
-  /**
-   * Whether the platform's shortcut modifier is pressed: Cmd on macOS, Ctrl
-   * elsewhere.
-   */
-  platformModifierKey = false;
 
   private event: globalThis.Event | null = null;
 
@@ -85,9 +63,7 @@ export class BrowserEvent extends Event {
     }
   }
 
-  /**
-   * Copies the fields of a native event.
-   */
+  /** Copies input state and viewport coordinates without measuring the event target. */
   init(event: globalThis.Event, currentTarget: object | null = null): void {
     const e = event as NativeEventFields;
     const touch = e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : null;
@@ -95,31 +71,21 @@ export class BrowserEvent extends Event {
     this.type = event.type;
     this.target = event.target;
     this.currentTarget = currentTarget;
-    this.relatedTarget = (e.relatedTarget as Node | null | undefined) || null;
 
     if (touch) {
       this.clientX = touch.clientX !== undefined ? touch.clientX : touch.pageX;
       this.clientY = touch.clientY !== undefined ? touch.clientY : touch.pageY;
-      this.screenX = touch.screenX || 0;
-      this.screenY = touch.screenY || 0;
     } else {
-      this.offsetX = e.offsetX || 0;
-      this.offsetY = e.offsetY || 0;
       this.clientX = e.clientX !== undefined ? e.clientX : (e.pageX || 0);
       this.clientY = e.clientY !== undefined ? e.clientY : (e.pageY || 0);
-      this.screenX = e.screenX || 0;
-      this.screenY = e.screenY || 0;
     }
 
     this.button = e.button || 0;
     this.keyCode = e.keyCode || 0;
-    this.key = e.key || '';
-    this.charCode = e.charCode || (event.type === 'keypress' ? e.keyCode! : 0);
     this.ctrlKey = !!e.ctrlKey;
     this.altKey = !!e.altKey;
     this.shiftKey = !!e.shiftKey;
     this.metaKey = !!e.metaKey;
-    this.platformModifierKey = platform.isMac ? !!e.metaKey : !!e.ctrlKey;
     this.event = event;
 
     if (event.defaultPrevented) {

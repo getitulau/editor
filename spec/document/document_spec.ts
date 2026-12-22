@@ -176,14 +176,14 @@ describe('Document', () => {
 
     it('releases the selection on disposal and follows the next document', () => {
       const styles = doc.getRuntimeTextStylesConfiguration();
-      expect(styles.getSelection()).toBe(doc.getSelection());
+      expect(styles['selection']).toBe(doc.getSelection());
 
       dispose(doc);
-      expect(styles.getSelection()).toBeNull();
+      expect(styles['selection']).toBeNull();
 
       doc = new Document(new KeyHandler(document));
       doc.render(fakeEditorContainer);
-      expect(styles.getSelection()).toBe(doc.getSelection());
+      expect(styles['selection']).toBe(doc.getSelection());
     });
   });
 

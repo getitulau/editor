@@ -26,9 +26,6 @@ export type KeyEventType = typeof KeyEventType[keyof typeof KeyEventType];
  * keydown event.
  */
 export class KeyEvent extends BrowserEvent {
-  /** Whether the key is held down and repeating. */
-  repeat: boolean;
-
   /**
    * @param browserEvent Native keydown event.
    * @param currentTarget The key handler.
@@ -38,7 +35,6 @@ export class KeyEvent extends BrowserEvent {
 
     this.type = KeyEventType.KEY;
     this.keyCode = normalizeKeyCode(this.keyCode);
-    this.repeat = !!(browserEvent as KeyboardEvent).repeat;
   }
 }
 
@@ -47,8 +43,6 @@ export class KeyEvent extends BrowserEvent {
  */
 export class KeyHandler extends EventTarget {
   private readonly handler = new EventHandler(this);
-
-  private element: EventSource | null = null;
 
   /**
    * @param element Element to listen to; attach() can set it later.
@@ -68,7 +62,6 @@ export class KeyHandler extends EventTarget {
    */
   attach(element: EventSource, capture = false): void {
     this.detach();
-    this.element = element;
     this.handler.listen(element, 'keydown', this.handleKeyDown, capture);
   }
 
@@ -77,20 +70,12 @@ export class KeyHandler extends EventTarget {
    */
   detach(): void {
     this.handler.removeAll();
-    this.element = null;
   }
 
-  /**
-   * @return The element the handler listens to.
-   */
-  getElement(): EventSource | null {
-    return this.element;
-  }
-
+  /** Stops listening for keystrokes and releases the handler. */
   protected override disposeInternal(): void {
     super.disposeInternal();
     this.handler.dispose();
-    this.element = null;
   }
 
   private handleKeyDown(e: BrowserEvent): void {

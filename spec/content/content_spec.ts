@@ -608,7 +608,7 @@ describe('Content', () => {
               `𐐀Lorem 𝌆i psum dolor𝌆sitamet. Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
             `</span>` +
           `</span>`;
-      expect(content.toJSON()).toEqual(contentResult1.toJSON());
+      expect(content.toModel()).toEqual(contentResult1.toModel());
       expect(content.toHtmlString()).toEqual(htmlResult);
 
       content.addTextStyle(TextStyle.STRIKETHROUGH, {});
@@ -636,7 +636,7 @@ describe('Content', () => {
               `𐐀Lorem 𝌆i psum dolor𝌆sitamet. Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
             `</span>` +
           `</span>`;
-      expect(content.toJSON()).toEqual(contentResult2.toJSON());
+      expect(content.toModel()).toEqual(contentResult2.toModel());
       expect(content.toHtmlString()).toEqual(htmlResult2);
     });
 
@@ -676,7 +676,7 @@ describe('Content', () => {
             `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</span>` +
           `</span>`;
-      expect(initialContent.toJSON()).toEqual(contentResult1.toJSON());
+      expect(initialContent.toModel()).toEqual(contentResult1.toModel());
       expect(initialContent.getText()).toEqual(initialLineContent);
       expect(initialContent.toHtmlString()).toEqual(htmlResult1);
 
@@ -710,7 +710,7 @@ describe('Content', () => {
               `Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
             `</span>` +
           `</span>`;
-      expect(initialContent.toJSON()).toEqual(contentResult2.toJSON());
+      expect(initialContent.toModel()).toEqual(contentResult2.toModel());
       expect(initialContent.getText()).toEqual(initialLineContent);
       expect(initialContent.toHtmlString()).toEqual(htmlResult2);
 
@@ -761,7 +761,7 @@ describe('Content', () => {
                 `font-weight:400;font-style:normal">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</span>` +
           `</span>`;
 
-      expect(initialContent.toJSON()).toEqual(contentResult3.toJSON());
+      expect(initialContent.toModel()).toEqual(contentResult3.toModel());
       expect(initialContent.getText()).toEqual(initialLineContent);
       expect(initialContent.toHtmlString()).toEqual(htmlResult3);
 
@@ -808,7 +808,7 @@ describe('Content', () => {
             `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">nsectetur adipiscing elit.</span>` +
           `</span>`;
-      expect(initialContent.toJSON()).toEqual(contentResult4.toJSON());
+      expect(initialContent.toModel()).toEqual(contentResult4.toModel());
       expect(initialContent.getText()).toEqual(initialLineContent);
       expect(initialContent.toHtmlString()).toEqual(htmlResult4);
     });
@@ -841,7 +841,7 @@ describe('Content', () => {
       });
 
       content.addTextStyle(TextStyle.FONT, serifFontConfig, 10, 20);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should replace one style configuration to other', () => {
@@ -868,7 +868,7 @@ describe('Content', () => {
           }, {});
 
       content.addTextStyle(TextStyle.FONT, serifFontConfig, 0, 32);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should apply text formatting using negative offsets', () => {
@@ -899,7 +899,7 @@ describe('Content', () => {
       const dom = convertStringToDom(content.toHtmlString());
       const spans = dom.querySelectorAll('span');
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(spans.length).toEqual(4);
       expect(spans[0].style.justifyContent).toEqual('flex-start');
       expect(spans[2].style.backgroundColor).toEqual('rgb(204, 204, 204)');
@@ -919,13 +919,13 @@ describe('Content', () => {
       const expectedContent = Content.createFromContent(content);
 
       content.addTextStyle(TextStyle.BACKGROUND_COLOR, {'color': '#CCCCCC'}, 35);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
 
       content.addTextStyle(TextStyle.BACKGROUND_COLOR, {'color': '#CCCCCC'}, -100);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
 
       content.addTextStyle(TextStyle.BACKGROUND_COLOR, {'color': '#CCCCCC'}, 5, 3);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should apply already existing style to the same offset', () => {
@@ -1189,7 +1189,7 @@ describe('Content', () => {
           });
 
       content.clearTextStyles(30, 100);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should clear all styles of text', () => {
@@ -1241,7 +1241,7 @@ describe('Content', () => {
 
       content.clearTextStyles();
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should clear style configuration for specific style only', () => {
@@ -1327,7 +1327,7 @@ describe('Content', () => {
 
       content.clearTextStyles(30, 100, TextStyle.FONT);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
   });
 
@@ -1790,9 +1790,9 @@ describe('Content', () => {
       const expectedContent =
           new Content('', {}, null, expectedDefaultStyles);
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
       expect(content.getText()).toEqual('');
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getTextCodePoints()).toEqual([]);
     });
 
@@ -1814,7 +1814,7 @@ describe('Content', () => {
             }
           });
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
     });
 
     it('should cut out content from index 17 to end', () => {
@@ -1879,9 +1879,9 @@ describe('Content', () => {
           `</span>`;
       let expectedCodePoints = [66560, 76, 111, 114, 101, 109, 32, 119558, 105, 112, 115, 117, 109, 32, 100, 111, 108];
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
       expect(cuttedContent.getTextCodePoints()).toEqual(cuttedCodePoints);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(textContentResult);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
       expect(content.toHtmlString()).toEqual(resultHtml);
@@ -1952,9 +1952,9 @@ describe('Content', () => {
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">amet.</span>` +
           `</span>`;
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
       expect(cuttedContent.getTextCodePoints()).toEqual(cuttedCodePoints);
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(textContentResult);
       expect(content.getTextCodePoints()).toEqual(resultTextCodePoints);
       expect(content.toHtmlString()).toEqual(resultHtml);
@@ -2015,8 +2015,8 @@ describe('Content', () => {
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">𐐀Lorem 𝌆ipamet.</span>` +
           `</span>`;
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
-      expect(content.toJSON()).toEqual(expectedResult.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
+      expect(content.toModel()).toEqual(expectedResult.toModel());
       expect(content.getText()).toEqual(textContentResult);
       expect(content.toHtmlString()).toEqual(resultHtml);
     });
@@ -2071,8 +2071,8 @@ describe('Content', () => {
       const dom = convertStringToDom(content.toHtmlString());
       const spans = dom.querySelectorAll('span');
 
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(textContentResult);
       expect(spans.length).toEqual(2);
       expect(spans[1].style.backgroundColor).toEqual('rgb(60, 60, 60)');
@@ -2140,8 +2140,8 @@ describe('Content', () => {
       expect(spans[2].style.backgroundColor).toEqual('rgb(60, 60, 60)');
       expect(spans[2].style.textDecoration).toEqual('line-through 7%');
       expect(spans[3].style.backgroundColor).toEqual('rgb(60, 60, 60)');
-      expect(cuttedContent.toJSON()).toEqual(expectedCuttedContent.toJSON());
-      expect(content.toJSON()).toEqual(expectedContentResult.toJSON());
+      expect(cuttedContent.toModel()).toEqual(expectedCuttedContent.toModel());
+      expect(content.toModel()).toEqual(expectedContentResult.toModel());
     });
 
     it('should cut out two last words', () => {
@@ -2308,8 +2308,8 @@ describe('Content', () => {
           });
       let cuttedContent = content.cut(30, 100);
 
-      expect(content.toJSON()).toEqual(resultContent.toJSON());
-      expect(cuttedContent.toJSON()).toEqual(cuttedContentResult.toJSON());
+      expect(content.toModel()).toEqual(resultContent.toModel());
+      expect(cuttedContent.toModel()).toEqual(cuttedContentResult.toModel());
     });
 
     it('should merge offsets', () => {
@@ -2407,8 +2407,8 @@ describe('Content', () => {
       let expectedContent = new Content(expectedTextResult, expectedStylesResult);
       let cuttedTextResult = content.cut(18, 40);
 
-      expect(cuttedTextResult.toJSON()).toEqual(expectedCuttedContent.toJSON());
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(cuttedTextResult.toModel()).toEqual(expectedCuttedContent.toModel());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
     });
 
     it('should merge the ranges of a style that a cut joins', () => {
@@ -2465,7 +2465,7 @@ describe('Content', () => {
       const expectedContent = new Content('', {}, null, expectedDefaultStyles);
       content.removeAt(0);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual('');
       expect(content.getTextCodePoints()).toEqual([]);
     });
@@ -2497,7 +2497,7 @@ describe('Content', () => {
       }, {});
       content.removeAt(14);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(expectedLineContent);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
     });
@@ -2529,7 +2529,7 @@ describe('Content', () => {
       let expectedContent = new Content(expectedLineContent, resultStyles);
       content.removeAt(1, 8);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(expectedLineContent);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
     });
@@ -2561,7 +2561,7 @@ describe('Content', () => {
       let resultContent = new Content(expectedLineContent, resultStyles);
       content.removeAt(-10);
 
-      expect(content.toJSON()).toEqual(resultContent.toJSON());
+      expect(content.toModel()).toEqual(resultContent.toModel());
       expect(content.getText()).toEqual(expectedLineContent);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
     });
@@ -2594,7 +2594,7 @@ describe('Content', () => {
       let expectedContent = new Content(expectedLineContent, resultStyles);
       content.removeAt(-1);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(expectedLineContent);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
     });
@@ -2627,7 +2627,7 @@ describe('Content', () => {
       let expectedContent = new Content(expectedLineContent, resultStyles);
       content.removeAt(14, -11);
 
-      expect(content.toJSON()).toEqual(expectedContent.toJSON());
+      expect(content.toModel()).toEqual(expectedContent.toModel());
       expect(content.getText()).toEqual(expectedLineContent);
       expect(content.getTextCodePoints()).toEqual(expectedCodePoints);
     });
@@ -2676,12 +2676,12 @@ describe('Content', () => {
       let initialContent = new Content(utf16LineContent, textStyles);
 
       initialContent.removeAt(7, 8);
-      expect(initialContent.toJSON()).toEqual(expectedContent1.toJSON());
+      expect(initialContent.toModel()).toEqual(expectedContent1.toModel());
       expect(initialContent.getText()).toEqual(expectedTextContent1);
       expect(initialContent.getTextCodePoints()).toEqual(expectedCodePoints1);
 
       initialContent.removeAt(7, 8);
-      expect(initialContent.toJSON()).toEqual(expectedContent2.toJSON());
+      expect(initialContent.toModel()).toEqual(expectedContent2.toModel());
       expect(initialContent.getText()).toEqual(expectedLineContent2);
       expect(initialContent.getTextCodePoints()).toEqual(expectedCodePoints2);
     });
@@ -2772,7 +2772,7 @@ describe('Content', () => {
 
           content.removeAt(30, 100);
           expect(content.getTextCodePoints()).toEqual(codePointsResult);
-          expect(content.toJSON()).toEqual(expectedContent.toJSON());
+          expect(content.toModel()).toEqual(expectedContent.toModel());
         });
 
     it('should merge adjacent offsets', () => {
@@ -2889,7 +2889,7 @@ describe('Content', () => {
             }]
           });
       let contentInOffset = content.getContentAt(8, 35);
-      expect(contentInOffset.toJSON()).toEqual(expectedContent1.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent1.toModel());
 
       let expectedContent2 = new Content('𐐀',
           {
@@ -2900,15 +2900,15 @@ describe('Content', () => {
           }
       );
       contentInOffset = content.getContentAt(0, 1);
-      expect(contentInOffset.toJSON()).toEqual(expectedContent2.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent2.toModel());
 
       let expectedContent3 = new Content('', {});
       contentInOffset = content.getContentAt(10, 10);
-      expect(contentInOffset.toJSON()).toEqual(expectedContent3.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent3.toModel());
 
       contentInOffset = content.getContentAt(80, 85);
       let expectedContent4 = new Content('ng el', {});
-      expect(contentInOffset.toJSON()).toEqual(expectedContent4.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent4.toModel());
 
       contentInOffset = content.getContentAt(30);
       let expectedContent5 = new Content(' \tLorem ipsum '
@@ -2927,7 +2927,7 @@ describe('Content', () => {
               offsets: [{start: 0, end: 10}]
             }]
           });
-      expect(contentInOffset.toJSON()).toEqual(expectedContent5.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent5.toModel());
 
       contentInOffset = content.getContentAt(30, -6);
       let expectedContent6 = new Content(' \tLorem ipsum '
@@ -2946,7 +2946,7 @@ describe('Content', () => {
               offsets: [{start: 0, end: 10}]
             }]
           });
-      expect(contentInOffset.toJSON()).toEqual(expectedContent6.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent6.toModel());
     });
 
     it('should return content for specific negative offsets', () => {
@@ -2985,7 +2985,7 @@ describe('Content', () => {
             }]
           });
       let contentInOffset = content.getContentAt(-80, -53);
-      expect(contentInOffset.toJSON()).toEqual(expectedContent.toJSON());
+      expect(contentInOffset.toModel()).toEqual(expectedContent.toModel());
     });
   });
 

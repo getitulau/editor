@@ -13,7 +13,6 @@ import {createElement, getElementByClass} from '../../src/utils/dom.ts';
 import {getBounds, getSize, setStyle} from '../../src/utils/style.ts';
 import {clone, unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
-import {Coordinate, Rect} from '../../src/utils/math.ts';
 import {platform} from '../../src/utils/user_agent.ts';
 import {Caret} from '../../src/caret.ts';
 import {Content} from '../../src/content/content.ts';
@@ -263,7 +262,7 @@ describe('Selection', () => {
 
       let newCaretBounds = getBounds(caret);
       // The caret has moved.
-      expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+      expect(newCaretBounds).not.toEqual(initialCaretBounds);
     });
 
     it('should select content of several nodes. Reverse selection', () => {
@@ -455,7 +454,7 @@ describe('Selection', () => {
       let mouseButton = MouseButton.LEFT;
       let mouseX = initialCaretBounds.left + 50;
       let mouseY = initialCaretBounds.top + 30;
-      let coordinate = new Coordinate(mouseX, mouseY);
+      const coordinate = {x: mouseX, y: mouseY};
       const eventsProperties = {detail: 1};
 
       fireMouseDownEvent(
@@ -504,7 +503,7 @@ describe('Selection', () => {
                 const mouseButton = MouseButton.LEFT;
                 const mouseX = initialCaretBounds.left + 50;
                 const mouseY = initialCaretBounds.top + 50;
-                const coordinate = new Coordinate(mouseX, mouseY);
+                const coordinate = {x: mouseX, y: mouseY};
                 const eventsProperties = {detail: 1};
 
                 fireMouseDownEvent(docElement,
@@ -514,7 +513,7 @@ describe('Selection', () => {
                   const mouseDownCaretBounds = getBounds(caret);
                   const clientX = mouseDownCaretBounds.left + 500;
                   const clientY = mouseDownCaretBounds.top + 500;
-                  const coordinate = new Coordinate(clientX, clientY);
+                  const coordinate = {x: clientX, y: clientY};
 
                   fireMouseMoveEvent(
                       docElement, coordinate);
@@ -580,7 +579,7 @@ describe('Selection', () => {
 
         // The caret has moved.
         let newCaretBounds = getBounds(caret);
-        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+        expect(newCaretBounds).not.toEqual(initialCaretBounds);
       });
 
       it('should collapse selection to right', () => {
@@ -806,7 +805,7 @@ describe('Selection', () => {
 
         // The caret has moved.
         let newCaretBounds = getBounds(caret);
-        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+        expect(newCaretBounds).not.toEqual(initialCaretBounds);
       });
 
       it('should collapse selection to left', () => {
@@ -864,7 +863,7 @@ describe('Selection', () => {
 
         // The caret has moved.
         let newCaretBounds = getBounds(caret);
-        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+        expect(newCaretBounds).not.toEqual(initialCaretBounds);
       });
 
       it('should move caret to word left', () => {
@@ -1063,7 +1062,7 @@ describe('Selection', () => {
 
         // The caret has moved.
         let newCaretBounds = getBounds(caret);
-        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+        expect(newCaretBounds).not.toEqual(initialCaretBounds);
       });
 
       it('should collapse reversed selection and move caret up', () => {
@@ -1122,7 +1121,7 @@ describe('Selection', () => {
 
         // The caret has moved.
         let newCaretBounds = getBounds(caret);
-        expect(Rect.equals(newCaretBounds, initialCaretBounds)).toBeFalsy();
+        expect(newCaretBounds).not.toEqual(initialCaretBounds);
       });
 
       it('should collapse reversed selection and move caret down', () => {

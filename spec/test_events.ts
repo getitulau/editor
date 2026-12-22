@@ -6,7 +6,8 @@
  * specs.
  */
 import {MouseButton} from '../src/events/browser_event.ts';
-import type {Coordinate} from '../src/utils/math.ts';
+
+type Coordinate = {x: number, y: number};
 
 /** Dispatches a mouse event and returns false if the default action was prevented. */
 function fireMouseEvent(type: string, target: EventTarget, button: MouseButton = MouseButton.LEFT,

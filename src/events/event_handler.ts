@@ -7,7 +7,7 @@
  * through it, and dispose it with its owner.
  */
 import {Disposable} from '../utils/disposable.ts';
-import {listen, listenOnce, unlisten} from './events.ts';
+import {listen, unlisten} from './events.ts';
 import type {Event} from './event.ts';
 import type {EventSource, SourceListener} from './events.ts';
 import type {Listener} from './event_target.ts';
@@ -49,36 +49,6 @@ export class EventHandler extends Disposable {
     for (const item of Array.isArray(type) ? type : [type]) {
       listen(source, item, listener, capture, this.scope);
       this.entries.push({source, type: item, listener, capture: !!capture});
-    }
-    return this;
-  }
-
-  /**
-   * Adds a listener that is removed after its first call.
-   * @param type Event type, or several.
-   * @return This handler, for chaining.
-   */
-  listenOnce<S extends EventSource, E extends Event = Event>(source: S, type: string | string[],
-      listener: SourceListener<S, E>, capture = false): EventHandler {
-    for (const item of Array.isArray(type) ? type : [type]) {
-      listenOnce(source, item, listener, capture, this.scope);
-      this.entries.push({source, type: item, listener, capture: !!capture});
-    }
-    return this;
-  }
-
-  /**
-   * Removes a listener added with the same arguments.
-   * @param type Event type, or several.
-   * @param listener The listener, compared by identity.
-   * @return This handler, for chaining.
-   */
-  unlisten(source: EventSource, type: string | string[], listener: Listener<never>, capture = false): EventHandler {
-    for (const item of Array.isArray(type) ? type : [type]) {
-      unlisten(source, item, listener, capture, this.scope);
-      this.entries = this.entries.filter((entry) =>
-          !(entry.source === source && entry.type === item && entry.listener === listener &&
-            entry.capture === !!capture));
     }
     return this;
   }

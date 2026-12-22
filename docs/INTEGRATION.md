@@ -192,8 +192,11 @@ export function SyllabusEditor({model}) {
   set them to theme it. The pages look like paper in both themes, as they print: the theme never changes the
   document's colors.
 - **Your own controls.** `useFormat(...fields)` reads the formatting of the selection, and re-renders only when one
-  of those fields changes. `useOutline()` and `useDocumentInfo()` read the document's counts and layout. The session
-  (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setLayout(true)`.
+  of those fields changes. `useOutline()` and `useDocumentInfo()` read the document's counts and layout.
+  `useOutline().items` gives the text of each top-level paragraph or list. With
+  `useFormat('currentNode', 'collapsed')`, `currentNode` is the zero-based index of the item where the selection
+  starts, or `-1` if there is no such item. `collapsed` is `true` for a caret and `false` for a selected range.
+  The session (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setLayout(true)`.
 - **Counts.** `useOutline().words` counts words and numbers with the browser's word segmenter. Punctuation on
   its own and emoji add no words. `characters` counts graphemes, including each typed space. A letter with
   combining marks or a joined emoji counts once. Neither count includes paragraph breaks or the separators

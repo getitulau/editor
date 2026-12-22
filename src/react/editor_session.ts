@@ -184,7 +184,6 @@ export class EditorSession {
   private mountElement: HTMLElement | null = null;
   /** The listeners on the styles configuration, which outlives the editor. */
   private readonly styleListeners: {type: string, listener: () => void}[] = [];
-  private relayingOut = false;
   private caretToRestore: CaretPosition | null = null;
 
   constructor(model: DocumentModel) {
@@ -242,11 +241,6 @@ export class EditorSession {
     this.fontFamilies = getFontFamilies(configuration);
     env.fonts.Custom = configuration;
     this.notify();
-  }
-
-  /** Whether the document is being laid out again, after a change of layout. */
-  isRelayingOut(): boolean {
-    return this.relayingOut;
   }
 
   /**
@@ -416,7 +410,6 @@ export class EditorSession {
     this.editor = new Editor(model);
     this.info = this.readInfo();
     this.format = INITIAL_FORMAT;
-    this.relayingOut = true;
     this.notify();
     this.start();
   }
@@ -433,10 +426,10 @@ export class EditorSession {
     this.focus();
   }
 
+  /** Mounts the editor and reports whether the document opens. */
   private start(): void {
     listen(this.editor, EditorEventType.READY, () => this.handleReady());
     listen(this.editor, EditorEventType.FONT_LOAD_ERROR, (event: Event & {error: unknown}) => {
-      this.relayingOut = false;
       this.format = {...INITIAL_FORMAT, loadFailed: true};
       this.notify();
       console.error(event.error);
@@ -444,6 +437,7 @@ export class EditorSession {
     this.editor.render(this.mountElement);
   }
 
+  /** Connects the document to the session and restores the caret after a layout change. */
   private handleReady(): void {
     // Changing the layout replaces the editor. The menu and the listeners on the shared styles
     // configuration belong to the session and survive that change.
@@ -468,7 +462,6 @@ export class EditorSession {
       this.notify();
     });
     this.registerShortcuts();
-    this.relayingOut = false;
     if (this.caretToRestore) {
       this.restoreCaret(this.caretToRestore);
       this.caretToRestore = null;

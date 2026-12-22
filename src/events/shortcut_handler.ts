@@ -17,18 +17,6 @@ import type {BrowserEvent} from './browser_event.ts';
 import type {EventSource} from './events.ts';
 
 /**
- * Shortcut handler event types.
- */
-export const ShortcutEventType = {
-  /** Dispatched for every triggered shortcut. */
-  SHORTCUT_TRIGGERED: 'shortcut',
-  /** Prefix of the event type dispatched for one shortcut identifier. */
-  SHORTCUT_PREFIX: 'shortcut_',
-} as const;
-
-export type ShortcutEventType = typeof ShortcutEventType[keyof typeof ShortcutEventType];
-
-/**
  * Modifier bits of a keystroke.
  */
 const Modifiers = {
@@ -51,27 +39,7 @@ const MODIFIER_KEYS = new Set<number>([KeyCodes.SHIFT, KeyCodes.CTRL, KeyCodes.A
 let keyCodesByName: Record<string, number> | null = null;
 
 /**
- * Event for a triggered shortcut.
- */
-export class ShortcutEvent extends Event {
-  /** Identifier of the triggered shortcut. */
-  readonly identifier: string;
-
-  /**
-   * @param type Event type.
-   * @param identifier Identifier of the triggered shortcut.
-   * @param target The element the key was pressed in.
-   */
-  constructor(type: string, identifier: string, target?: object | null) {
-    super(type, target);
-    this.identifier = identifier;
-  }
-}
-
-/**
- * Listens to keydown events on an element and dispatches a
- * {@link ShortcutEvent} when a registered shortcut is pressed. The default
- * browser action of a triggered shortcut is always prevented.
+ * Dispatches an event for a registered shortcut and prevents the browser's default action.
  */
 export class ShortcutHandler extends EventTarget {
   /** Shortcut identifiers by keystroke. */
@@ -89,7 +57,7 @@ export class ShortcutHandler extends EventTarget {
 
   /**
    * Registers shortcuts that trigger the same identifier.
-   * @param identifier Identifier dispatched with the event.
+   * @param identifier Name that determines the event type.
    * @param shortcuts Shortcut strings, ex. 'ctrl+shift+z'.
    */
   registerShortcut(identifier: string, ...shortcuts: string[]): void {
@@ -103,7 +71,7 @@ export class ShortcutHandler extends EventTarget {
    * @return The type of the event dispatched for this shortcut only.
    */
   getEventType(identifier: string): string {
-    return ShortcutEventType.SHORTCUT_PREFIX + identifier;
+    return 'shortcut_' + identifier;
   }
 
   protected override disposeInternal(): void {
@@ -112,6 +80,7 @@ export class ShortcutHandler extends EventTarget {
     this.shortcuts.clear();
   }
 
+  /** Sends the shortcut event with the element where the key was pressed as its target. */
   private handleKeyDown(e: BrowserEvent): void {
     const keyCode = normalizeKeyCode(e.keyCode);
     if (MODIFIER_KEYS.has(keyCode)) {
@@ -124,8 +93,7 @@ export class ShortcutHandler extends EventTarget {
     }
 
     e.preventDefault();
-    this.dispatchEvent(new ShortcutEvent(ShortcutEventType.SHORTCUT_TRIGGERED, identifier, e.target));
-    this.dispatchEvent(new ShortcutEvent(this.getEventType(identifier), identifier, e.target));
+    this.dispatchEvent(new Event(this.getEventType(identifier), e.target));
   }
 }
 
