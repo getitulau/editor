@@ -15,7 +15,7 @@ import {Range} from '../../src/range/range.ts';
 import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {ReturnCommand} from '../../src/command/return_command.ts';
 import {randomFrom, sansText} from '../fixtures/editing.ts';
-import {waitFor} from '../helpers.js';
+import {waitFor} from '../helpers.ts';
 import type {BranchNodeModel, DocumentModel, LeafNodeModel} from '../../src/typedefs.ts';
 
 interface Leaf {
@@ -39,6 +39,7 @@ const edits = {
   Enter: () => new ReturnCommand(),
 };
 
+/** Builds a repeatable mix of paragraphs, lists and nested items. */
 function randomDocument(random: () => number): DocumentModel {
   let next = 0;
   // Distinct ASCII labels make an item that moves or disappears easy to identify.
@@ -61,6 +62,7 @@ function leaves(nodes: Array<BranchNodeModel | LeafNodeModel>): Leaf[] {
   const result: Leaf[] = [];
   nodes.forEach((node, root) => {
     let offset = 0;
+    /** Collects each leaf and its depth in reading order. */
     function visit(part: BranchNodeModel | LeafNodeModel, depth: number): void {
       if (part.nodeType === 'list') {
         part.childNodes.forEach(child => visit(child, depth + 1));

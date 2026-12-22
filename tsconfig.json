@@ -5,11 +5,10 @@
     "moduleResolution": "bundler",
     "lib": [
       "es2023",
+      "es2024.promise",
       "dom",
       "dom.iterable"
     ],
-    "allowJs": true,
-    "checkJs": false,
     "noEmit": true,
     "strict": true,
     "noImplicitOverride": true,
@@ -28,7 +27,7 @@
   "include": [
     "src",
     "spec",
-    "example",
-    "vite.config.js"
+    "e2e",
+    "example"
   ]
 }

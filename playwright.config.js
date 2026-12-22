@@ -29,7 +29,7 @@ export default defineConfig({
     // the caret is checked there too.
     {
       name: 'small window',
-      testMatch: 'scrolling.spec.js',
+      testMatch: 'scrolling.spec.ts',
       use: {viewport: {width: 1076, height: 700}, deviceScaleFactor: 2},
     },
   ],

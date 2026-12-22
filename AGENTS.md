@@ -82,7 +82,7 @@ this repository. Keep every agent rule here.
 - A control that a host's layout can reuse lives in `src/react/` and is exported, so a fix reaches every layout.
 - The toolbar folds its less used controls into menus below the width all its controls need on one row, written in
   `WIDE_ONLY` and `NARROW_ONLY` in `src/react/toolbar.tsx`. A control added to the toolbar or a change to a control's
-  width changes that width: measure it again and update both, and the toolbar tests in `e2e/editing.spec.js` check it.
+  width changes that width: measure it again and update both, and the toolbar tests in `e2e/editing.spec.ts` check it.
 - What a host needs from the engine, such as headings for an outline, anchors for comments or data for checks, is
   added as a general feature any host can use, with its specs, interface tests where it has an interface, and
   documentation in `docs/INTEGRATION.md`.
@@ -124,9 +124,10 @@ Update this section whenever the commands change.
   the editor renders. `?doc=syllabus` opens the short syllabus that the interface tests and benchmarks use instead.
   `?copies=N` repeats the document N times (up to 1000), `?layout=flow` opens it as one continuous sheet and
   `?paper=A4` sets the paper.
-- `npm run typecheck`: `tsc` alone. `npm run build`: `tsc`, then Vite builds the library into `dist/editor.js` and
-  `dist/react.js`, and the Tailwind CLI compiles the interface's styles into `dist/ui.css`. `npm run build:site`
-  builds the example site into `example/dist`; `npm run preview:site` serves it.
+- `npm run typecheck` checks the editor, example, specs and interface tests with `tsc`.
+- `npm run build` runs `tsc`, then Vite builds the library into `dist/editor.js` and `dist/react.js`. The Tailwind CLI
+  compiles the interface's styles into `dist/ui.css`. `npm run build:site` builds the example site into `example/dist`.
+  `npm run preview:site` serves it.
 - `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
   port 15110. These use Chromium on CI. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port.
   `--url` compares sites and `--layout flow` opens the flow layout.
@@ -151,11 +152,10 @@ Update this section whenever the commands change.
 - Every file starts with a short JSDoc `@fileoverview` explaining what the module provides and why it exists.
   Mention how to use it if that isn't obvious. Add the overview when you edit a file that lacks one.
   Don't add `@author` tags. Git history records who wrote what.
-- Imports used only for types must not be runtime imports: `import type` in TypeScript, the JSDoc `@import` tag in
-  JavaScript. A runtime import from a low-level module to a higher-level one closes a cycle, and a class that `extends`
-  across the cycle fails at load time with "Cannot access X before initialization".
-- TypeScript code uses `private` and `readonly`. In JavaScript, private members take `@private` and a trailing
-  underscore.
+- Use `import type` for imports used only for types. A runtime import from a low-level module to a higher-level one
+  can close a cycle. A class that `extends` across the cycle can fail at load time with
+  "Cannot access X before initialization".
+- Use `private` and `readonly`.
 - Always brace `if`, `else`, `for`, `while` and `do` bodies, even a lone `return;`. `else if` chains are fine.
 - TypeScript modules: imports, types, constants, the exported API (the primary export first), then private helpers.
   Classes: static fields, instance fields, the constructor, then public, protected and private methods. Reading order

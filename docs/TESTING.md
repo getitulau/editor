@@ -16,9 +16,9 @@ With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The i
 |---|---|
 | `npm test` | Runs every spec once, headless. |
 | `npm run test:watch` | Runs the specs and reruns them on every change. |
-| `npx vitest run spec/content/line_spec.js` | Runs one spec file. |
+| `npx vitest run spec/content/line_spec.ts` | Runs one spec file. |
 | `npx vitest run -t "should split"` | Runs the specs whose names match. |
-| `npm run typecheck` | Checks TypeScript, including specs and the compile-time checks in `spec/types/`. |
+| `npm run typecheck` | Checks the editor, the example, the specs and the interface tests, including `spec/types/`. |
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
 | `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
@@ -29,11 +29,12 @@ then `CI=1 npm test`.
 
 ## How the specs are organized
 
-- `spec/` mirrors `src/`: `spec/content/line_spec.js` covers `src/content/line.ts`.
-- `spec/setup.js` runs before every spec file outside `spec/release/`. It loads `page.css` and `editor.css`
+- `spec/` mirrors `src/`: `spec/content/line_spec.ts` covers `src/content/line.ts`.
+- `spec/setup.ts` runs before every spec file outside `spec/release/`. It loads `page.css` and `editor.css`
   and points `env.fonts` at the local font files.
-- `spec/helpers.js` and `spec/test_events.js` hold shared helpers.
-- `spec/fixtures/` holds node wrappers and the shared text and random generator for editing tests.
+- `spec/helpers.ts` and `spec/test_events.ts` hold shared helpers.
+- `spec/fixtures/` holds node wrappers, the shared text and random generator for editing tests, and the paragraph
+  and list models for command specs in `command_models.ts`.
 - `spec/types/` holds compile-time checks of the public types and of the contracts between the modules behind them,
   which `npm run typecheck` compiles and nothing runs. The line after each `@ts-expect-error` comment must not
   compile. Use `assertType<T>(value)` to check that a value fits a type. An unused variable on that line can
@@ -42,8 +43,8 @@ then `CI=1 npm test`.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).
 
-Vitest runs `*_spec.ts` and `*_spec.js` files in the unit suite. The specs use the Vitest globals
-`describe`, `it`, `expect` and `vi`. Type checking covers only the TypeScript files.
+Vitest runs `*_spec.ts` files. The specs use the Vitest globals `describe`, `it`, `expect` and `vi`.
+The typecheck covers both the Vitest specs and the Playwright interface tests.
 
 ## Writing a spec
 
@@ -69,7 +70,7 @@ To repeat all six operations on the same selection, run
 
 ### Layout after random edits
 
-`spec/document/editing_layout_spec.js` runs random edits from fixed seeds on documents of each paper size and in
+`spec/document/editing_layout_spec.ts` runs random edits from fixed seeds on documents of each paper size and in
 the flow layout: typing, Enter, Backspace and Delete, removing a selection, lists, indent, font sizes, alignment,
 pasting nodes, undo and redo. After every edit, each paragraph's font must cover its text, and every line must stand
 where a document freshly built from the same models puts it, in the column's placements and in the DOM. A failure
@@ -80,21 +81,21 @@ the line heights, and Backspace at the start of the document.
 ## Fonts in the specs
 
 The shared setup loads Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.
-`spec/react/font_controls_spec.js` opens the pickers in a host layout and changes the menu while it is open.
+`spec/react/font_controls_spec.ts` opens the pickers in a host layout and changes the menu while it is open.
 To check that a width matches what the editor draws, render a `Line` and measure the run in its content element.
 
 ## The interface
 
 The interface tests in `e2e/` run on the example site, built as it ships, in a 1440×900 window. The scrolling tests
 run again in a 1076×700 window at twice the pixel density, where the toolbar and the page are tightest.
-`e2e/helpers.js` opens the site, reads the text of its paragraphs and list items, and finds the screen point of a
+`e2e/helpers.ts` opens the site, reads the text of its paragraphs and list items, and finds the screen point of a
 character to click or drag to. Its `open()` loads the syllabus (`?doc=syllabus`), whose text and layout the tests'
-expectations follow. `e2e/showcase.spec.js` opens the showcase instead, on every paper size and in the flow layout,
+expectations follow. `e2e/showcase.spec.ts` opens the showcase instead, on every paper size and in the flow layout,
 and checks that every line stays inside its page and its column. It also checks that Backspace removes the whole
 letter ї in the first spelling of Kyiv and only the dots in the second. With a Windows user agent, it checks
 that Ctrl+Right and Ctrl+Shift+Right stop at the start of the next number in the font sizes example.
-The syllabus test in `e2e/pages.spec.js` checks the heights of the first four lines and the caret against
-the metrics of Atkinson Hyperlegible Next. A paste in `e2e/editing.spec.js` checks the caret in a line
+The syllabus test in `e2e/pages.spec.ts` checks the heights of the first four lines and the caret against
+the metrics of Atkinson Hyperlegible Next. A paste in `e2e/editing.spec.ts` checks the caret in a line
 with two fonts that reach different distances below the baseline. A second checks that highlights
 on consecutive lines touch even when a word is bold.
 The opening tests hold a font retry to check that the page stays empty, then check the alert, status bar,

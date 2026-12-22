@@ -7,7 +7,7 @@ its own license.
 
 Code
 
-- src/fonts/font.ts and spec/fonts/font_spec.js are derived from Web Font Loader,
+- src/fonts/font.ts and spec/fonts/font_spec.ts are derived from Web Font Loader,
   Copyright (c) 2010-2017 Adobe Systems Incorporated, Google Incorporated,
   licensed under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
 - These files are derived from Closure Library, Copyright The Closure Library

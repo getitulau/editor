@@ -13,7 +13,7 @@ import {Range} from '../../src/range/range.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {TextStyleCommand} from '../../src/command/text_style_command.ts';
 import {sansText} from '../fixtures/editing.ts';
-import {waitFor} from '../helpers.js';
+import {waitFor} from '../helpers.ts';
 import type {BranchNodeModel, ListItemModel} from '../../src/typedefs.ts';
 
 /** A list item with a font even when it has no text. */

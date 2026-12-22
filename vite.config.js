@@ -31,7 +31,7 @@ export default defineConfig({
     // `npm run test:coverage`: which lines of the engine the specs run, as text and as HTML in coverage/.
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{js,ts}'],
+      include: ['src/**/*.ts'],
       exclude: ['src/react/**'],
       reporter: ['text-summary', 'html'],
     },
@@ -51,14 +51,14 @@ export default defineConfig({
         optimizeDeps: {include: ['react-aria-components', 'react-dom/client']},
         test: {
           name: 'unit',
-          include: ['spec/**/*_spec.{js,ts}'],
+          include: ['spec/**/*_spec.ts'],
           exclude: ['spec/release/**'],
-          setupFiles: ['spec/setup.js'],
+          setupFiles: ['spec/setup.ts'],
         },
       },
       // Specs that run with DEBUG off, as in production builds. No setup file, so
       // nothing has loaded debug.ts before the spec mocks it.
-      {extends: true, test: {name: 'release', include: ['spec/release/*_spec.js']}},
+      {extends: true, test: {name: 'release', include: ['spec/release/*_spec.ts']}},
     ],
   },
 });

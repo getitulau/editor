@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Dmytro Antonenko
+
+/**
+ * @fileoverview Checks for a failed opening and for edits that change page layout. The tests also cover
+ * switching paper sizes, opening an unknown size on Letter and navigating with page thumbnails.
+ */
+import {expect, test} from '@playwright/test';
+import type {JSHandle, Route} from '@playwright/test';
+import {clickAt, linesOutsidePages, open, texts} from './helpers.ts';
+
+test('sets the lines and caret to the heights in the syllabus font', async ({page}) => {
+  const errors = await open(page);
+  // Atkinson Hyperlegible Next has 984 units above the baseline and 316 below, in a 1000-unit em.
+  const lines = page.locator('.itulau-line');
+  const heights = await lines.evaluateAll((lines) =>
+    lines.slice(0, 4).map((line) => line.getBoundingClientRect().height));
+  expect(heights).toEqual([39, 20, 28, 21]);
+  await clickAt(page, 'This course introduces', 4);
+  const caret = (await page.locator('.itulau-caret').boundingBox())!;
+  const body = (await lines.nth(3).boundingBox())!;
+  expect([caret.y, caret.height]).toEqual([body.y, body.height]);
+  expect(errors).toEqual([]);
+});
+
+test('waits for a font retry before showing the first line', async ({page}) => {
+  const retry = Promise.withResolvers<Route>();
+  let requests = 0;
+  await page.route('**/AtkinsonHyperlegibleNext-*.ttf', (route) => {
+    if (route.request().url().includes('-Italic-')) {
+      return route.continue();
+    }
+    return ++requests === 1 ? route.fulfill({status: 503}) : retry.resolve(route);
+  });
+  await page.goto('/?doc=syllabus');
+  await expect.poll(() => requests).toBe(2);
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.itulau-line')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: /Font$/}).first()).toBeDisabled();
+  await (await retry.promise).continue();
+  await expect(page.getByRole('contentinfo')).toContainText('words');
+  const title = page.locator('.itulau-line').getByText(/Biology 101/).first();
+  await expect(title).toHaveCSS('font-family', /Atkinson/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('names a failed font and retries opening the same document', async ({page}) => {
+  const messages: JSHandle<unknown>[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      messages.push(...message.args());
+    }
+  });
+  let requests = 0;
+  await page.route('**/LiberationSans-Regular*.ttf', (route) =>
+    ++requests <= 2 ? route.fulfill({status: 503}) : route.continue());
+  await page.goto('/?doc=syllabus');
+
+  const view = page.getByRole('main');
+  await expect(view.getByRole('alert')).toContainText('Liberation Sans');
+  await expect(page.locator('.itulau-line')).toHaveCount(0);
+  expect(requests).toBe(2);
+  await expect(view).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByRole('contentinfo')).toHaveText('Document unavailable');
+  // Firefox reports just "Error" in the console preview. Read the logged error itself.
+  const errors = await Promise.all(messages.map((arg) => arg.evaluate((value) => String(value))));
+  expect(errors.some((message) => message.includes('503'))).toBe(true);
+
+  await view.getByRole('button', {name: 'Try again'}).click();
+  await expect(page.getByRole('contentinfo')).toContainText('words');
+  await expect(view.getByRole('alert')).toHaveCount(0);
+  await expect(view.getByRole('button', {name: 'Try again'})).toHaveCount(0);
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await page.keyboard.type('X');
+  expect((await texts(page))[0]).toMatch(/^XBiology/);
+  expect(requests).toBe(3);
+});
+
+for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
+  test(`keeps every line inside a ${paper} page after lists and new paragraphs`, async ({page}) => {
+    const errors = await open(page, `?copies=3&paper=${encodeURIComponent(paper)}`);
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.getByRole('button', {name: 'Bulleted list', exact: true}).click();
+    await clickAt(page, 'Explain how cells', 'Explain how cells'.length);
+    await page.keyboard.press('End');
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Enter');
+    }
+
+    expect(await linesOutsidePages(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('keeps the page margins after a large trailing tab, undo and redo', async ({page}) => {
+  const errors = await open(page, '?copies=3');
+  const heading = 'Course description';
+  await clickAt(page, heading, heading.length);
+  const size = page.getByRole('combobox', {name: 'Font size'});
+  await expect(size).toHaveValue('16');
+  await size.fill('30');
+  await size.press('Enter');
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await expect(size).toHaveValue('30');
+
+  // A trailing tab is invisible. Check the caret to tell whether the tab is there.
+  const caret = page.locator('.itulau-caret');
+  const before = (await caret.boundingBox())!.x;
+  await page.keyboard.press('Tab');
+  const after = (await caret.boundingBox())!.x;
+  expect(after).toBeGreaterThan(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  expect((await caret.boundingBox())!.x).toBe(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  expect((await caret.boundingBox())!.x).toBe(after);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('keeps the page margins after a line of two spaces in different sizes', async ({page}) => {
+  const errors = await open(page, '?copies=3');
+  const heading = 'Course description';
+  await clickAt(page, heading, heading.length);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  const size = page.getByRole('combobox', {name: 'Font size'});
+  await size.fill('30');
+  await size.press('Enter');
+  await expect(page.locator('.itulau-input')).toBeFocused();
+  await expect(size).toHaveValue('30');
+
+  const caret = page.locator('.itulau-caret');
+  const before = (await caret.boundingBox())!.x;
+  await page.keyboard.press('Space');
+
+  expect((await caret.boundingBox())!.x).toBeGreaterThan(before);
+  expect(await linesOutsidePages(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('opens a paper size it does not know on Letter, switches the paper from the side panel and keeps editing',
+    async ({page}) => {
+  // The URL names any paper; the side panel offers only the sizes the editor knows.
+  const errors = await open(page, '?copies=3&paper=B5');
+  await expect(page.getByRole('contentinfo')).toContainText('Letter');
+  const frame = (await page.locator('.itulau-page').first().boundingBox())!;
+  expect([frame.width, frame.height]).toEqual([816, 1056]);
+
+  await page.getByRole('button', {name: /Page size/}).click();
+  await page.getByRole('option', {name: 'A4', exact: true}).click();
+  await expect(page.getByRole('contentinfo')).toContainText('A4');
+
+  await clickAt(page, 'Labs: 30%', 0);
+  await page.keyboard.type('New ');
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Shift+ArrowLeft');
+  }
+  await page.getByRole('button', {name: 'Bold', exact: true}).click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+
+  expect(await texts(page)).toContain('Labs: 30%');
+  expect(await linesOutsidePages(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('moves the caret to the page of a thumbnail', async ({page}) => {
+  const errors = await open(page, '?copies=3');
+  await page.getByRole('button', {name: 'Page 2', exact: true}).click();
+
+  await expect(page.getByRole('contentinfo')).toContainText('Page 2 of');
+  await expect(page.getByRole('button', {name: 'Page 2', exact: true})).toHaveAttribute('aria-current', 'page');
+  expect(errors).toEqual([]);
+});
