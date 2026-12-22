@@ -57,13 +57,13 @@ export class FontStylesCommand extends SimpleCommandBase {
           startNodeOffset = start;
         }
         endNodeOffset = end;
-        this.modelsToUndo_.push(node.toModel());
+        this.modelsToUndo.push(node.toModel());
       });
 
-      this.undoIndex_ = firstNodeIndex;
-      this.undoStartNodeOffset_ = startNodeOffset;
-      this.undoEndNodeOffset_ = endNodeOffset;
-      this.nodesToRemove_ = this.modelsToUndo_.length;
+      this.undoIndex = firstNodeIndex;
+      this.undoStartNodeOffset = startNodeOffset;
+      this.undoEndNodeOffset = endNodeOffset;
+      this.nodesToRemove = this.modelsToUndo.length;
 
       runtimeTextStylesConfiguration.setFontStyleConfiguration(newFontDetails);
       result = true;

@@ -54,14 +54,14 @@ export class InsertTextCommand extends SimpleCommandBase {
    * @return Index of the node the text went into.
    */
   getUndoIndex(): number | null | undefined {
-    return this.undoIndex_;
+    return this.undoIndex;
   }
 
   /**
    * @return Offset in that node where the text went in.
    */
   getUndoEndNodeOffset(): number | null | undefined {
-    return this.undoEndNodeOffset_;
+    return this.undoEndNodeOffset;
   }
 
   /**
@@ -114,11 +114,11 @@ export class InsertTextCommand extends SimpleCommandBase {
 
     node.insertContentAt(content, nodeOffset);
 
-    this.undoIndex_ = document.indexOfNode(node);
-    this.undoStartNodeOffset_ = nodeOffset;
-    this.undoEndNodeOffset_ = nodeOffset;
-    this.modelsToUndo_.push(nodeModel);
-    this.nodesToRemove_ = 1;
+    this.undoIndex = document.indexOfNode(node);
+    this.undoStartNodeOffset = nodeOffset;
+    this.undoEndNodeOffset = nodeOffset;
+    this.modelsToUndo.push(nodeModel);
+    this.nodesToRemove = 1;
 
     const newRangeOffset = node.getRangeOffsetForOffset(nodeOffset + textLength)!;
     selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset));

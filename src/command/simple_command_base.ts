@@ -16,36 +16,36 @@ import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
 
 export abstract class SimpleCommandBase extends Command {
   /** Index of the first changed node, where undo puts the saved nodes back. */
-  protected undoIndex_: number | null | undefined;
+  protected undoIndex: number | null | undefined;
 
   /** Offset of the selection start in the first changed node. */
-  declare protected undoStartNodeOffset_?: number | null;
+  declare protected undoStartNodeOffset?: number | null;
 
   /** Offset of the selection end in the last changed node. */
-  declare protected undoEndNodeOffset_?: number | null;
+  declare protected undoEndNodeOffset?: number | null;
 
-  /** How many nodes undo removes at undoIndex_ before it puts the saved ones back. */
-  declare protected nodesToRemove_?: number | null;
+  /** How many nodes undo removes at undoIndex before it puts the saved ones back. */
+  declare protected nodesToRemove?: number | null;
 
   /** Models of the changed nodes as they were before the change. */
-  protected readonly modelsToUndo_: Array<BranchNodeModel | LeafNodeModel> = [];
+  protected readonly modelsToUndo: Array<BranchNodeModel | LeafNodeModel> = [];
 
   /**
    * Replaces the changed nodes with the saved ones and restores the selection.
    * @param document Editor document instance
    */
   override undo(document: Document): void {
-    const undoIndex = this.undoIndex_!;
-    const modelsToUndo = this.modelsToUndo_;
-    const nodesToRemove = this.nodesToRemove_!;
+    const undoIndex = this.undoIndex!;
+    const modelsToUndo = this.modelsToUndo;
+    const nodesToRemove = this.nodesToRemove!;
     let startNode: Node | undefined;
     let endNode: Node | undefined;
 
     assert(undoIndex != null);
     assert(nodesToRemove != null);
     assert(modelsToUndo.length > 0);
-    assert(this.undoStartNodeOffset_ != null);
-    assert(this.undoEndNodeOffset_ != null);
+    assert(this.undoStartNodeOffset != null);
+    assert(this.undoEndNodeOffset != null);
 
     for (let i = nodesToRemove; i !== 0; i--) {
       document.removeNodeAt(undoIndex);
@@ -67,8 +67,8 @@ export abstract class SimpleCommandBase extends Command {
       }
     }
 
-    const startRangeOffset = startNode!.getRangeOffsetForOffset(this.undoStartNodeOffset_!);
-    const endRangeOffset = endNode!.getRangeOffsetForOffset(this.undoEndNodeOffset_!);
+    const startRangeOffset = startNode!.getRangeOffsetForOffset(this.undoStartNodeOffset!);
+    const endRangeOffset = endNode!.getRangeOffsetForOffset(this.undoEndNodeOffset!);
 
     if (startRangeOffset && endRangeOffset) {
       document.getSelection().setAndUpdateSelection(
@@ -81,16 +81,16 @@ export abstract class SimpleCommandBase extends Command {
    * @param document Editor document instance
    */
   override redo(document: Document): void {
-    assert(this.undoIndex_ != null);
-    assert(this.undoStartNodeOffset_ != null);
-    assert(this.undoEndNodeOffset_ != null);
+    assert(this.undoIndex != null);
+    assert(this.undoStartNodeOffset != null);
+    assert(this.undoEndNodeOffset != null);
 
-    const startNode = document.getNodeAt(this.undoIndex_!);
-    const endNode = document.getNodeAt(this.undoIndex_! + this.modelsToUndo_.length - 1);
+    const startNode = document.getNodeAt(this.undoIndex!);
+    const endNode = document.getNodeAt(this.undoIndex! + this.modelsToUndo.length - 1);
 
     if (startNode && endNode) {
-      const startRangeOffset = startNode.getRangeOffsetForOffset(this.undoStartNodeOffset_!);
-      const endRangeOffset = endNode.getRangeOffsetForOffset(this.undoEndNodeOffset_!);
+      const startRangeOffset = startNode.getRangeOffsetForOffset(this.undoStartNodeOffset!);
+      const endRangeOffset = endNode.getRangeOffsetForOffset(this.undoEndNodeOffset!);
 
       if (startRangeOffset && endRangeOffset) {
         document.getSelection().setSelectionForEdit(
@@ -111,10 +111,10 @@ export abstract class SimpleCommandBase extends Command {
 
   /** Clears the saved undo state. */
   private disposeUndo(): void {
-    this.undoIndex_ = null;
-    this.nodesToRemove_ = 0;
-    this.undoStartNodeOffset_ = 0;
-    this.undoEndNodeOffset_ = 0;
-    this.modelsToUndo_.length = 0;
+    this.undoIndex = null;
+    this.nodesToRemove = 0;
+    this.undoStartNodeOffset = 0;
+    this.undoEndNodeOffset = 0;
+    this.modelsToUndo.length = 0;
   }
 }

@@ -29,16 +29,16 @@ export class JustifyCommand extends Command {
   private readonly previousAlignments: Array<TextAlign | null> = [];
 
   /** Index of the first selected node. */
-  declare protected startUndoIndex_?: number | null;
+  declare protected startUndoIndex?: number | null;
 
   /** Index of the last selected node. */
-  declare protected endUndoIndex_?: number | null;
+  declare protected endUndoIndex?: number | null;
 
   /** Offset of the selection start in the first selected node. */
-  declare protected undoStartNodeOffset_?: number | null;
+  declare protected undoStartNodeOffset?: number | null;
 
   /** Offset of the selection end in the last selected node. */
-  declare protected undoEndNodeOffset_?: number | null;
+  declare protected undoEndNodeOffset?: number | null;
 
   constructor(textAlign: TextAlign) {
     super();
@@ -67,10 +67,10 @@ export class JustifyCommand extends Command {
 
       this.previousAlignments.length = 0;
       selection.forEachLeafInSelection(node => this.previousAlignments.push(node.getNodeStyles().textAlign));
-      this.startUndoIndex_ = document.indexOfNode(startNodeOffsetInfo.getRootNode());
-      this.endUndoIndex_ = document.indexOfNode(endNodeOffsetInfo.getRootNode());
-      this.undoStartNodeOffset_ = startNodeOffsetInfo.getRootNodeOffset();
-      this.undoEndNodeOffset_ = endNodeOffsetInfo.getRootNodeOffset();
+      this.startUndoIndex = document.indexOfNode(startNodeOffsetInfo.getRootNode());
+      this.endUndoIndex = document.indexOfNode(endNodeOffsetInfo.getRootNode());
+      this.undoStartNodeOffset = startNodeOffsetInfo.getRootNodeOffset();
+      this.undoEndNodeOffset = endNodeOffsetInfo.getRootNodeOffset();
 
       runtime.setNodeStyleConfiguration(NODE_STYLE_NAME, textAlign);
     }
@@ -112,10 +112,10 @@ export class JustifyCommand extends Command {
   }
 
   private getSavedRange(document: Document): Range | null {
-    const startUndoIndex = this.startUndoIndex_;
-    const endUndoIndex = this.endUndoIndex_;
-    const undoStartNodeOffset = this.undoStartNodeOffset_;
-    const undoEndNodeOffset = this.undoEndNodeOffset_;
+    const startUndoIndex = this.startUndoIndex;
+    const endUndoIndex = this.endUndoIndex;
+    const undoStartNodeOffset = this.undoStartNodeOffset;
+    const undoEndNodeOffset = this.undoEndNodeOffset;
 
     assert(startUndoIndex != null);
     assert(endUndoIndex != null);

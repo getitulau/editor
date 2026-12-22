@@ -62,13 +62,6 @@ export class Disposable {
   }
 
   /**
-   * Disposes another object together with this one.
-   */
-  registerDisposable(disposable: unknown): void {
-    this.addOnDisposeCallback(() => dispose(disposable));
-  }
-
-  /**
    * Releases the object's resources. Subclasses must call the parent
    * implementation.
    */

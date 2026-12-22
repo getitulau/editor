@@ -28,7 +28,7 @@ export class IndentCommand extends SimpleCommandBase {
         startNodeOffset = start;
       }
       endNodeOffset = end;
-      this.modelsToUndo_.push(node.toModel());
+      this.modelsToUndo.push(node.toModel());
 
       if (node.increaseIndent(start, end)) {
         changed = true;
@@ -36,15 +36,15 @@ export class IndentCommand extends SimpleCommandBase {
     });
 
     if (!changed) {
-      this.modelsToUndo_.length = 0;
+      this.modelsToUndo.length = 0;
       setFocusToEditor();
       return false;
     }
 
-    this.undoIndex_ = firstNodeIndex;
-    this.undoStartNodeOffset_ = startNodeOffset;
-    this.undoEndNodeOffset_ = endNodeOffset;
-    this.nodesToRemove_ = this.modelsToUndo_.length;
+    this.undoIndex = firstNodeIndex;
+    this.undoStartNodeOffset = startNodeOffset;
+    this.undoEndNodeOffset = endNodeOffset;
+    this.nodesToRemove = this.modelsToUndo.length;
 
     setFocusToEditor();
     selection.refreshSelectionRange(true);

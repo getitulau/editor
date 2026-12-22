@@ -49,7 +49,7 @@ export class ListCommand extends SimpleCommandBase {
 
         // TODO: Save and restore only the nodes this changes, instead of every selected node through
         //  SimpleCommandBase's undo.
-        this.modelsToUndo_.push(loopNode.toModel());
+        this.modelsToUndo.push(loopNode.toModel());
 
         if (loopNode instanceof LeafNode) {
           // The list keeps the paragraph's node styles that apply to a branch node.
@@ -98,10 +98,10 @@ export class ListCommand extends SimpleCommandBase {
 
         // Undo selects the range in the saved nodes, so it takes the offsets from before the change. Taking items
         // out of a list can leave more nodes than were selected: bottomNodeIndex counts them.
-        this.undoIndex_ = topNodeIndex;
-        this.undoStartNodeOffset_ = startNodeOffset;
-        this.undoEndNodeOffset_ = endNodeOffset;
-        this.nodesToRemove_ = bottomNodeIndex - topNodeIndex + 1;
+        this.undoIndex = topNodeIndex;
+        this.undoStartNodeOffset = startNodeOffset;
+        this.undoEndNodeOffset = endNodeOffset;
+        this.nodesToRemove = bottomNodeIndex - topNodeIndex + 1;
 
         result = true;
       }
