@@ -376,19 +376,6 @@ export class EditorSession {
     this.focus();
   }
 
-  /** Puts the caret at the start of a top-level node and scrolls it into view. */
-  goToNode(index: number): void {
-    if (!this.format.ready) {
-      return;
-    }
-    const document = this.editor.getDocument();
-    const offset = document.getNodeAt(index)?.getRangeOffsetForOffset(0);
-    if (offset) {
-      document.getSelection().setAndUpdateSelection(new Range(offset, offset), true);
-    }
-    this.focus();
-  }
-
   /** @return The failed font load, or null if there is no family to retry. */
   getFontLoadError() {
     return this.editor.getFontLoadError();

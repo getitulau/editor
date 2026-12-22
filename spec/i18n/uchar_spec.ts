@@ -7,22 +7,11 @@
 import {
   clearVariationSelectors,
   getCharsCount,
-  getTextIndexByOffset,
   stringToCodePoints,
 } from '../../src/i18n/uchar.ts';
 
 describe('uChar', () => {
   let text = '𐐀Lorem 𝌆i psum dolor𝌆sitamet.';
-
-  it('should return char index in the given offset', () => {
-    expect(getTextIndexByOffset(text, 1)).toEqual(2);
-    expect(getTextIndexByOffset(text, 8)).toEqual(10);
-  });
-
-  it('gives the length of the text for an offset past its end', () => {
-    expect(getTextIndexByOffset('a𐐀b', 3)).toBe(4);
-    expect(getTextIndexByOffset('a𐐀b', 10)).toBe(4);
-  });
 
   it('removes variation selectors wherever they are, and nothing else', () => {
     expect(clearVariationSelectors('I \u2764\uFE0F tea \u263A\uFE0E!')).toBe('I \u2764 tea \u263A!');

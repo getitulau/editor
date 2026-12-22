@@ -13,7 +13,7 @@ import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.ts';
@@ -49,7 +49,7 @@ describe('FontStylesCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   describe('test execute', () => {
@@ -133,7 +133,7 @@ describe('FontStylesCommand', () => {
      */
     function renderNodes(nodes: DocumentModel['content']) {
       dispose(doc);
-      removeChildren(fakeEditorContainer);
+      fakeEditorContainer.replaceChildren();
       keyHandler = new KeyHandler(document);
       doc = new Document(keyHandler, flowDocument(nodes));
       doc.render(fakeEditorContainer);

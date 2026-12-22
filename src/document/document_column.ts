@@ -281,11 +281,6 @@ export class DocumentColumn extends Component {
     return null;
   }
 
-  /** @return Whether the node's element is in the DOM, near the view or asked for. */
-  isAttached(node: Component): boolean {
-    return this.attached.includes(node);
-  }
-
   /**
    * @param y Vertical coordinate in the viewport.
    * @return The top-level node in the DOM closest to it, for a point between pages

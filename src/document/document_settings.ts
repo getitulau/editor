@@ -75,13 +75,6 @@ export class DocumentSettings {
   }
 
   /**
-   * @return Page width, in millimeters.
-   */
-  getPageWidthMm(): number {
-    return this.pageSize.width * 25.4;
-  }
-
-  /**
    * @return Page height, in inches.
    */
   getPageHeightInch(): number {
@@ -93,13 +86,6 @@ export class DocumentSettings {
    */
   getPageHeightPixel(): number {
     return this.pageSize.height * PIXELS_PER_INCH;
-  }
-
-  /**
-   * @return Page height, in millimeters.
-   */
-  getPageHeightMm(): number {
-    return this.pageSize.height * 25.4;
   }
 
   /**

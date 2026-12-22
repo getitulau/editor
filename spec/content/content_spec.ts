@@ -36,6 +36,20 @@ describe('Content', () => {
     });
   });
 
+  describe('getTextIndexForOffset', () => {
+    it('counts each surrogate pair as one character', () => {
+      const content = new Content('𐐀Lorem 𝌆i psum dolor𝌆sitamet.', {});
+      expect(content.getTextIndexForOffset(1)).toBe(2);
+      expect(content.getTextIndexForOffset(8)).toBe(10);
+    });
+
+    it('returns the UTF-16 length at or past the end', () => {
+      const content = new Content('a𐐀b', {});
+      expect(content.getTextIndexForOffset(3)).toBe(4);
+      expect(content.getTextIndexForOffset(10)).toBe(4);
+    });
+  });
+
   describe('graphemes', () => {
     it('wraps a decomposed letter exactly where the precomposed letter fits', () => {
       /** A single word in the same font and size for width comparisons. */
@@ -427,7 +441,7 @@ describe('Content', () => {
     });
   });
 
-  describe('test setTextAlign/getTextAlign methods', () => {
+  describe('getTextAlign', () => {
     it('should set text align', () => {
       const text = '𐐀Lorem 𝌆ipsum dolor 𝌆sit amet.';
       const contentStyles = {
@@ -441,7 +455,7 @@ describe('Content', () => {
       nodeStyles.textAlign = TextAlign.CENTER;
 
       const content = new Content(text, contentStyles, nodeStyles);
-      content.setTextAlign(TextAlign.RIGHT);
+      content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.RIGHT);
 
       expect(content.getTextAlign()).toEqual(TextAlign.RIGHT);
     });

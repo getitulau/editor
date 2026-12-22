@@ -8,9 +8,9 @@
 import {Content} from '../../src/content/content.ts';
 import {getSize} from '../../src/utils/style.ts';
 import {Line} from '../../src/content/line.ts';
+import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {TextAlign} from '../../src/typedefs.ts';
-import {isElementShown} from '../../src/utils/style.ts';
 
 describe('Line', () => {
   it('should render without text', () => {
@@ -72,28 +72,19 @@ describe('Line', () => {
     line.render(document.body);
 
     line.select();
-    let selectionOverlayElement =
-        document.querySelector('.' + SelectionOverlay.CSS_CLASS);
-    let selectionOverlaySize = getSize(selectionOverlayElement);
-    const wholeLineSelectionWidth = selectionOverlaySize.width;
-
-    expect(selectionOverlayElement).toEqual(expect.any(Element));
-    expect(wholeLineSelectionWidth > 0).toBeTruthy();
+    const element = line.getElementStrict().querySelector<HTMLElement>('.' + SelectionOverlay.CSS_CLASS);
+    expect(element).toBeInstanceOf(HTMLElement);
+    const wholeWidth = getSize(element).width;
+    expect(wholeWidth).toBeGreaterThan(0);
+    expect(wholeWidth).toBe(Math.round(content.getOffsetWidth(0, content.getLength())));
 
     line.select(0, 6);
-    selectionOverlayElement =
-        document.querySelector('.' + SelectionOverlay.CSS_CLASS);
-    selectionOverlaySize = getSize(selectionOverlayElement);
-
-    expect(selectionOverlayElement).toEqual(expect.any(Element));
-    expect(selectionOverlaySize.width).toBeLessThan(wholeLineSelectionWidth);
+    expect(getSize(element).width).toBeLessThan(wholeWidth);
+    expect(getSize(element).width).toBe(Math.round(content.getOffsetWidth(0, 6)));
 
     line.unselect();
-
-    selectionOverlayElement =
-        document.querySelector('.' + SelectionOverlay.CSS_CLASS);
-    expect(selectionOverlayElement).toEqual(expect.any(Element));
-    expect(isElementShown(selectionOverlayElement)).toBeFalsy();
+    expect(element!.isConnected).toBe(true);
+    expect(element!.style.display).toBe('none');
 
     line.dispose();
   });
@@ -123,12 +114,12 @@ describe('Line', () => {
     line.select(0, 6);
     const xLeft = getSelectionOverlayBounds().x;
 
-    content.setTextAlign(TextAlign.CENTER);
+    content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
     line.setContent(content);
     line.select(0, 6);
     const xCenter = getSelectionOverlayBounds().x;
 
-    content.setTextAlign(TextAlign.RIGHT);
+    content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.RIGHT);
     line.setContent(content);
     line.select(0, 6);
     const xRight = getSelectionOverlayBounds().x;
@@ -182,75 +173,23 @@ describe('Line', () => {
     line.dispose();
   });
 
-  it('should determine whether the entire line is selected', () => {
-    const lineText = '𐐀Lorem \t𝌆iPsum DOLOR 𝌆sit amet. \t';
-    const styles = {
-      'font': [{
-        'variation': 'liberation sans:n4',
-        'size': '14',
-        'offsets': [{'start': 0, 'end': 33}]
-      }]
-    };
-    const content = new Content(lineText, styles);
+  it('positions the selection overlay at the selected offsets', () => {
+    const content = new Content('abcdef', {
+      font: [{variation: 'Liberation Sans:n4', size: 14, offsets: [{start: 0, end: 6}]}],
+    });
     const line = new Line(content);
     line.render(document.body);
+    const element = line.getElementStrict();
+    const selector = '.' + SelectionOverlay.CSS_CLASS;
+    expect(element.querySelector(selector)).toBeNull();
 
-    line.select();
-    expect(line.isEntireSelected()).toBeTruthy();
-
-    line.select(0, 6);
-    expect(line.isEntireSelected()).toBeFalsy();
-
-    line.dispose();
-  });
-
-  it('should return selection range', () => {
-    const lineText = '𐐀Lorem \t𝌆iPsum DOLOR 𝌆sit amet. \t';
-    const styles = {
-      'font': [{
-        'variation': 'liberation sans:n4',
-        'size': '14',
-        'offsets': [{'start': 0, 'end': 33}]
-      }]
-    };
-    const content = new Content(lineText, styles);
-    const line = new Line(content);
-
-    line.render(document.body);
-
-    expect(line.getSelectionRange()).toBeNull();
-
-    line.select(0, 6);
-    expect(line.getSelectionRange()!.startOffset).toEqual(0);
-    expect(line.getSelectionRange()!.endOffset).toEqual(6);
+    line.select(2, 5);
+    const overlay = element.querySelector<HTMLElement>(selector)!;
+    expect(parseFloat(overlay.style.left)).toBeCloseTo(content.getOffsetWidth(0, 2), 0);
+    expect(parseFloat(overlay.style.width)).toBe(Math.round(content.getOffsetWidth(2, 5)));
 
     line.unselect();
-    expect(line.getSelectionRange()).toBeNull();
-
-    line.dispose();
-  });
-
-  it('should remove selection', () => {
-    const lineText = '𐐀Lorem \t𝌆iPsum DOLOR 𝌆sit amet. \t';
-    const styles = {
-      'font': [{
-        'variation': 'liberation sans:n4',
-        'size': '14',
-        'offsets': [{'start': 0, 'end': 33}]
-      }]
-    };
-    const content = new Content(lineText, styles);
-    const line = new Line(content);
-
-    line.render(document.body);
-
-    line.select(0, 8);
-
-    line.removeSelection();
-
-    expect(line.getContent().getText()).toEqual(
-        '𝌆iPsum DOLOR 𝌆sit amet. \t');
-
+    expect(overlay.style.display).toBe('none');
     line.dispose();
   });
 
@@ -319,11 +258,11 @@ describe('Line', () => {
     // Left is the default alignment.
     const xLeft = line.getXForOffset(0);
 
-    content.setTextAlign(TextAlign.CENTER);
+    content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
     line.setContent(content);
     const xCenter = line.getXForOffset(0);
 
-    content.setTextAlign(TextAlign.RIGHT);
+    content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.RIGHT);
     line.setContent(content);
     const xRight = line.getXForOffset(0);
 

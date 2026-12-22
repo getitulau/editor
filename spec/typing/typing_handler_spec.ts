@@ -12,7 +12,7 @@ import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
 import {TypingHandler} from '../../src/typing/typing_handler.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {flowDocument} from '../fixtures/editing.ts';
@@ -52,7 +52,7 @@ describe('TypingHandler', () => {
   afterEach(() => {
     dispose(typingHandler);
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   it('focuses an empty input with the native caret at the start', () => {

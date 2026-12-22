@@ -26,15 +26,6 @@ export function setStyle(element: Element | null, style: string | Record<string,
 }
 
 /**
- * Gets an inline style value.
- * @param property Property name.
- * @return The value, or '' if not set.
- */
-export function getStyle(element: Element | null, property: string): string {
-  return ((element as HTMLElement).style as unknown as Record<string, string>)[toCamelCase(property)] || '';
-}
-
-/**
  * Gets a computed style value.
  * @param property Property name in camel case.
  * @return The value, or '' if not set.
@@ -49,13 +40,6 @@ export function getComputedStyle(element: Element | null, property: string): str
  */
 export function setElementShown(element: Element | null, isShown: boolean): void {
   (element as HTMLElement).style.display = isShown ? '' : 'none';
-}
-
-/**
- * Checks whether an element is shown, i.e. its inline display is not 'none'.
- */
-export function isElementShown(element: Element | null): boolean {
-  return (element as HTMLElement).style.display !== 'none';
 }
 
 /**
@@ -81,14 +65,6 @@ export function setUnselectable(element: Element | null, unselectable: boolean, 
  */
 export function setWidth(element: Element | null, width: string | number): void {
   (element as HTMLElement).style.width = toPixels(width);
-}
-
-/**
- * Sets the height of an element.
- * @param height Height as a CSS value, or in pixels.
- */
-export function setHeight(element: Element | null, height: string | number): void {
-  (element as HTMLElement).style.height = toPixels(height);
 }
 
 /**

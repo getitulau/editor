@@ -10,7 +10,7 @@ import {JustifyCommand} from '../../src/command/justify_command.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {Range} from '../../src/range/range.ts';
 import {TextAlign} from '../../src/typedefs.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -43,7 +43,7 @@ describe('JustifyCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   describe('test execute', () => {

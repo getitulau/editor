@@ -8,7 +8,6 @@
 import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
 import {LeafNode} from '../../src/content/leaf_node.ts';
-import {LineRange} from '../../src/range/line_range.ts';
 import {Line} from '../../src/content/line.ts';
 import {NodeRange} from '../../src/range/node_range.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
@@ -1048,11 +1047,10 @@ describe('LeafNode', () => {
       }
       expect(domSelectionOverlayWidth).toBeCloseTo(expectedContentWidth, 0);
 
-      let firstLine = leafNode.getChildAt(0)!;
-      let expectedLineSelectionRange = new LineRange(0, 1);
-      expect(firstLine.getSelectionRange()).toEqual(expectedLineSelectionRange);
-
-      expect(leafNode.getSelectionRange()).toEqual(expect.any(NodeRange));
+      const range = leafNode.getSelectionRange()!;
+      expect(range).toBeInstanceOf(NodeRange);
+      expect(range.getStartOffset().getLineOffset()).toBe(0);
+      expect(range.getEndOffset().getLineOffset()).toBe(1);
       leafNode.unselect();
       expect(leafNode.getSelectionRange()).toBeNull();
 

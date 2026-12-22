@@ -12,7 +12,7 @@ import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_text_styles_configuration_event_type.ts';
 import {TextStyleCommand} from '../../src/command/text_style_command.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.ts';
@@ -46,7 +46,7 @@ describe('TextStyleCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   it('undoes underline across a backward selection without duplicating paragraphs', async () => {

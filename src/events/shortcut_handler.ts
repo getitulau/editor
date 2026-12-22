@@ -99,13 +99,6 @@ export class ShortcutHandler extends EventTarget {
   }
 
   /**
-   * Removes all registered shortcuts.
-   */
-  unregisterAll(): void {
-    this.shortcuts.clear();
-  }
-
-  /**
    * @param identifier Shortcut identifier.
    * @return The type of the event dispatched for this shortcut only.
    */

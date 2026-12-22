@@ -50,35 +50,25 @@ describe('Font', () => {
     });
   });
 
-  describe('#getCssFontString', () => {
-    /** Expands a font variation into the CSS font shorthand at 16 px. */
-    function getCssFontString(fvd: string) {
-      return new Font('My Family', fvd).getCssFontString('16px');
-    }
-
-    it('should expand font styles correctly', () => {
-      expect(getCssFontString('n4')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('i4')).toEqual(`italic 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('o4')).toEqual(`oblique 400 16px 'My Family', 'Adobe NotDef'`);
+  describe('font variations', () => {
+    it('reads each style from the first letter', () => {
+      expect(new Font('My Family', 'n4').getCssStyle()).toBe('normal');
+      expect(new Font('My Family', 'i4').getCssStyle()).toBe('italic');
+      expect(new Font('My Family', 'o4').getCssStyle()).toBe('oblique');
     });
 
-    it('should expand weights correctly', () => {
-      for (let i = 1; i < 10; i += 1) {
-        expect(getCssFontString('n' + i)).toEqual(`normal ` + (i * 100) + ` 16px 'My Family', 'Adobe NotDef'`);
+    it('expands the weight digit to a CSS weight', () => {
+      for (let i = 1; i <= 9; i++) {
+        expect(new Font('My Family', 'n' + i).getCssWeight()).toBe(String(i * 100));
       }
     });
 
-    it('should not expand incorrect input', () => {
-      expect(getCssFontString('')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('n')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('1')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('n1x')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-    });
-
-    it('should not expand a style letter in capitals', () => {
-      expect(getCssFontString('I7')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('N7')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
-      expect(getCssFontString('O3')).toEqual(`normal 400 16px 'My Family', 'Adobe NotDef'`);
+    it('defaults to regular for an invalid variation', () => {
+      for (const variation of ['', 'n', '1', 'n1x', 'I7', 'N7', 'O3']) {
+        const font = new Font('My Family', variation);
+        expect(font.getCssStyle(), variation).toBe('normal');
+        expect(font.getCssWeight(), variation).toBe('400');
+      }
     });
   });
 });

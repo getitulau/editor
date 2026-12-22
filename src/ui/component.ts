@@ -59,17 +59,6 @@ export class Component extends EventTarget {
   }
 
   /**
-   * Sets the id; must be called before the component is added to a parent.
-   */
-  setId(id: string): void {
-    if (this.parent && this.parent.childIndex) {
-      this.parent.childIndex.delete(this.getId());
-      this.parent.childIndex.set(id, this);
-    }
-    this.id = id;
-  }
-
-  /**
    * @return The component's root element.
    */
   getElement(): Element | null {

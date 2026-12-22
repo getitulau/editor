@@ -29,7 +29,7 @@ describe('registerFontFamily', () => {
   it.each(['Math', 'Foo.Bar'])('selects the registered face when CSS could misread %s', async (name) => {
     await registerFontFamily(name, [{source: regular}]);
     const font = new Font(name);
-    const loaded = await document.fonts.load(font.getCssFontString('16px'), 'Hello');
+    const loaded = await document.fonts.load('16px ' + font.getCssName(), 'Hello');
     expect(loaded).toContain(faces(name)[0]);
   });
 

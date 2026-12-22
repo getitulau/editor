@@ -9,7 +9,7 @@ import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
 import {LeafNode} from '../../src/content/leaf_node.ts';
 import {Range} from '../../src/range/range.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -42,7 +42,7 @@ describe('IndentCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   it('undoes indent across a paragraph too narrow to indent further', async () => {

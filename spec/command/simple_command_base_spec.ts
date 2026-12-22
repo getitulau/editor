@@ -9,7 +9,7 @@ import {SimpleCommandBase} from '../../src/command/simple_command_base.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -66,7 +66,7 @@ describe('SimpleCommandBase', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   describe('test undo', () => {

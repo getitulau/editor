@@ -3,8 +3,8 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Helpers for removing elements by index or value, inserting several
- * elements and finding an element by predicate. Removal and search also work on array-like objects.
+ * @fileoverview Remove an element by index, insert several elements or find one by predicate.
+ * Removal and search also work on array-like objects.
  */
 
 /**
@@ -13,15 +13,6 @@
  */
 export function removeAt(array: ArrayLike<unknown>, index: number): boolean {
   return Array.prototype.splice.call(array, index, 1).length === 1;
-}
-
-/**
- * Removes the first occurrence of a value.
- * @return Whether the value was removed.
- */
-export function remove<T>(array: ArrayLike<T>, value: T): boolean {
-  const index = Array.prototype.indexOf.call(array, value);
-  return index >= 0 && removeAt(array, index);
 }
 
 /**

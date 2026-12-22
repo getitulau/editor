@@ -119,17 +119,6 @@ export function forEach<V, S>(object: Record<string, V> | null,
 }
 
 /**
- * Gets the values of the enumerable properties of an object.
- */
-export function getValues<V>(object: Record<string, V> | null): V[] {
-  const values: V[] = [];
-  for (const key in object) {
-    values.push(object[key]);
-  }
-  return values;
-}
-
-/**
  * Adds a property that must not exist yet.
  */
 export function add<V>(object: Record<string, V>, key: string, value: V): void {

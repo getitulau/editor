@@ -6,7 +6,6 @@
  * @fileoverview Small DOM helpers: create elements with attributes and
  * children, remove nodes, find elements by class and parse HTML.
  */
-import {Size} from './math.ts';
 
 /**
  * Child accepted by {@link createDom} and {@link append}. Strings become text
@@ -115,16 +114,6 @@ export function removeNode(node: Node | null): Node | null {
 }
 
 /**
- * Removes all children of a node.
- */
-export function removeChildren(node: Node): void {
-  let child;
-  while ((child = node.firstChild)) {
-    node.removeChild(child);
-  }
-}
-
-/**
  * Gets the first element with the class name.
  * @param root Where to search; the document by default.
  */
@@ -154,14 +143,6 @@ export function htmlToNode(html: string): Node {
   template.innerHTML = html;
   const content = template.content;
   return content.childNodes.length === 1 ? content.removeChild(content.firstChild as ChildNode) : content;
-}
-
-/**
- * Gets the size of the viewport, without scrollbars.
- */
-export function getViewportSize(): Size {
-  const root = document.documentElement;
-  return new Size(root.clientWidth, root.clientHeight);
 }
 
 /**

@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Color parsing and blending: converts CSS colors to #rrggbb
- * and RGB arrays, mixes them towards black or white and measures brightness.
+ * @fileoverview Use toHex() to convert CSS colors to lowercase #rrggbb.
  */
 
 /**
@@ -33,43 +32,10 @@ export function toHex(color: string | null): string | null {
 }
 
 /**
- * @param hex Color in #rrggbb form.
- * @return Red, green and blue, 0 to 255.
- */
-export function hexToRgb(hex: string): number[] {
-  const value = parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
-}
-
-/**
  * @param rgb Red, green and blue, 0 to 255.
  * @return Color in #rrggbb form.
  */
-export function rgbToHex(rgb: number[]): string {
+function rgbToHex(rgb: number[]): string {
   return `#${rgb.map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, '0'))
       .join('')}`;
-}
-
-/**
- * Mixes a color towards black.
- * @param factor 0 keeps the color, 1 gives black.
- */
-export function darken(rgb: number[], factor: number): number[] {
-  return rgb.map((channel) => channel * (1 - factor));
-}
-
-/**
- * Mixes a color towards white.
- * @param factor 0 keeps the color, 1 gives white.
- */
-export function lighten(rgb: number[], factor: number): number[] {
-  return rgb.map((channel) => channel + factor * (255 - channel));
-}
-
-/**
- * Perceived brightness, per ITU-R BT.709.
- * @return 0 (black) to 255 (white).
- */
-export function getLuma(rgb: number[]): number {
-  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }

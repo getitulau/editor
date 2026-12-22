@@ -8,7 +8,7 @@ import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {OutdentCommand} from '../../src/command/outdent_command.ts';
 import {Range} from '../../src/range/range.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -41,7 +41,7 @@ describe('OutdentCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   it('undoes outdent when the first selected paragraph has no indent', async () => {

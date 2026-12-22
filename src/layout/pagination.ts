@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Pagination: places lines on pages from their heights and the page geometry alone, without the DOM.
- * placeLine() places one line from where it would start in the column. paginate() places a whole column of lines
- * from the top of the first page.
+ * @fileoverview Use placeLine() to position a line on a page from its height and the page geometry.
  */
 
 /** How pages hold text, in CSS pixels. */
@@ -25,14 +23,6 @@ export interface LinePlacement {
   readonly spaceBefore: number;
 }
 
-/** Placement of a column of lines. */
-export interface ColumnLayout {
-  /** One placement per line, in order. */
-  readonly lines: readonly LinePlacement[];
-  /** At least 1: an empty document still has a page. */
-  readonly pageCount: number;
-}
-
 /**
  * Places a line that would start at `top` in the column. A line that does not fit
  * in the rest of its page's text area moves to the top of the next page. The first
@@ -46,16 +36,4 @@ export function placeLine(top: number, height: number, frame: PageFrame): LinePl
     return {page: page + 1, top: nextTop, spaceBefore: nextTop - top};
   }
   return {page, top, spaceBefore: 0};
-}
-
-/** Places lines of the given heights, in order, from the top of the first page. */
-export function paginate(heights: readonly number[], frame: PageFrame): ColumnLayout {
-  const lines: LinePlacement[] = [];
-  let top = 0;
-  for (const height of heights) {
-    const placement = placeLine(top, height, frame);
-    lines.push(placement);
-    top = placement.top + height;
-  }
-  return {lines, pageCount: lines.length > 0 ? lines[lines.length - 1].page + 1 : 1};
 }

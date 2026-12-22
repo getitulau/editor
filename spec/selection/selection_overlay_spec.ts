@@ -4,7 +4,6 @@
 /**
  * @fileoverview Specs for src/selection/selection_overlay.ts.
  */
-import {getStyle} from '../../src/utils/style.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 
@@ -13,13 +12,11 @@ describe('SelectionOverlay', () => {
     let overlay = new SelectionOverlay(50, 60, 150);
     overlay.render(document.body);
 
-    let overlayElement =
-        document.querySelector('.' + SelectionOverlay.CSS_CLASS);
-
-    expect(overlayElement).toEqual(expect.any(Element));
-    expect(getStyle(overlayElement, 'left')).toEqual('50px');
-    expect(getStyle(overlayElement, 'right')).toEqual('60px');
-    expect(getStyle(overlayElement, 'width')).toEqual('150px');
+    const element = document.querySelector<HTMLElement>('.' + SelectionOverlay.CSS_CLASS);
+    expect(element).toBeInstanceOf(HTMLElement);
+    expect(element!.style.left).toBe('50px');
+    expect(element!.style.right).toBe('60px');
+    expect(element!.style.width).toBe('150px');
 
     dispose(overlay);
   });

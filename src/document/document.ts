@@ -36,7 +36,7 @@ export class Document extends Component {
   static readonly CSS_CLASS = 'itulau-document';
 
   private readonly keyHandler: KeyHandler;
-  private documentTitle: string;
+  private readonly documentTitle: string;
   private readonly documentSettings: DocumentSettings;
   private readonly documentContent: DocumentContentBase;
   private initialContent?: DocumentModel['content'];
@@ -218,11 +218,6 @@ export class Document extends Component {
     return this.documentContent.getNodeCount();
   }
 
-  /** Finds a top-level node by component id, or returns null. */
-  getNodeById(id: string): Node | null {
-    return this.documentContent.getNode(id);
-  }
-
   /** Builds a paragraph or a list from its model. Throws for an unsupported node type. */
   nodeFromModel(model: BranchNodeModel | LeafNodeModel): Node {
     switch (model.nodeType) {
@@ -243,11 +238,6 @@ export class Document extends Component {
   /** Reads the title stored with the document. */
   getDocumentTitle(): string {
     return this.documentTitle;
-  }
-
-  /** Sets the title without changing the document's text. */
-  setDocumentTitle(value: string): void {
-    this.documentTitle = value;
   }
 
   /** Releases the selection, layout and history and detaches the document's column. */

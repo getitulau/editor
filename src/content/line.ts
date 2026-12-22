@@ -8,7 +8,6 @@
  * draws its part of the selection.
  */
 import {Content} from './content.ts';
-import {LineRange} from '../range/line_range.ts';
 import {SelectionOverlay} from '../selection/selection_overlay.ts';
 import {TextAlign} from '../typedefs.ts';
 import {dispose} from '../utils/disposable.ts';
@@ -32,7 +31,6 @@ export class Line extends Component {
   private content?: Content;
 
   private selectionOverlay?: SelectionOverlay | null;
-  private selectionRange?: LineRange | null;
 
   /**
    * Whether the element is yet to show the content: the line of a node out of the DOM builds
@@ -48,7 +46,6 @@ export class Line extends Component {
 
     this.content = Content.createFromContent(text);
     this.selectionOverlay = null;
-    this.selectionRange = null;
     this.contentPending = false;
   }
 
@@ -178,6 +175,7 @@ export class Line extends Component {
     }
   }
 
+  /** Releases the line's content and selection overlay. */
   protected override disposeInternal(): void {
     super.disposeInternal();
 
@@ -185,7 +183,6 @@ export class Line extends Component {
 
     delete this.selectionOverlay;
     delete this.content;
-    delete this.selectionRange;
   }
 
   /**
@@ -257,8 +254,6 @@ export class Line extends Component {
       this.selectionOverlay = new SelectionOverlay(leftPosition, rightPosition, offsetWidth);
       this.addChildAt(this.selectionOverlay, 0, true);
     }
-
-    this.selectionRange = new LineRange(start, end);
   }
 
   /**
@@ -267,34 +262,6 @@ export class Line extends Component {
   unselect(): void {
     if (this.selectionOverlay != null) {
       this.selectionOverlay.hide();
-      this.selectionRange = null;
-    }
-  }
-
-  /**
-   * @return Whether the whole line is selected.
-   */
-  isEntireSelected(): boolean {
-    return (this.selectionRange != null &&
-        this.selectionRange.startOffset === 0 &&
-        this.selectionRange.endOffset === this.getContent().getLength());
-  }
-
-  /**
-   * @return The line's selected range, null without a selection, or undefined after disposal.
-   */
-  getSelectionRange(): LineRange | null | undefined {
-    return this.selectionRange;
-  }
-
-  /**
-   * Removes the selected text from the line's content.
-   */
-  removeSelection(): void {
-    if (this.selectionRange != null) {
-      this.content!.removeAt(this.selectionRange.startOffset,
-          this.selectionRange.endOffset);
-      this.unselect();
     }
   }
 }

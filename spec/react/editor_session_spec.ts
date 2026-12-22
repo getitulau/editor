@@ -69,7 +69,7 @@ describe('EditorSession', () => {
 
   it('reports undo and redo after formatting without moving the caret', async () => {
     await open('Letter');
-    session.goToNode(0);
+    session.goToPage(0);
     session.setAlignment('center');
     await waitFor(() => session.getFormat().align === 'center');
     expect(session.getFormat()).toMatchObject({canUndo: true, canRedo: false});
@@ -117,7 +117,7 @@ describe('EditorSession', () => {
 
   it('keeps the editor and its history when set on a paper size it does not know while on Letter', async () => {
     await open('Letter');
-    session.goToNode(0);
+    session.goToPage(0);
     session.setAlignment('center');
     await waitFor(() => session.getFormat().align === 'center');
     const info = session.getInfo();

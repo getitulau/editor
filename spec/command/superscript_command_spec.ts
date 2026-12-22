@@ -10,7 +10,7 @@ import {Range} from '../../src/range/range.ts';
 import {SubscriptCommand} from '../../src/command/subscript_command.ts';
 import {SuperscriptCommand} from '../../src/command/superscript_command.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
+import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -42,7 +42,7 @@ describe('SuperscriptCommand', () => {
 
   afterEach(() => {
     dispose(doc);
-    removeChildren(fakeEditorContainer);
+    fakeEditorContainer.replaceChildren();
   });
 
   describe('test execute', () => {

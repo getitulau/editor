@@ -3,8 +3,7 @@
 // Changed for the Itulau editor by Dmytro Antonenko.
 
 /**
- * @fileoverview Helpers for Unicode text in UTF-16 strings: the code point at an index, and character counts and
- * offsets that count a surrogate pair as one character.
+ * @fileoverview Read and count code points in UTF-16 text, treating each surrogate pair as one character.
  */
 
 /** Largest valid Unicode code point. */
@@ -51,48 +50,11 @@ export const getCodePointAround = (text: string, index: number): number => {
 };
 
 /**
- * @param char Character
- * @return The code point of the first character.
- */
-export const toCharCode = (char: string): number => getCodePointAround(char, 0);
-
-/**
- * @param code Code point
- * @return The character, or null if the code point is not valid.
- */
-export const fromCharCode = (code: number | null): string | null => {
-  if (code == null || !(code >= 0 && code <= CODE_POINT_MAX_VALUE)) {
-    return null;
-  }
-  return String.fromCodePoint(code);
-};
-
-/**
  * @param codePoint Code point
  * @return How many UTF-16 code units the code point takes: 2 outside the Basic Multilingual Plane, 1 otherwise.
  */
 export const charCount = (codePoint: number): number =>
     codePoint >= SUPPLEMENTARY_CODE_POINT_MIN_VALUE && codePoint <= CODE_POINT_MAX_VALUE ? 2 : 1;
-
-/**
- * Turns an offset in characters, counting a surrogate pair as one, into a UTF-16 index.
- * @param offset Offset in characters
- * @return The UTF-16 index of the character at the offset, or the length of the text for an offset past its end.
- */
-export const getTextIndexByOffset = (text: string, offset: number): number => {
-  let index = 0;
-  let loopCharPoint;
-
-  for (let i = 0, j = 0; j < offset && i < text.length; i++) {
-    loopCharPoint = getCodePointAround(text, i);
-    if (loopCharPoint > 0) {
-      index += charCount(loopCharPoint);
-      j++;
-    }
-  }
-
-  return index;
-};
 
 /**
  * @return The number of characters, counting a surrogate pair as one.

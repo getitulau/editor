@@ -173,12 +173,6 @@ export class Content {
     return this.nodeStyles.textAlign;
   }
 
-  setTextAlign(value: TextAlign): void {
-    this.resetCache();
-
-    this.nodeStyles.textAlign = value;
-  }
-
   getNodeStyles(): NodeStylesModel {
     return this.nodeStyles;
   }

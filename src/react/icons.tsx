@@ -135,14 +135,6 @@ export function NoColorIcon({size}: IconProps) {
   return <Icon size={size}><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></Icon>;
 }
 
-export function SearchIcon({size}: IconProps) {
-  return <Icon size={size}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>;
-}
-
-export function CloseIcon({size}: IconProps) {
-  return <Icon size={size}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
-}
-
 export function SunIcon() {
   return (
     <Icon>

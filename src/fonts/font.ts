@@ -8,7 +8,6 @@
  * new Font('Liberation Sans', 'i7').
  */
 import {FontDetails} from './font_details.ts';
-import {NOT_DEF_FONT} from '../base.ts';
 
 /**
  * A single font or typeface: the family name and the variation, that is the style and weight. A collection of Font
@@ -80,16 +79,6 @@ export class Font {
     }
 
     return style;
-  }
-
-  /**
-   * @param fontSize The CSS font-size, such as '14px'
-   * @return The font as a CSS font shorthand, falling back to NOT_DEF_FONT, which draws a box for every
-   *    glyph the font lacks.
-   */
-  getCssFontString(fontSize: string): string {
-    return this.getCssStyle() + ' ' + this.getCssWeight() + ' ' + fontSize +
-        ' ' + this.getCssName() + ', ' + NOT_DEF_FONT;
   }
 
   /**
