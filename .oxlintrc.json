@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "react", "jsx-a11y"],
+  "options": {"typeAware": true},
+  "categories": {"correctness": "off"},
+  "rules": {
+    "curly": ["error", "all"],
+    "no-async-promise-executor": "error",
+    "no-constant-binary-expression": "error",
+    "no-debugger": "error",
+    "no-dupe-else-if": "error",
+    "no-duplicate-case": "error",
+    "no-unreachable": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-optional-chaining": "error",
+    "import/no-cycle": "error",
+    "jsx-a11y/aria-props": "error",
+    "jsx-a11y/aria-proptypes": "error",
+    "jsx-a11y/aria-role": "error",
+    "jsx-a11y/role-has-required-aria-props": "error",
+    "jsx-a11y/role-supports-aria-props": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "react-hooks/rules-of-hooks": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/prefer-readonly": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "excludeFiles": ["src/react/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": [
+              "**/react", "**/react/**", "react-dom", "react-dom/**",
+              "react-aria-components", "react-aria-components/**"
+            ],
+            "message": "Keep the editor engine independent of the interface."
+          }]
+        }]
+      }
+    }
+  ]
+}

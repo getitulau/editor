@@ -100,8 +100,8 @@ this repository. Keep every agent rule here.
 
 ## Verification and reporting
 
-- Match the checks to the change: type checking, the tests and `git diff --check` for any logic change, and broader
-  checks when a change touches shared code or a hot path. Documentation-only edits need a review of content and
+- Match the checks to the change. Run lint, type checking, tests and `git diff --check` for logic changes. Use broader
+  checks for shared code and hot paths. Documentation-only edits need a review of content and
   whitespace, not the suite.
 - Re-run the affected checks after any logic change since the last passing run.
 - Say exactly which checks ran and what they prove.
@@ -124,6 +124,7 @@ Update this section whenever the commands change.
   the editor renders. `?doc=syllabus` opens the short syllabus that the interface tests and benchmarks use instead.
   `?copies=N` repeats the document N times (up to 1000), `?layout=flow` opens it as one continuous sheet and
   `?paper=A4` sets the paper.
+- `npm run lint` runs Oxlint with the type-aware checks in `.oxlintrc.json`.
 - `npm run typecheck` checks the editor, example, specs and interface tests with `tsc`.
 - `npm run build` runs `tsc`, then Vite builds the library into `dist/editor.js` and `dist/react.js`. The Tailwind CLI
   compiles the interface's styles into `dist/ui.css`. `npm run build:site` builds the example site into `example/dist`.
@@ -134,9 +135,9 @@ Update this section whenever the commands change.
 - Baseline: 867 specs in 56 files, and 179 interface test runs (157 tests; the scrolling ones run again in a
   1076×700 window), all passing. `npm run test:coverage` reports how much of
   the engine the specs run (90% of statements); the interface tests cover `src/react/`.
-- `.github/workflows/ci.yml` runs the typecheck, the specs, the build and the interface tests on every push to `main`
-  and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started by
-  hand.
+- `.github/workflows/ci.yml` runs lint, the typecheck, the specs, the build and the interface tests on each push to
+  `main` and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started
+  by hand.
 - Something new the editor renders, such as a text style or a kind of node, goes into the showcase
   (`example/showcase_document.ts`), whose interface tests open it on every paper size and in the flow layout.
 - A change to how the editor lays out, edits, selects or scrolls also gets an interface test, and a change that can

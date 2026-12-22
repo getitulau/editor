@@ -92,7 +92,7 @@ export class DocumentColumn extends Component {
   private readonly frames = new Map<number, HTMLElement>();
   private pageCount = 0;
   /** Top-level nodes in the column, in order, and the spacer before each and after the last. */
-  private attached: Component[] = [];
+  private readonly attached: Component[] = [];
   private spacers: HTMLElement[] = [];
   /** Nodes asked for out of view, most recent first. */
   private kept: Component[] = [];

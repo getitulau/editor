@@ -17,9 +17,9 @@ import {NOT_DEF_FONT} from '../base.ts';
 export class Font {
   private readonly name: string;
 
-  private weight = 4;
+  private readonly weight: number = 4;
 
-  private style = 'n';
+  private readonly style: string = 'n';
 
   /** The family name quoted for CSS, built on first use. */
   private cssName: string | undefined;

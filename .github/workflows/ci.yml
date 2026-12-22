@@ -1,4 +1,4 @@
-# Check types, run the specs in three engines, build the library and test the example site in Chromium.
+# Lint, check types, run the specs in three engines, build the library and test the example site in Chromium.
 name: CI
 
 on:
@@ -24,6 +24,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run typecheck
       - run: npm test

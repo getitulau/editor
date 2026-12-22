@@ -18,6 +18,7 @@ With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The i
 | `npm run test:watch` | Runs the specs and reruns them on every change. |
 | `npx vitest run spec/content/line_spec.ts` | Runs one spec file. |
 | `npx vitest run -t "should split"` | Runs the specs whose names match. |
+| `npm run lint` | Checks the editor, example, tests and build scripts with Oxlint. |
 | `npm run typecheck` | Checks the editor, the example, the specs and the interface tests, including `spec/types/`. |
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
 | `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
@@ -26,6 +27,16 @@ With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The i
 
 To run the specs in all three browsers locally, run `npx playwright install chromium firefox webkit` and
 then `CI=1 npm test`.
+
+## Linting
+
+`.oxlintrc.json` lists the rules the project enforces. Oxlint checks braces, type-only imports, import cycles,
+control flow, React hooks and their dependencies. It checks ARIA attribute names, values and roles, including
+which attributes a role requires or supports. The type-aware rules flag private fields that can be readonly and
+promises that go unhandled or appear where a synchronous result is expected. The engine cannot import the React
+interface or React Aria components.
+
+Review comments by hand. Check that each module explains its purpose and each method has a short description.
 
 ## How the specs are organized
 
@@ -142,5 +153,6 @@ Look at a change to the interface in the example site too: `npm run dev`.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on Ubuntu for every push to `main` and every pull request. It installs packages
-with `npm ci` and downloads the three browsers. It runs `npm run typecheck`, `npm test`, `npm run build` and
-`npm run test:e2e`. When the interface tests fail, it keeps `e2e/output/` as an artifact for a week.
+with `npm ci` and runs `npm run lint` before downloading the three browsers. It then runs `npm run typecheck`,
+`npm test`, `npm run build` and `npm run test:e2e`. When the interface tests fail, it keeps `e2e/output/` as an
+artifact for a week.
