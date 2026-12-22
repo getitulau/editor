@@ -148,9 +148,9 @@ Update this section whenever the commands change.
 - New code is TypeScript with `strict` on, in plain ES modules with relative imports.
 - 2-space indent, 4-space continuation, single quotes, a maximum line length of 120 (Google JavaScript style).
 - Files are snake_case.
-- Every file starts with a JSDoc `@fileoverview` saying why the file exists, what it provides and how to start using it.
-  Add one when you edit a file that lacks it; for a small file, one or two lines are enough. Don't add `@author` tags:
-  git history records who wrote what.
+- Every file starts with a short JSDoc `@fileoverview` explaining what the module provides and why it exists.
+  Mention how to use it if that isn't obvious. Add the overview when you edit a file that lacks one.
+  Don't add `@author` tags. Git history records who wrote what.
 - Imports used only for types must not be runtime imports: `import type` in TypeScript, the JSDoc `@import` tag in
   JavaScript. A runtime import from a low-level module to a higher-level one closes a cycle, and a class that `extends`
   across the cycle fails at load time with "Cannot access X before initialization".
@@ -160,7 +160,7 @@ Update this section whenever the commands change.
 - TypeScript modules: imports, types, constants, the exported API (the primary export first), then private helpers.
   Classes: static fields, instance fields, the constructor, then public, protected and private methods. Reading order
   and dependency correctness win over mechanical sorting: don't alphabetize when the order says something.
-- Match the surrounding code's comment density and naming.
+- Match the surrounding code's naming and comment style.
 - The interface (`src/react/`) is styled with Tailwind CSS v4: utilities with the `iu:` prefix, and no reset, so it
   never touches a host's styles. Class strings that several components share live in `src/react/classes.ts`; states
   come from React Aria's `data-*` attributes; colors are the `--itulau-ui-*` variables mapped in
@@ -169,15 +169,15 @@ Update this section whenever the commands change.
 
 ## Comments and documentation
 
-- Comments explain non-obvious intent, invariants, constraints, tradeoffs, browser workarounds and API contracts. They
-  don't narrate control flow or restate names and types.
+- Every method, including private and static methods, has a short JSDoc description of what it does or why it exists.
+  One sentence is usually enough. Add a missing description when you edit a method.
+- Add detail only to explain non-obvious intent, invariants, constraints, tradeoffs, browser workarounds or API
+  contracts. Don't narrate control flow or restate names and types.
 - Comments say only what the code is and what it does now. No plans, future use or work to come ("planned", "will",
   "later", "for now", "kept for"), and no features that don't exist: a comment describes implemented behavior.
 - No history in comments ("previously", "no longer", "legacy", "moved from"): history lives in `git log`. `@deprecated`
   and `@todo` take a short reason.
 - Code does not name its callers: no comment says "used by X" or "same as Y".
-- JSDoc length follows the contract, not a line limit. One line is enough for a simple helper. A public API with
-  non-obvious behavior may need several paragraphs or an `@example`.
 - In a cleanup, judge each comment against the current code. Move documentation with the code it describes, remove only
   what is verified obsolete, wrong or redundant, and say in the report what was removed or moved.
 - Documents (the README and `docs/`) describe what exists and mark plans as plans. Research notes, handoffs and plans
