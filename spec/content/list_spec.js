@@ -10,7 +10,6 @@ import {ListItem} from '../../src/content/list_item.ts';
 import {ListWrapper} from '../fixtures/list_wrapper.js';
 import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
-import {Range} from '../../src/range/range.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
@@ -171,9 +170,7 @@ describe('List', () => {
       ]);
       fakeParentComponent.addChild(list, true);
 
-      const currentSelection =
-          new Range(list.getRangeOffsetForOffset(20, true), list.getRangeOffsetForOffset(25, true));
-      list.removeAt(20, 25, currentSelection);
+      list.removeAt(20, 25);
 
       expect(list.getChildAt(0).getLength()).toEqual(25);
       expect(list.getChildAt(1).getLength()).toEqual(30);
@@ -192,9 +189,7 @@ describe('List', () => {
       ]);
       fakeParentComponent.addChild(list, true);
 
-      const currentSelection =
-          new Range(list.getRangeOffsetForOffset(15, true), list.getRangeOffsetForOffset(45, true));
-      list.removeAt(15, 45, currentSelection);
+      list.removeAt(15, 45);
 
       expect(list.getChildAt(0).getLength()).toEqual(31);
       expect(list.getChildAt(0).getContent().getText()).toEqual('𐐀Lorem 𝌆iPsum DDOLOR 𝌆sit amet.');
@@ -204,7 +199,7 @@ describe('List', () => {
       dispose(list);
     });
 
-    it('should delete only item content if only one of the list item is selected', () => {
+    it('can clear an entire item without removing its bullet', () => {
       const list = new ListWrapper([
         new ListItemWrapper(getShortTextContent()),
         new ListItemWrapper(getShortTextContent()),
@@ -213,9 +208,7 @@ describe('List', () => {
       ]);
       fakeParentComponent.addChild(list, true);
 
-      const currentSelection =
-          new Range(list.getRangeOffsetForOffset(31, true), list.getRangeOffsetForOffset(61, true));
-      list.removeAt(31, 61, currentSelection);
+      list.removeAt(31, 61, true);
 
       expect(list.getChildAt(0).getLength()).toEqual(30);
       expect(list.getChildAt(1).getLength()).toEqual(0);
@@ -234,9 +227,7 @@ describe('List', () => {
       ]);
       fakeParentComponent.addChild(list, true);
 
-      const currentSelection =
-          new Range(list.getRangeOffsetForOffset(15, true), list.getRangeOffsetForOffset(75, true));
-      list.removeAt(15, 75, currentSelection);
+      list.removeAt(15, 75);
 
       expect(list.getChildNodeAt(0).getContent().getText()).toEqual('𐐀Lorem 𝌆iPsum D DOLOR 𝌆sit amet.');
       expect(list.getChildCount()).toEqual(2);

@@ -107,6 +107,10 @@ The tests cross a pasted list and paste from a heading into a list, then check u
 Delete, Backspace, Cut and Enter across lists must keep the unselected bullets separate through undo and redo.
 The Cut test checks the clipboard text too. A backward selection into a heading checks that Backspace
 leaves the next item in the list.
+After Backspace or Delete clears the only item in a nested list, the bullet stays at the same depth.
+After undo and redo, typing still goes into that bullet.
+When two empty bullets follow each other, Delete on the first leaves the second at its own depth
+and typing goes into it.
 The word count test pastes Ukrainian text, punctuation, an emoji and a number, then checks the
 status bar after the paste and after undo.
 Tests that open the document with `open()` check for unexpected console errors.

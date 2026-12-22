@@ -481,6 +481,48 @@ test.describe('paragraphs and lists', () => {
     expect(await texts(page)).toContain('Quizzes: 20%');
   });
 
+  for (const key of ['Backspace', 'Delete']) {
+    test(`${key} leaves a nested bullet in place after clearing its text`, async ({page}) => {
+      const nested = page.locator('.itulau-list .itulau-list .itulau-list-item');
+      await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('B');
+      await expect(nested).toHaveText('B');
+
+      if (key === 'Delete') {
+        await page.keyboard.press('Shift+ArrowLeft');
+      }
+      await page.keyboard.press(key);
+      await expect(nested).toHaveCount(1);
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(nested).toHaveText('B');
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await page.keyboard.type('X');
+      await expect(nested).toHaveText('X');
+      expect(await texts(page)).toContain('Quizzes: 20%');
+    });
+  }
+
+  test('Delete on an empty nested bullet leaves the next empty bullet ready for typing', async ({page}) => {
+    const items = page.locator('.itulau-list-item');
+    const nested = page.locator('.itulau-list .itulau-list .itulau-list-item');
+    const count = await items.count();
+    await clickAt(page, 'Final exam: 30%', 'Final exam: 30%'.length);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(items).toHaveCount(count + 2);
+    await expect(nested).toHaveCount(1);
+
+    await page.keyboard.press('Delete');
+    await page.keyboard.type('X');
+    await expect(items.last()).toHaveText('X');
+    await expect(items).toHaveCount(count + 1);
+    await expect(nested).toHaveCount(0);
+  });
+
   test('undoes outdent across paragraphs with different indents', async ({page}) => {
     const before = await texts(page);
     const first = page.locator('.itulau-paragraph', {hasText: 'Weeks 1–5'});
@@ -918,7 +960,7 @@ test.describe('history and the clipboard', () => {
     }, type);
   }
 
-  test.describe('replacing whole list items', () => {
+  test.describe('editing whole list items', () => {
     const labs = 'Labs: 30%';
     const quizzes = 'Quizzes: 20%';
     const midterm = 'Midterm exam: 20%';

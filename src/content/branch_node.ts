@@ -1065,13 +1065,6 @@ export abstract class BranchNode extends Node {
   /**
    * Subclasses implement it.
    */
-  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null): void {
-    throw new Error('removeAt method not implemented');
-  }
-
-  /**
-   * Subclasses implement it.
-   */
   override getNodeType(): BranchNodeModel['nodeType'] {
     throw new Error('getNodeType method not implemented');
   }

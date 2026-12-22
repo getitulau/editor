@@ -58,6 +58,8 @@ this repository. Keep every agent rule here.
   accessibility, error handling and cleanup are not left for later without the user's decision.
 - Build cleanly and modularly, with proper separation of concerns. Never bolt a feature on: if it doesn't fit naturally
   and a refactor would build it cleanly, stop and say so before you start.
+- Base classes define behavior shared by their subclasses. Subclass-specific behavior and options belong in the
+  subclass.
 - Nothing for hypothetical future use: no abstraction, option, setting, fallback path or model field without a current
   consumer and a concrete correctness, performance or maintenance benefit. Extract an abstraction only when current code
   shows real duplication or a real replacement boundary.
@@ -128,7 +130,7 @@ Update this section whenever the commands change.
 - `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
   port 15110. These use Chromium on CI. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port.
   `--url` compares sites and `--layout flow` opens the flow layout.
-- Baseline: 690 specs in 54 files, and 168 interface test runs (146 tests; the scrolling ones run again in a
+- Baseline: 698 specs in 54 files, and 171 interface test runs (149 tests; the scrolling ones run again in a
   1076×700 window), all passing. `npm run test:coverage` reports how much of
   the engine the specs run (90% of statements); the interface tests cover `src/react/`.
 - `.github/workflows/ci.yml` runs the typecheck, the specs, the build and the interface tests on every push to `main`

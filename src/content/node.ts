@@ -4,8 +4,7 @@
 /**
  * @fileoverview The base class of every document node. It declares the
  * operations the document, the selection and the commands run on any node.
- * LeafNode implements them for text (Paragraph, ListItem) and BranchNode for
- * nodes made of other nodes (List).
+ * LeafNode represents text. BranchNode groups other nodes.
  */
 import {Component} from '../ui/component.ts';
 import {NodeEventType} from './node_event_type.ts';
@@ -115,9 +114,8 @@ export abstract class Node extends Component {
    * Removes a range of the node's content.
    * @param startOffset The zero-based offset at which to begin removing.
    * @param endOffset The zero-based offset before which to end removing.
-   * @param currentSelectionRange The document's current selection.
    */
-  abstract removeAt(startOffset: number, endOffset?: number, currentSelectionRange?: Range | null): void;
+  abstract removeAt(startOffset: number, endOffset?: number): void;
 
   /**
    * Applies a text style to the content in a range and renders the node again.

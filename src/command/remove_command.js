@@ -430,11 +430,11 @@ export class RemoveCommand extends Command {
       return false;
     }
 
-    const content = rangeOffsetInfo.getNode().getContent();
+    const node = rangeOffsetInfo.getNode();
+    const content = node.getContent();
     const end = rangeOffsetInfo.getNodeOffset();
     const start = content.getGraphemeBoundary(end - 1, DIRECTIONS.BACKWARD);
     const length = start < end - 1 && isEmojiSequence(content.getTextAt(start, end)) ? end - start : 1;
-    const newRangeNodeOffset = rangeNodeOffset - length;
 
     this.undoIndex_ = document.indexOfNode(activeNode);
     this.modelsToUndo_.push(activeNode.toModel());
@@ -443,9 +443,9 @@ export class RemoveCommand extends Command {
     this.undoSelectionType_ = SelectionType.COLLAPSED_START;
     this.nodesToRemove_ = 1;
 
-    activeNode.removeAt(newRangeNodeOffset, rangeNodeOffset, range);
+    node.removeAt(end - length, end);
 
-    const newRangeOffset = activeNode.getRangeOffsetForOffset(newRangeNodeOffset);
+    const newRangeOffset = activeNode.getRangeOffsetForOffset(rangeNodeOffset - length);
     if (newRangeOffset) {
       selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
     }
@@ -454,7 +454,7 @@ export class RemoveCommand extends Command {
   }
 
   /**
-   * Delete inside a node removes the whole grapheme after the caret.
+   * Delete removes the next grapheme or the break between items. An empty item gives way to the next one.
    * @param {!Document} document Editor document instance
    * @param {!Range=} opt_range Range to use instead of the selection
    * @return {boolean}
@@ -485,11 +485,19 @@ export class RemoveCommand extends Command {
     this.undoSelectionType_ = SelectionType.COLLAPSED_START;
     this.nodesToRemove_ = 1;
 
-    // The grapheme belongs to the leaf. In a list the removal offset also counts earlier items and breaks.
-    const content = rangeOffsetInfo.getNode().getContent();
+    const node = rangeOffsetInfo.getNode();
+    const content = node.getContent();
     const start = rangeOffsetInfo.getNodeOffset();
-    const length = content.getGraphemeBoundary(start + 1) - start;
-    activeNode.removeAt(rangeNodeOffset, rangeNodeOffset + length, range);
+    const length = content.getLength();
+    if (start < length) {
+      node.removeAt(start, content.getGraphemeBoundary(start + 1));
+    } else if (length === 0) {
+      // The next item keeps its depth, even when both items are empty.
+      List.removeItem(node);
+    } else {
+      // The break between items occupies one offset in the list.
+      activeNode.removeAt(rangeNodeOffset, rangeNodeOffset + 1);
+    }
 
     const newRangeOffset = activeNode.getRangeOffsetForOffset(rangeNodeOffset);
     if (newRangeOffset) {
@@ -541,7 +549,11 @@ export class RemoveCommand extends Command {
       bottomNode.unselect();
     }
 
-    if (topNode instanceof List && bottomNode instanceof List) {
+    const topLeaf = topInfo.getNode();
+    if (topLeaf === bottomInfo.getNode()) {
+      // Clearing a single item leaves the caret in it, even when it becomes empty.
+      topLeaf.removeAt(topInfo.getNodeOffset(), bottomInfo.getNodeOffset());
+    } else if (topNode instanceof List && bottomNode instanceof List) {
       // Remove the range as one list. Merging after removal could join two items outside the selection.
       let listEnd = end;
       if (topNode !== bottomNode) {
@@ -549,22 +561,20 @@ export class RemoveCommand extends Command {
         topNode.merge(bottomNode);
         document.removeNode(bottomNode);
       }
-      topNode.removeAt(start, listEnd, range, this.keepListItem_);
-    } else if (topNode === bottomNode) {
-      topNode.removeAt(start, end, range);
+      topNode.removeAt(start, listEnd, this.keepListItem_);
     } else {
       if (topNode instanceof List) {
         // Any text left in the paragraph belongs in the item where the selection began.
-        topNode.removeAt(start, undefined, range, this.keepListItem_ || end < bottomNode.getLength());
+        topNode.removeAt(start, undefined, this.keepListItem_ || end < bottomNode.getLength());
       } else {
-        topNode.removeAt(start, undefined, range);
+        topNode.removeAt(start);
       }
 
       if (bottomNode instanceof List) {
         // The paragraph takes the first item, even when the selection cleared all its text.
-        bottomNode.removeAt(0, end, range, true);
+        bottomNode.removeAt(0, end, true);
       } else {
-        bottomNode.removeAt(0, end, range);
+        bottomNode.removeAt(0, end);
       }
       document.mergeNodes(topNode, bottomNode);
     }

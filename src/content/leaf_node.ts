@@ -527,7 +527,7 @@ export class LeafNode extends Node {
     this.dispatchEvent(new ContentRenderingReadyEvent(this, lastLineIndex > 0 ? lastLineIndex : 0));
   }
 
-  override removeAt(startOffset: number, endOffset?: number, currentSelectionRange?: Range | null): void {
+  override removeAt(startOffset: number, endOffset?: number): void {
     const offsetInfo = this.getOffsetInfo(startOffset);
     this.getContent().removeAt(startOffset, endOffset);
 

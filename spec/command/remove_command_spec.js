@@ -852,7 +852,11 @@ describe('RemoveCommand', () => {
       if (Array.isArray(text)) {
         return {nodeType: 'list', childNodes: text.map(item => model(item, 'list-item'))};
       }
-      const font = {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]};
+      const font = {variation: 'Liberation Sans:n4', size: 12};
+      if (!text) {
+        return {nodeType, content: {text, styles: {}, defaultStyles: {font}}};
+      }
+      font.offsets = [{start: 0, end: text.length}];
       return {nodeType, content: {text, styles: {font: [font]}}};
     }
 
@@ -861,6 +865,10 @@ describe('RemoveCommand', () => {
       doc.replaceNode(doc.getNodeAt(1), list);
       doc.getSelection().setAndUpdateSelection(
           new Range(list.getRangeOffsetForOffset(from), list.getRangeOffsetForOffset(to)));
+    }
+
+    function text(node) {
+      return node.childNodes ? node.childNodes.map(text) : node.content.text;
     }
 
     async function checkAcrossNodes(command, first, from, last, to, expected) {
@@ -872,7 +880,6 @@ describe('RemoveCommand', () => {
       const end = bottom.getRangeOffsetForOffset(to);
       doc.getSelection().setAndUpdateSelection(new Range(start, end));
       const models = () => Array.from({length: doc.getNodeCount()}, (_, i) => doc.getNodeAt(i).toModel());
-      const text = node => node.childNodes ? node.childNodes.map(text) : node.content.text;
       const before = models();
       const commands = doc.getCommandManager();
       commands.executeCommand(command);
@@ -914,6 +921,58 @@ describe('RemoveCommand', () => {
       ['one list into another', ['A', 'B'], 2, ['C', 'D'], 1, [['A', '', 'D']]],
     ])('inserts a break across %s without taking neighbouring text', (_, first, from, last, to, expected) =>
       checkAcrossNodes(new ReturnCommand(), first, from, last, to, expected));
+
+    it.each([
+      ['Backspace', 3, 3, true],
+      ['Delete', 2, 2, false],
+      ['Delete over a selection', 2, 3, false],
+      ['Backspace over a backward selection', 3, 2, true],
+    ])('%s leaves the caret in the cleared nested item', (_, from, to, backspace) => {
+      selectItems(['A', ['B'], 'C'], from, to);
+      const before = doc.getNodeAt(1).toModel();
+      const command = new RemoveCommand(backspace);
+      const check = () => {
+        const list = doc.getNodeAt(1);
+        expect(text(list.toModel())).toEqual(['A', [''], 'C']);
+        const range = doc.getSelection().getSelectionRange();
+        expect(range.isCollapsed()).toBe(true);
+        const caret = range.getStartRangeOffset().getNodeOffsetInfo();
+        expect(caret.getNode()).toBe(list.getChildNodeAt(1).getChildNodeAt(0));
+        expect(caret.getNodeOffset()).toBe(0);
+      };
+      command.execute(doc);
+      check();
+      command.undo(doc);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      command.redo(doc);
+      check();
+    });
+
+    it.each([
+      ['the only item in a sublist', ['A', [''], 'C'], 2, ['A', 'C']],
+      ['the last of two nested items', ['A', ['B', ''], 'C'], 4, ['A', ['B'], 'C']],
+      ['an item before a sublist', ['A', '', ['C']], 2, ['A', ['C']]],
+    ])('deletes %s when empty without changing the depth of the next item', (_, items, offset, expected) => {
+      selectItems(items, offset, offset);
+      new RemoveCommand().execute(doc);
+      expect(text(doc.getNodeAt(1).toModel())).toEqual(expected);
+    });
+
+    it('keeps the last empty item ready for typing after deleting the empty sublist above it', () => {
+      selectItems(['A', [''], ''], 2, 2);
+      const before = doc.getNodeAt(1).toModel();
+      const command = new RemoveCommand();
+      command.execute(doc);
+      const after = doc.getNodeAt(1).toModel();
+      expect(text(after)).toEqual(['A', '']);
+      command.undo(doc);
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      command.redo(doc);
+      expect(doc.getNodeAt(1).toModel()).toEqual(after);
+
+      new InsertTextCommand('X').execute(doc);
+      expect(text(doc.getNodeAt(1).toModel())).toEqual(['A', 'X']);
+    });
 
     it('keeps the first item nested when replacing through part of a later item', () => {
       selectItems(['A', ['B'], 'CD'], 2, 5);

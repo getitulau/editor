@@ -23,7 +23,6 @@ import type {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import type {Component} from '../ui/component.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import type {Node} from './node.ts';
-import type {Range} from '../range/range.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 
 /**
@@ -102,17 +101,15 @@ export class List extends BranchNode {
    * are joined. A list left with no items keeps one empty item.
    * @param startOffset The zero-based offset at which to begin removing.
    * @param endOffset The zero-based offset before which to end removing.
-   * @param currentSelectionRange The selection being removed.
-   * @param keepFirstItem Clear the first selected item in place so replacement text stays at the same depth.
+   * @param keepFirstItem Clear the first affected item in place, preserving its nesting level.
    */
-  override removeAt(startOffset: number, endOffset = this.getLength(), currentSelectionRange?: Range | null,
-      keepFirstItem = false): void {
+  override removeAt(startOffset: number, endOffset = this.getLength(), keepFirstItem = false): void {
     const nodesToRemove: Array<List | ListItem> = [];
     let loopStartOffset = 0;
     let childCount = this.getChildCount();
     let contentRange = new NumberRange(startOffset, endOffset);
-    let startNode = this.getRangeOffsetForOffset(startOffset, true)?.getNode();
-    let endNode = this.getRangeOffsetForOffset(endOffset, true)?.getNode();
+    const startNode = this.getRangeOffsetForOffset(startOffset, true)?.getNode();
+    const endNode = this.getRangeOffsetForOffset(endOffset, true)?.getNode();
 
     for (let i = 0; i < childCount && (loopStartOffset < endOffset || loopStartOffset === 0); i++) {
       if (i > 0) {
@@ -131,13 +128,10 @@ export class List extends BranchNode {
 
         // Follow the start into a nested list even when the selection covers that list in full.
         const keep = keepFirstItem && loopStartOffset <= startOffset;
-        const onlyItem = child instanceof ListItem &&
-            currentSelectionRange?.getStartRangeOffset().getNode() === child &&
-            currentSelectionRange?.getEndRangeOffset().getNode() === child;
-        if (start === 0 && end === childLength && !keep && !onlyItem) {
+        if (start === 0 && end === childLength && !keep) {
           nodesToRemove.push(child);
         } else if (child instanceof List) {
-          child.removeAt(start, end, currentSelectionRange, keep);
+          child.removeAt(start, end, keep);
         } else {
           child.removeAt(start, end);
         }
@@ -152,10 +146,8 @@ export class List extends BranchNode {
 
     // Join the items where the range started and ended.
     if (startNode !== endNode && startNode?.isInDocument() && endNode?.isInDocument()) {
-      const endNodeParent = endNode.getParent()!;
       startNode.appendText(endNode.getContent());
-      endNodeParent.removeChild(endNode, true);
-      List.removeParentEmptyList(endNodeParent);
+      List.removeItem(endNode as ListItem);
     }
 
     if (this.getChildCount() === 0) {
@@ -385,14 +377,8 @@ export class List extends BranchNode {
    */
   shiftLine(): ListItem | null {
     if (this.getChildCount() > 0) {
-      const firstListItem = this.getRangeOffsetForOffset(0)!.getNodeOffsetInfo().getNode() as ListItem;
-      let parent = firstListItem.getParent();
-
-      if (parent != null) {
-        parent.removeChild(firstListItem, true);
-        List.removeParentEmptyList(parent);
-      }
-
+      const firstListItem = this.getRangeOffsetForOffset(0)!.getNode() as ListItem;
+      List.removeItem(firstListItem);
       return firstListItem;
     }
 
@@ -466,6 +452,15 @@ export class List extends BranchNode {
     }
 
     return model;
+  }
+
+  /**
+   * Removes an item and any lists it leaves empty. The other items keep their nesting levels.
+   */
+  static removeItem(item: ListItem): void {
+    const parent = item.getParent();
+    parent?.removeChild(item, true);
+    List.removeParentEmptyList(parent);
   }
 
   /**

@@ -99,6 +99,9 @@ pages do.
   in document order. A list item there keeps its nesting level. The items outside the selection stay
   separate, even when a selection crosses two lists. Cancelling a composition over whole items leaves
   the first one empty.
+- Clearing all the text in a single list item leaves the caret in the empty item at the same depth.
+  If another item follows in the list, pressing Delete on the empty item removes only that item.
+  The caret moves to the start of the next item, which keeps its depth even if it is empty too.
 - Delete, Backspace, Cut and Enter treat a selection across two lists as a range in one list. Only
   the items at the ends of the selection can join. At a paragraph boundary, any remaining text
   joins the item or paragraph where the selection began. Enter then inserts a break.
