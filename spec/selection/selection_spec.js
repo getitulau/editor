@@ -1357,6 +1357,28 @@ describe('Selection', () => {
       expect(selection.getTextStyles()).toEqual(expectedResult);
     });
 
+    it('reads the common font details of a supplied range without moving the caret', () => {
+      const paragraph = new Paragraph(new Content('ABC', {
+        font: [
+          {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 1}, {start: 2, end: 3}]},
+          {variation: 'Liberation Sans:n7', size: '12', offsets: [{start: 1, end: 2}]},
+        ],
+        underline: [{offsets: [{start: 0, end: 1}, {start: 2, end: 3}]}],
+      }));
+      doc.insertNodeAt(paragraph, 1);
+      const caret = paragraph.getRangeOffsetForOffset(1);
+      selection.setAndUpdateSelection(new Range(caret, caret));
+      const active = selection.getSelectionRange();
+
+      const range = new Range(paragraph.getRangeOffsetForOffset(3), paragraph.getRangeOffsetForOffset(0));
+      const {styles, fontDetails} = selection.getTextStyles(range);
+      expect(styles.font).toBeNull();
+      expect(styles.underline).toBeNull();
+      expect(fontDetails).toEqual(new FontDetails('Liberation Sans', 12, 'normal', null));
+      expect(selection.getSelectionRange()).toBe(active);
+      expect(selection.getTextStyles().styles.underline).toEqual({});
+    });
+
     it('reads only the next paragraph when the selection starts at the end of a paragraph', () => {
       const first = doc.getNodeAt(0);
       const start = first.getRangeOffsetForOffset(first.getLength());

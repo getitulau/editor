@@ -6,7 +6,6 @@
  * caret, and the styles, content and markup of what is selected. Each document creates one; get it with
  * Document#getSelection and listen for SelectionEventType.SELECTION_CHANGED.
  */
-import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {BranchNode} from '../content/branch_node.ts';
 import {Caret} from '../caret.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
@@ -54,6 +53,11 @@ interface RangeOffsetsInfo {
 
 type TextStyleConfigurations = NonNullable<NodeContentModel['defaultStyles']>;
 type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
+
+interface SelectionTextStyles {
+  styles: TextStyleConfigurations;
+  fontDetails: FontDetails;
+}
 
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.
@@ -1492,183 +1496,124 @@ export class Selection extends EventTarget {
    * In an empty node it takes the node's default styles. A selection of just a paragraph break reads
    * the same styles as a caret at the end of the first paragraph.
    */
-  getTextStyles(range = this.range): {styles: TextStyleConfigurations, fontDetails: FontDetails} {
-    // TODO: Split this method: the collapsed and the range cases share little.
-    let doc = this.document;
-    let fontsManager = this.fontsManager;
-    let defaultTextConfiguration: TextStyleConfigurations =
-        doc.getRuntimeTextStylesConfiguration().getDefaultTextStylesConfiguration();
-    let selectionTextConfiguration: TextStyleConfigurations = {};
-
-    if (range !== null) {
-      let fontStylesDetails: FontDetails | undefined;
-
-      // A range needs the caret rule only if it contributes no styles of its own. Otherwise the
-      // preceding character could make a selection in a single font look mixed.
-      let caretOffset: RangeOffset | undefined;
-
-      if (range.isCollapsed()) {
-        caretOffset = range.getStartRangeOffset();
-      } else {
-        const stylesMap = new Map<string, object | null>();
-        const stylesSetToNull = new Set<string>();
-        const textStyles = env['textStyles'];
-        const stylesCount = Object.keys(textStyles).length;
-        const fontDetailsSetToNull = new Set<keyof FontDetails>();
-        const fontDetailsCount = Object.keys(new FontDetails()).length;
-        const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo(range)!;
-
-        // An empty leaf contributes its defaults when the selection continues past it.
-        const readStyles = (node: Node, start: number, end: number) => {
-          if (start === end && (node.hasContent() || node === bottomOffset.getNode())) {
-            return;
-          }
-          const contentLength = end - start;
-          const loopNodeStyles: Partial<Record<TextStyle, object | null>> = contentLength ?
-              node.getContentAt(start, end).getTextStyles() : node.getContent().getDefaultStyles();
-
-          let nodeFontStyles = (loopNodeStyles['font']!.hasOwnProperty('length') ?
-              loopNodeStyles['font'] : [loopNodeStyles['font']]) as FontConfiguration[];
-
-          nodeFontStyles.forEach((fontConfig) => {
-            let font = fontsManager.getFontFromVariationDescription(fontConfig['variation']);
-            let fontDetails = font.getFontDetails(fontConfig['size']);
-
-            if (fontStylesDetails == null) {
-              fontStylesDetails = fontDetails;
-              return;
-            }
-
-            const common: Record<keyof FontDetails, FontDetails[keyof FontDetails]> = fontStylesDetails;
-            for (let name in fontStylesDetails) {
-              const prop = name as keyof FontDetails;
-              if (!fontDetailsSetToNull.has(prop)) {
-                if (fontDetails[prop] !== fontStylesDetails[prop]) {
-                  fontDetailsSetToNull.add(prop);
-                  common[prop] = null;
-                } else {
-                  common[prop] = fontDetails[prop];
-                }
-              }
-            }
-          });
-
-          // Every style already differs; only the font details can still change.
-          if (stylesSetToNull.size === stylesCount) { return; }
-
-          for (let name in defaultTextConfiguration) {
-            const key = name as TextStyle;
-            let hashVal = stylesMap.get(key);
-            // The style's one configuration across this node's selected text, if it has one.
-            let styleDef: object | null | undefined;
-
-            // Several configurations, each over some offsets.
-            if (loopNodeStyles[key] != null && loopNodeStyles[key].hasOwnProperty('length')) {
-              const configurations = loopNodeStyles[key] as Array<StyleModelBase & Record<string, unknown>>;
-              let length = 1;
-              // Whether the configurations together cover all the selected text.
-              let fullCoverage = false;
-              length = configurations.length;
-
-              const offsets: OffsetsModel[] = [];
-
-              for (let j = 0; j < configurations.length; j++) {
-                offsets.push(...configurations[j]['offsets']);
-              }
-              const commonInterval = this.getCommonInterval(offsets);
-
-              if (commonInterval) {
-                fullCoverage = contentLength === commonInterval['end'];
-              }
-
-              if (fullCoverage) {
-                // Several configurations merge into one only where the style implements
-                // getCommonStylesConfiguration.
-                const hasGetCommonStylesConfiguration = textStyles[key].getCommonStylesConfiguration !==
-                    BaseTextStyle.prototype.getCommonStylesConfiguration;
-                if (length > 1 && hasGetCommonStylesConfiguration) {
-                  styleDef = textStyles[key].getCommonStylesConfiguration(configurations);
-                } else if (length === 1) {
-                  styleDef = configurations[0];
-                }
-              }
-            } else {
-              styleDef = loopNodeStyles[key];
-            }
-
-            // The style is null when this node has no single configuration of it over the selected text,
-            // or one that differs from the previous nodes'.
-            if (!styleDef ||
-                (stylesMap.has(key) && hashVal != null && !isObjectEquals(hashVal, styleDef, ['offsets']))) {
-              stylesSetToNull.add(key);
-              stylesMap.set(key, null);
-            } else if (!stylesMap.has(key)) {
-              delete (styleDef as Partial<StyleModelBase>)['offsets'];
-              stylesMap.set(key, unsafeClone(styleDef));
-            }
-          }
-        };
-
-        for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
-          // Once every style and font detail differs, the rest of the nodes can't change the result.
-          if (stylesSetToNull.size === stylesCount && fontDetailsSetToNull.size === fontDetailsCount) {
-            break;
-          }
-          const node = doc.getNodeAt(i)!;
-          const start = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
-          const end = i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : node.getLength();
-          if (node instanceof BranchNode) {
-            node.forEachTextRange(readStyles, start, end);
-          } else {
-            readStyles(node, start, end);
-          }
-        }
-
-        // A break alone takes the styles at the top of the range. An empty leaf between breaks has its own.
-        if (stylesMap.size === 0) {
-          caretOffset = topOffset;
-        } else {
-          stylesMap.forEach((value, key) => {
-            defaultTextConfiguration[key] = value;
-          });
-          selectionTextConfiguration = defaultTextConfiguration;
-        }
-      }
-
-      if (caretOffset) {
-        let nodeInOffset = caretOffset.getNode();
-        let nodeOffset = caretOffset.getNodeOffsetInfo().getNodeOffset();
-
-        if (nodeInOffset.hasContent()) {
-          let contentInOffset = nodeInOffset.getContentAt(Math.max(nodeOffset - 1, 0), Math.max(nodeOffset, 1));
-          selectionTextConfiguration = contentInOffset.getDefaultStyles();
-        } else {
-          // A copy: the styles at the caret change as the user picks styles for the next text, and an empty
-          // node's default styles are its own.
-          selectionTextConfiguration = unsafeClone(nodeInOffset.getContent().getDefaultStyles());
-        }
-
-        for (let key in defaultTextConfiguration) {
-          if (!selectionTextConfiguration.hasOwnProperty(key)) {
-            selectionTextConfiguration[key] = null;
-          }
-        }
-
-        let fontConf = selectionTextConfiguration['font'] as FontConfiguration;
-        let font = fontsManager.getFontFromVariationDescription(fontConf['variation']);
-        fontStylesDetails = font.getFontDetails(fontConf['size']);
-      }
-
-      return {
-        styles: selectionTextConfiguration,
-        fontDetails: fontStylesDetails!
-      };
+  getTextStyles(range = this.range): SelectionTextStyles {
+    if (!range) {
+      return {styles: {}, fontDetails: new FontDetails()};
     }
 
-    return {
-      styles: {},
-      fontDetails: new FontDetails()
+    if (range.isCollapsed()) {
+      return this.getCaretTextStyles(range.getStartRangeOffset());
+    }
+    return this.getRangeTextStyles(this.getRangeOffsetsInfo(range)!);
+  }
+
+  /** Reads the styles for typing at the caret, using the first character at the start of a node. */
+  private getCaretTextStyles(offset: RangeOffset): SelectionTextStyles {
+    const node = offset.getNode();
+    const position = offset.getNodeOffsetInfo().getNodeOffset();
+    // Changing the style for the next keystroke must leave an empty node's defaults alone.
+    const styles = node.hasContent() ?
+        node.getContentAt(Math.max(position - 1, 0), Math.max(position, 1)).getDefaultStyles() :
+        unsafeClone(node.getContent().getDefaultStyles());
+
+    for (const key in env['textStyles']) {
+      if (!styles.hasOwnProperty(key)) {
+        styles[key] = null;
+      }
+    }
+    return {styles, fontDetails: this.getFontDetails(styles.font as FontConfiguration)};
+  }
+
+  /** Reads the styles and individual font details shared by the selected paragraphs and list items. */
+  private getRangeTextStyles(info: RangeOffsetsInfo): SelectionTextStyles {
+    const {topOffset, bottomOffset, topNodeIndex, bottomNodeIndex} = info;
+    const styles: TextStyleConfigurations = {};
+    const remaining = new Set(Object.keys(env['textStyles']) as TextStyle[]);
+    let fontDetails: FontDetails | undefined;
+
+    const readStyles = (node: Node, start: number, end: number) => {
+      // An empty leaf contributes its defaults only when the selection continues past it.
+      if (start === end && (node.hasContent() || node === bottomOffset.getNode())) {
+        return;
+      }
+      const selected: Partial<Record<TextStyle, object | null>> = start === end ?
+          node.getContent().getDefaultStyles() : node.getContentAt(start, end).getTextStyles();
+      const fonts = selected.font as FontConfiguration | FontConfiguration[];
+      fontDetails = this.getCommonFontDetails(fonts, fontDetails);
+
+      // Once a style differs, nothing else in the range can make it common again.
+      for (const name of remaining) {
+        const current = this.getCommonStyle(name, selected[name], end - start);
+        const previous = styles[name];
+        if (!current || (previous && !isObjectEquals(previous, current, ['offsets']))) {
+          styles[name] = null;
+          remaining.delete(name);
+        } else if (!previous) {
+          const copy = unsafeClone(current);
+          delete (copy as Partial<StyleModelBase>).offsets;
+          styles[name] = copy;
+        }
+      }
     };
+
+    for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
+      if (!remaining.size && fontDetails && Object.values(fontDetails).every(value => value === null)) {
+        break;
+      }
+      const node = this.document.getNodeAt(i)!;
+      const start = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
+      const end = i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : node.getLength();
+      if (node instanceof BranchNode) {
+        node.forEachTextRange(readStyles, start, end);
+      } else {
+        readStyles(node, start, end);
+      }
+    }
+
+    // A break alone takes the styles at the top of the range. An empty leaf between breaks has its own.
+    return fontDetails ? {styles, fontDetails} : this.getCaretTextStyles(topOffset);
+  }
+
+  /** Resolves a font variation and size into the individual details of the font. */
+  private getFontDetails(font: FontConfiguration): FontDetails {
+    return this.fontsManager.getFontFromVariationDescription(font.variation).getFontDetails(font.size);
+  }
+
+  /** Compares each detail separately so a change of weight can still leave a common family and size. */
+  private getCommonFontDetails(fonts: FontConfiguration | FontConfiguration[], common?: FontDetails): FontDetails {
+    const runs = Array.isArray(fonts) ? fonts : [fonts];
+    for (const run of runs) {
+      const details = this.getFontDetails(run);
+      if (!common) {
+        common = details;
+        continue;
+      }
+      for (const name in common) {
+        const key = name as keyof FontDetails;
+        if (common[key] !== details[key]) {
+          common[key] = null;
+        }
+      }
+    }
+    return common!;
+  }
+
+  /** A style must cover the whole selected part of a leaf before its configurations can be combined. */
+  private getCommonStyle(name: string, style: object | null | undefined, length: number): object | null | undefined {
+    if (!Array.isArray(style)) {
+      return style;
+    }
+
+    const configurations = style as Array<StyleModelBase & Record<string, unknown>>;
+    const offsets: OffsetsModel[] = [];
+    for (const configuration of configurations) {
+      offsets.push(...configuration.offsets);
+    }
+    if (this.getCommonInterval(offsets)?.end !== length) {
+      return null;
+    }
+    return configurations.length === 1 ? configurations[0] :
+        env['textStyles'][name].getCommonStylesConfiguration(configurations);
   }
 
   /**
