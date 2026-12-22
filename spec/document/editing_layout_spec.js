@@ -25,35 +25,13 @@ import {ReturnCommand} from '../../src/command/return_command.js';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {randomFrom, sansText} from '../fixtures/editing.ts';
 
 const WORDS = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore ' +
     'et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea ' +
     'commodo consequat café naïve 😀 𐐀 supercalifragilisticexpialidocious').split(' ');
 const STEPS = 40;
 const SEEDS = [1, 2, 3, 4, 5];
-
-/** @return {function(): number} A pseudo-random number generator (mulberry32) from a seed. */
-function randomFrom(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** @return {!Object} Model of text set in Liberation Sans. */
-function sansText(text, size = 12) {
-  const length = [...text].length;
-  return {
-    text,
-    nodeStyles: {textAlign: 'left'},
-    styles: length ? {font: [{variation: 'Liberation Sans:n4', size, offsets: [{start: 0, end: length}]}]} : {},
-    defaultStyles: {font: {variation: 'Liberation Sans:n4', size}},
-  };
-}
 
 /**
  * @return {!Array<string>} The leaf nodes of a model whose font doesn't cover each character of their text once:

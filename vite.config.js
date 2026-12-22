@@ -49,7 +49,12 @@ export default defineConfig({
         extends: true,
         // Discover the React controls before a browser opens its first spec. Optimizing them mid-run reloads the page.
         optimizeDeps: {include: ['react-aria-components', 'react-dom/client']},
-        test: {name: 'unit', include: ['spec/**/*_spec.js'], exclude: ['spec/release/**'], setupFiles: ['spec/setup.js']},
+        test: {
+          name: 'unit',
+          include: ['spec/**/*_spec.{js,ts}'],
+          exclude: ['spec/release/**'],
+          setupFiles: ['spec/setup.js'],
+        },
       },
       // Specs that run with DEBUG off, as in production builds. No setup file, so
       // nothing has loaded debug.ts before the spec mocks it.
