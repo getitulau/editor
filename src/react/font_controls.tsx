@@ -22,6 +22,7 @@ import {CHECK, CURRENT_CHECK, LISTBOX, OPTION, OPTION_LABEL, POPOVER, SELECT_BUT
 const NO_WEIGHTS: readonly number[] = [];
 const SIZE_ITEMS = FONT_SIZES.map((id) => ({id}));
 
+/** Lists the available families and shows the font of the current selection. */
 export function FontFamilyPicker() {
   const session = useEditorSession();
   const {ready, fontFamily} = useFormat('ready', 'fontFamily');
@@ -31,8 +32,8 @@ export function FontFamilyPicker() {
   const optionProps = focusOnReselect(session);
   return (
     <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
-        placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} selectedKey={family?.name ?? null}
-        onSelectionChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
+        placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} value={family?.name ?? null}
+        onChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
@@ -66,7 +67,7 @@ export function FontWeightPicker() {
   return (
     <Select className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
         placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
-        selectedKey={selected} onSelectionChange={(key) => key != null && session.setFontWeight(Number(key))}
+        value={selected} onChange={(key) => key != null && session.setFontWeight(Number(key))}
         onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
@@ -113,8 +114,8 @@ export function FontSizeField() {
 
   return (
     <ComboBox className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue isDisabled={!ready}
-        items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} selectedKey={null}
-        onSelectionChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>
+        items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} value={null}
+        onChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>
       <div className={'iu:inline-flex iu:h-[34px] iu:items-center iu:rounded-lg iu:border iu:border-solid ' +
           'iu:border-control iu:bg-surface iu:focus-within:border-muted'}>
         <Input className={'iu:h-full iu:w-[3em] iu:rounded-l-lg iu:border-0 iu:bg-transparent iu:py-0 iu:pr-0 ' +

@@ -1673,6 +1673,33 @@ test.describe('formatting', () => {
     await expect(field).toHaveValue('12');
   });
 
+  test('chooses the same size from the list with the mouse and then the keyboard', async ({page}) => {
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    const option = page.getByRole('option', {name: '24', exact: true});
+    const input = page.locator('.itulau-input');
+
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.press('Shift+End');
+    await page.getByRole('button', {name: 'Font sizes'}).click();
+    await option.click();
+    await expect(input).toBeFocused();
+    await expect(page.getByText('Labs: 30%', {exact: true})).toHaveCSS('font-size', '32px');
+
+    await clickAt(page, 'Quizzes: 20%', 0);
+    await page.keyboard.press('Shift+End');
+    await field.press('ArrowDown');
+    await expect(option).toBeVisible();
+    const id = await option.getAttribute('id');
+    const count = await page.getByRole('option').count();
+    for (let i = 0; i < count && await field.getAttribute('aria-activedescendant') !== id; i++) {
+      await field.press('ArrowDown');
+    }
+    await expect(field).toHaveAttribute('aria-activedescendant', id!);
+    await field.press('Enter');
+    await expect(input).toBeFocused();
+    await expect(page.getByText('Quizzes: 20%', {exact: true})).toHaveCSS('font-size', '32px');
+  });
+
   test('sets the size typed in the size field', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.press('Shift+End');

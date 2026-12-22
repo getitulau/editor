@@ -7,7 +7,6 @@
  */
 import {Button, ListBox, ListBoxItem, Popover, Select, SelectValue, ToggleButton, ToggleButtonGroup}
   from 'react-aria-components';
-import type {Key} from 'react-aria-components';
 import {memo, useCallback, useEffect, useRef, useState} from 'react';
 import type {CSSProperties} from 'react';
 import {PaperSize} from '../index.ts';
@@ -70,6 +69,7 @@ export function SidePanel() {
   );
 }
 
+/** Changes the paper size of a document laid out on pages. */
 function PaperSizePicker() {
   const session = useEditorSession();
   const {ready} = useFormat('ready');
@@ -77,8 +77,8 @@ function PaperSizePicker() {
   const popoverClass = useLayerClass(POPOVER);
   return (
     <Select className="iu:inline-flex" aria-labelledby="itulau-ui-paper-label"
-        isDisabled={!ready} selectedKey={paperName}
-        onSelectionChange={(key: Key | null) => key != null && session.setPaperSize(String(key))}>
+        isDisabled={!ready} value={paperName}
+        onChange={(key) => key != null && session.setPaperSize(String(key))}>
       <Button className={QUIET_SELECT_BUTTON}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
