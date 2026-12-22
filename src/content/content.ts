@@ -36,7 +36,9 @@ import {clone, deepEquals, equals, forEach, isEmpty, unsafeClone} from '../utils
 import {find, insertArrayAt, removeAt} from '../utils/array.ts';
 import {htmlEscape} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.ts';
-import type {ContentStylesModel, FontStyleModel, NodeStylesModel, OffsetsModel, StyleModelBase} from '../typedefs.ts';
+import type {
+  ContentStylesModel, FontConfiguration, NodeStylesModel, OffsetsModel, StyleModelBase, TextStyleConfigurations,
+} from '../typedefs.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {NodeStyleConfiguration} from '../style/node/base_node_style.ts';
 import type {CharacterSize, LineExtent} from '../fonts/font_width_calculator.ts';
@@ -45,8 +47,6 @@ import type {CharacterSize, LineExtent} from '../fonts/font_width_calculator.ts'
 type RangedStyle = StyleModelBase & Record<string, unknown>;
 // TODO: Type the keys as TextStyle.
 type InlineStyles = Record<string, RangedStyle[]>;
-type DefaultStyles = NonNullable<NodeContentModel['defaultStyles']>;
-type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 
 interface WordWidths {
   startOffset: number;
@@ -99,7 +99,7 @@ export class Content {
 
   private readonly nodeStyles: NodeStylesModel;
 
-  private defaultStyles: DefaultStyles;
+  private defaultStyles: TextStyleConfigurations;
 
   private justifyOffset: number;
 
@@ -130,7 +130,7 @@ export class Content {
    * @param textCodePoints The text's code points, when the caller has them already.
    */
   constructor(text: string, textStyles: ContentStylesModel, nodeStyles?: Partial<NodeStylesModel> | null,
-      defaultStyles?: DefaultStyles, textCodePoints?: number[]) {
+      defaultStyles?: TextStyleConfigurations, textCodePoints?: number[]) {
     // Each style carries its own configuration. Only its ranges change when the text is edited.
     let styles = textStyles as InlineStyles;
     if (VARIATION_SELECTOR.test(text)) {
@@ -190,7 +190,7 @@ export class Content {
   /**
    * Sets the text styles of empty content.
    */
-  setDefaultStyles(defaultStyles: DefaultStyles): void {
+  setDefaultStyles(defaultStyles: TextStyleConfigurations): void {
     this.resetCache();
 
     this.defaultStyles = defaultStyles;
@@ -200,7 +200,7 @@ export class Content {
    * @return The text styles new text at the start takes: the first
    *    character's styles, or for empty content its default styles.
    */
-  getDefaultStyles(): DefaultStyles {
+  getDefaultStyles(): TextStyleConfigurations {
     return this.text.length ?
         this.getDefaultStylesInternal() : this.defaultStyles;
   }
@@ -924,7 +924,7 @@ export class Content {
     }
 
     // Empty cut content takes the styles where it was cut.
-    let defaultStyles: DefaultStyles = {};
+    let defaultStyles: TextStyleConfigurations = {};
     if (text.length === 0) {
       if (startOffset === 0) {
         defaultStyles = unsafeClone(this.defaultStyles);
@@ -1444,8 +1444,8 @@ export class Content {
    * @param startOffset The zero-based offset at which to begin.
    * @param endOffset The zero-based offset before which to end.
    */
-  private getDefaultStylesInternal(startOffset?: number, endOffset?: number): DefaultStyles {
-    let resultStyles: DefaultStyles = {};
+  private getDefaultStylesInternal(startOffset?: number, endOffset?: number): TextStyleConfigurations {
+    let resultStyles: TextStyleConfigurations = {};
 
     if (this.hasContent()) {
       let inlineStyles = this.styles;

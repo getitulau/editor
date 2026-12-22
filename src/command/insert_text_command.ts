@@ -9,21 +9,21 @@
 import {Content} from '../content/content.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.ts';
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {forEach, unsafeClone} from '../utils/object.ts';
 import {isEmptyOrWhitespace} from '../utils/string.ts';
 import type {Document} from '../document/document.js';
 
-type TextStyleConfigurations = Record<string, object>;
+type InsertTextStyles = Record<string, object>;
 
 export class InsertTextCommand extends SimpleCommandBase {
   /** Text to insert. */
   private text: string;
 
   /** Text styles that override the runtime configuration's, applied once. */
-  private textStyles: TextStyleConfigurations | undefined;
+  private textStyles: InsertTextStyles | undefined;
 
   /** Content to insert: the given content, or content built from the text when the command runs. */
   private content: Content | null;
@@ -34,7 +34,7 @@ export class InsertTextCommand extends SimpleCommandBase {
    * @param textOrContent Text or content to insert
    * @param opt_textStyles Text styles that override the runtime configuration's for this text
    */
-  constructor(textOrContent: string | Content, opt_textStyles?: TextStyleConfigurations) {
+  constructor(textOrContent: string | Content, opt_textStyles?: InsertTextStyles) {
     super();
 
     this.text = textOrContent instanceof Content ? textOrContent.getText() : textOrContent;
@@ -187,9 +187,9 @@ export class InsertTextCommand extends SimpleCommandBase {
   /**
    * @return The runtime text styles, with the command's own styles over them the first time.
    */
-  private getTextStyles(): TextStyleConfigurations {
+  private getTextStyles(): InsertTextStyles {
     const runtimeStyles = unsafeClone(this.runtimeTextStylesConfiguration.getTextStyleConfigurationMap(true));
-    let textStyles: TextStyleConfigurations;
+    let textStyles: InsertTextStyles;
 
     if (this.textStyles) {
       // Styles given to the command override the runtime ones, once, for this command's text.

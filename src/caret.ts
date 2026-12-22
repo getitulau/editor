@@ -6,7 +6,7 @@
  * lay out. The selection places it at a range offset and shows it while the selection is collapsed. It
  * leans while the font at the selection is italic.
  */
-import {RuntimeTextStylesConfiguration} from './text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from './text/runtime_text_styles_configuration.ts';
 import {RuntimeTextStylesConfigurationEventType} from './text/runtime_text_styles_configuration_event_type.ts';
 import {getBounds, setUnselectable} from './utils/style.ts';
 import {Component} from './ui/component.ts';

@@ -30,7 +30,7 @@ import {listen, unlisten} from '../events/events.ts';
 import {SelectionScroll} from './selection_scroll.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {
-  FontStyleModel, NodeContentModel, NodeModel, NodeStylesModel, OffsetsModel, StyleModelBase,
+  FontConfiguration, NodeModel, NodeStylesModel, OffsetsModel, StyleModelBase, TextStyleConfigurations,
 } from '../typedefs.ts';
 import type {TextStyle} from '../style/text/text_style.ts';
 import type {BrowserEvent} from '../events/browser_event.ts';
@@ -50,9 +50,6 @@ interface RangeOffsetsInfo {
   endNodeIndex: number;
   isReversed: boolean;
 }
-
-type TextStyleConfigurations = NonNullable<NodeContentModel['defaultStyles']>;
-type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 
 interface SelectionTextStyles {
   styles: TextStyleConfigurations;

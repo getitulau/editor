@@ -95,6 +95,9 @@ export type ParagraphModel = LeafNodeModel & {nodeType: typeof NodeType.PARAGRAP
  */
 export type ListItemModel = LeafNodeModel & {nodeType: typeof NodeType.LIST_ITEM};
 
+/** Text styles by name, with null for a style that is absent or mixed across the selection. */
+export type TextStyleConfigurations = Record<string, object | null>;
+
 /**
  * Node content model.
  */
@@ -112,7 +115,7 @@ export class NodeContentModel {
    * The text styles new text takes while the node is empty, by name. Empty text needs a font one; text that isn't
    * empty ignores them.
    */
-  declare defaultStyles?: Record<string, object | null>;
+  declare defaultStyles?: TextStyleConfigurations;
 }
 
 /**
@@ -174,6 +177,9 @@ export class FontStyleModel extends StyleModelBase {
   /** Font variation description. */
   declare variation: string;
 }
+
+/** A font and its size, without the ranges they apply to. */
+export type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 
 /**
  * Strikethrough style model.

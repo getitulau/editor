@@ -19,7 +19,7 @@ import {PagelessDocumentContent} from './pageless_document_content.js';
 import {PaginatedDocumentContent} from './paginated_document_content.ts';
 import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {Selection} from '../selection/selection.ts';
 import {isEmpty, isObject, unsafeClone} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';

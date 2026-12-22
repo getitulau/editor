@@ -6,7 +6,7 @@
  * collapsed selection the style applies to the text typed next, and the command stays out of the history. Run
  * new TextStyleCommand(TextStyle.UNDERLINE, {}) through the command manager.
  */
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
 import type {Document} from '../document/document.js';

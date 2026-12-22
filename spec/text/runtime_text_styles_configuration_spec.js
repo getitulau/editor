@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/text/runtime_text_styles_configuration.js.
+ * @fileoverview Unit tests for src/text/runtime_text_styles_configuration.ts.
  */
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.js';
@@ -15,7 +15,7 @@ import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
-import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 /** @import {RangeOffset} from '../../src/range/range_offset.ts' */

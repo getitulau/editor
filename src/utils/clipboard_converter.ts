@@ -11,7 +11,7 @@ import {env} from '../env.ts';
 import {replaceMissingFonts} from '../fonts/fonts_manager.ts';
 import {clearVariationSelectors, getCharsCount} from '../i18n/uchar.ts';
 import {Range} from '../range/range.ts';
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {canonicalizeNewlines} from './string.ts';
 import type {Selection} from '../selection/selection.ts';
 import type {BranchNodeModel, LeafNodeModel, OffsetsModel} from '../typedefs.ts';

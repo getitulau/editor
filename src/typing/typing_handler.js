@@ -20,7 +20,7 @@ import {InsertContentCommand} from '../command/insert_content_command.ts';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
 import {RemoveCommand} from '../command/remove_command.ts';
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SelectionSource} from '../selection/selection_changed_event.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.ts';

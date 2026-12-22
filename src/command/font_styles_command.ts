@@ -5,7 +5,7 @@
  * @fileoverview Applies a font (family, size, style and weight) to the selection, saving the selected nodes for undo.
  * Run new FontStylesCommand(fontDetails) through the command manager.
  */
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
 import type {Node} from '../content/node.ts';

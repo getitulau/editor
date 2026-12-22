@@ -11,7 +11,7 @@ import {FontDetails} from '../../src/fonts/font_details.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
-import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
 import {TypingHandler} from '../../src/typing/typing_handler.js';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';

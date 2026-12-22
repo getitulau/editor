@@ -22,7 +22,7 @@ import {Range} from '../../src/range/range.ts';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.ts';
 import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {ReturnCommand} from '../../src/command/return_command.ts';
-import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
 import {TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {randomFrom, sansText} from '../fixtures/editing.ts';

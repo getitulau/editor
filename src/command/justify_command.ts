@@ -9,7 +9,7 @@ import {Command} from './command.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.ts';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
-import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
+import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {RuntimeTextStylesConfigurationEventType} from '../text/runtime_text_styles_configuration_event_type.ts';
 import {setFocusToEditor} from '../base.ts';
 import {assert} from '../utils/asserts.ts';
@@ -54,7 +54,7 @@ export class JustifyCommand extends Command {
    */
   override execute(document: Document): boolean {
     const runtime = this.runtimeTextStylesConfiguration;
-    const currentTextAlign: TextAlign | null = runtime.getNodeStyleConfiguration(NODE_STYLE_NAME);
+    const currentTextAlign = runtime.getNodeStyleConfiguration(NODE_STYLE_NAME);
     const textAlign = this.textAlign;
     let result = false;
 

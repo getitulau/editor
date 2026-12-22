@@ -12,9 +12,7 @@ import {NOT_DEF_FONT} from '../../base.ts';
 import {clone, isEmpty} from '../../utils/object.ts';
 import type {Content} from '../../content/content.ts';
 import type {FontDetails} from '../../fonts/font_details.ts';
-import type {FontStyleModel, StyleModelBase} from '../../typedefs.ts';
-
-type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
+import type {FontConfiguration, StyleModelBase} from '../../typedefs.ts';
 
 /** A font on a run also carries its offsets. An empty paragraph's default font has none. */
 type InlineFont = FontConfiguration & Partial<StyleModelBase>;
