@@ -59,9 +59,10 @@ Vitest runs `*_spec.ts` and `*_spec.js` files in the unit suite. The specs use t
 
 `spec/command/selection_edits_spec.ts` generates paragraphs, nested lists, empty items and a selection
 from each fixed seed. It tries typing, pasting text, pasting a list, Delete, Backspace and Enter separately.
-It checks the text on both sides and the depth of the surrounding items. Enter can outdent an empty item
-when the removal leaves the caret there. One undo must restore the original node models and one redo
-must restore the edited models, including styles.
+It checks the text on both sides and the depth of the surrounding items, including empty ones.
+Enter must split the first paragraph or item at the selection and put the caret at the start of the
+second part. One undo must restore the original node models and one redo must restore the edited
+models, including styles.
 
 To repeat all six operations on the same selection, run
 `npx vitest run spec/command/selection_edits_spec.ts -t "seed 98"`.
@@ -119,6 +120,8 @@ The tests cross a pasted list and paste from a heading into a list, then check u
 Delete, Backspace, Cut and Enter across lists must keep the unselected bullets separate through undo and redo.
 The Cut test checks the clipboard text too. A backward selection into a heading checks that Backspace
 leaves the next item in the list.
+Enter over one or more whole items leaves two empty bullets. After undo and redo, the next letter goes
+into the second one. An empty bullet after the selection stays in place.
 After Backspace or Delete clears the only item in a nested list, the bullet stays at the same depth.
 After undo and redo, typing still goes into that bullet.
 When two empty bullets follow each other, Delete on the first leaves the second at its own depth

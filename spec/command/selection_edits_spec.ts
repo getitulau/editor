@@ -79,11 +79,10 @@ function leaves(nodes: Array<BranchNodeModel | LeafNodeModel>): Leaf[] {
  * Editing can split a list or join two lists, changing the root indexes and offsets of untouched items.
  * Compare the items on both sides in reading order and return the part between them.
  */
-function checkNeighbours(name: string, before: Leaf[], after: Leaf[], first: number, last: number): Leaf[] {
+function checkNeighbours(before: Leaf[], after: Leaf[], first: number, last: number): Leaf[] {
   const tail = before.length - last - 1;
   expect(after.length).toBeGreaterThanOrEqual(first + tail);
-  // If the removal leaves the caret in an empty item, Enter can move that item out a level.
-  const outside = (items: Leaf[]) => items.map(({text, depth}) => name === 'Enter' && !text ? {text} : {text, depth});
+  const outside = (items: Leaf[]) => items.map(({text, depth}) => ({text, depth}));
   expect(outside(after.slice(0, first))).toEqual(outside(before.slice(0, first)));
   expect(outside(after.slice(after.length - tail))).toEqual(outside(before.slice(last + 1)));
   return after.slice(first, after.length - tail);
@@ -124,7 +123,7 @@ describe.each(seeds)('Editing a selection, seed %i', seed => {
       commands.executeCommand(edit());
       await idle();
       const after = snapshot();
-      const middle = checkNeighbours(name, original, leaves(after), first, last);
+      const middle = checkNeighbours(original, leaves(after), first, last);
       const left = start.text.slice(0, from);
       const right = end.text.slice(to);
       const texts = middle.map(leaf => leaf.text);
@@ -142,10 +141,9 @@ describe.each(seeds)('Editing a selection, seed %i', seed => {
         expect(caret.getNode().getContent().getText()).toBe(right || 'J');
         expect(caret.getNodeOffset()).toBe(right ? 0 : 1);
       } else if (name === 'Enter') {
-        expect(texts.join('')).toBe(left + right);
-        if (left && right) {
-          expect(texts).toEqual([left, right]);
-        }
+        expect(middle).toMatchObject([{text: left, depth: start.depth}, {text: right, depth: start.depth}]);
+        expect(caret.getRootNode()).toBe(doc.getNodeAt(middle[1].root));
+        expect(caret.getRootNodeOffset()).toBe(middle[1].offset);
       } else {
         expect(texts.join('')).toBe(left + right);
         expect(middle.length).toBeLessThanOrEqual(1);

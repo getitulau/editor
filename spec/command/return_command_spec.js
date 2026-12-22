@@ -822,13 +822,47 @@ describe('ReturnCommand', () => {
       expect(selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo().getLine()).not.toEqual(originLine);
     });
 
-    it('should decrease list item indent if list item is empty', async () => {
-      const selection = doc.getSelection();
-      const commandManager = doc.getCommandManager();
+    it('splits a fully selected nested item at its own depth, including on redo', async () => {
+      const commands = doc.getCommandManager();
       const list = doc.getNodeAt(1);
-      const startRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(20));
-      const endRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(39));
-      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      const before = list.toModel();
+      const sublist = list.getChildNodeAt(1);
+      const start = list.getChildNodeAt(0).getLength() + 1;
+      const end = start + sublist.getChildNodeAt(0).getLength();
+      const selection = doc.getSelection();
+      selection.setAndUpdateSelection(
+          new Range(list.getRangeOffsetForOffset(end), list.getRangeOffsetForOffset(start)));
+
+      const check = () => {
+        const nested = doc.getNodeAt(1).getChildNodeAt(1);
+        expect(nested).toBeInstanceOf(List);
+        expect(nested.getChildNodeAt(0).getLength()).toBe(0);
+        expect(nested.getChildNodeAt(1).getLength()).toBe(0);
+        const caret = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+        expect(caret.getNode()).toBe(nested.getChildNodeAt(1));
+      };
+      commands.executeCommand(new ReturnCommand());
+      await waitFor(() => !commands.executionInProgress());
+      check();
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(doc.getNodeAt(1).toModel()).toEqual(before);
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      check();
+    });
+
+    function placeCaretInEmptyNestedItem() {
+      const list = doc.getNodeAt(1);
+      list.getChildNodeAt(1).getChildNodeAt(0).removeAt(0);
+      const caret = list.getRangeOffsetForOffset(list.getChildNodeAt(0).getLength() + 1);
+      doc.getSelection().setAndUpdateSelection(new Range(caret, caret));
+      return list;
+    }
+
+    it('moves an already empty item out one level', async () => {
+      const commandManager = doc.getCommandManager();
+      const list = placeCaretInEmptyNestedItem();
 
       commandManager.executeCommand(new ReturnCommand());
 
@@ -836,16 +870,12 @@ describe('ReturnCommand', () => {
       const updatedListItem = doc.getSelection().getSelectionRange().getStartRangeOffset().getNode();
 
       expect(updatedListItem instanceof ListItem).toBe(true);
-      expect(updatedListItem.getNodeStyles().indent).toEqual(0);
+      expect(updatedListItem.getParent()).toBe(list);
     });
 
-    it('should split list and extract item in the current offset', async () => {
-      const selection = doc.getSelection();
+    it('leaves the list on the next Enter in the empty item', async () => {
       const commandManager = doc.getCommandManager();
-      const list = doc.getNodeAt(1);
-      const startRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(20));
-      const endRangeOffset = /** @type {!RangeOffset} */(list.getRangeOffsetForOffset(39));
-      selection.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      const list = placeCaretInEmptyNestedItem();
 
       commandManager.executeCommand(new ReturnCommand());
       commandManager.executeCommand(new ReturnCommand());

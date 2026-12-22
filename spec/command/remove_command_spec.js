@@ -917,8 +917,8 @@ describe('RemoveCommand', () => {
     it.each([
       ['a paragraph into a list', 'Top', 1, ['A', 'B', 'C'], 3, ['T', '', ['C']]],
       ['a list into part of a paragraph', ['A', 'B'], 2, 'End', 1, [['A', '', 'nd']]],
-      ['a list through a whole paragraph', ['A', 'B'], 2, 'End', 3, [['A', '']]],
-      ['one list into another', ['A', 'B'], 2, ['C', 'D'], 1, [['A', '', 'D']]],
+      ['a list through a whole paragraph', ['A', 'B'], 2, 'End', 3, [['A', '', '']]],
+      ['one list into another', ['A', 'B'], 2, ['C', 'D'], 1, [['A', '', '', 'D']]],
     ])('inserts a break across %s without taking neighbouring text', (_, first, from, last, to, expected) =>
       checkAcrossNodes(new ReturnCommand(), first, from, last, to, expected));
 

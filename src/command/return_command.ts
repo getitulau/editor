@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The Enter key: splits the paragraph at the caret, or starts a new line in a list. On an empty list
- * item it moves a nested item out one level and turns a top-level item into a paragraph. A selection is removed first.
+ * @fileoverview Enter splits a paragraph or list item at the caret or in place of a selection.
+ * With the caret in an already empty item, Enter outdents it or leaves the list at the top level.
  * Run new ReturnCommand() through the command manager.
  */
 import {BranchNode} from '../content/branch_node.ts';
@@ -17,6 +17,9 @@ import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 
 export class ReturnCommand extends Command {
+  /** The split must keep an item emptied by the selection at its original depth, including on redo. */
+  private replacesSelection = false;
+
   /** Index of the node the caret was in. */
   private undoIndex?: number | null;
 
@@ -37,16 +40,18 @@ export class ReturnCommand extends Command {
   override execute(document: Document): boolean {
     const selection = document.getSelection();
     const range = selection.getSelectionRange()!;
-    const startRangeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
 
     // Chaining the removal and the break makes replacement one undo step.
     if (!range.isCollapsed()) {
       const commandManager = document.getCommandManager();
-      commandManager.executeCommand(RemoveCommand.forReplacement('break'), true);
-      commandManager.executeCommand(new ReturnCommand());
+      const split = new ReturnCommand();
+      split.replacesSelection = true;
+      commandManager.executeCommand(RemoveCommand.forReplacement(), true);
+      commandManager.executeCommand(split);
       return false;
     }
 
+    const startRangeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
     const activeNode = startRangeOffsetInfo.getRootNode();
     const activeNodeIndex = document.indexOfNode(activeNode);
     const activeNodeModel = activeNode.toModel();
@@ -54,7 +59,7 @@ export class ReturnCommand extends Command {
     let newRangeOffset: RangeOffset | null | undefined;
 
     if (activeNode instanceof BranchNode) {
-      if (activeNode instanceof List) {
+      if (activeNode instanceof List && !this.replacesSelection) {
         const line = startRangeOffsetInfo.getLine();
         const lineLength = line.getContent().getLength();
         const parentList = line.getParent()?.getParent();

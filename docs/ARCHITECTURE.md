@@ -104,7 +104,11 @@ pages do.
   The caret moves to the start of the next item, which keeps its depth even if it is empty too.
 - Delete, Backspace, Cut and Enter treat a selection across two lists as a range in one list. Only
   the items at the ends of the selection can join. At a paragraph boundary, any remaining text
-  joins the item or paragraph where the selection began. Enter then inserts a break.
+  joins the item or paragraph where the selection began.
+- Enter replaces a selection with a break in the first paragraph or list item. Selecting all the text in
+  one or more items and pressing Enter leaves two empty items at the first item's depth, with the caret
+  in the second. With just a caret in an empty item, Enter moves it out one level or leaves the list at
+  the top level.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.

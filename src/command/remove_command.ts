@@ -34,7 +34,7 @@ export class RemoveCommand extends Command {
   /** A replacement keeps the precise offset where the new text goes, even inside a grapheme. */
   private isReplacement = false;
 
-  /** A text replacement needs an item of its own. Redo keeps that item even if composition was cancelled. */
+  /** A replacement keeps the first item. Redo keeps it even if composition was cancelled. */
   private keepListItem = false;
 
   /** Index where undo puts the saved nodes back. */
@@ -73,13 +73,15 @@ export class RemoveCommand extends Command {
   }
 
   /**
-   * @param kind A break creates its own item. Content needs an item to go into.
-   * @return A removal that leaves the insertion point between the surrounding code points.
+   * Creates a command to clear a selection before typing, pasting or inserting a break in its place.
+   * The next edit needs the exact start of the selection, even if the text on either side forms one grapheme
+   * after removal. When whole list items are selected, the first stays at its original depth so the replacement
+   * doesn't become part of a neighbouring item.
    */
-  static forReplacement(kind: 'content' | 'break' = 'content'): RemoveCommand {
+  static forReplacement(): RemoveCommand {
     const command = new RemoveCommand();
     command.isReplacement = true;
-    command.keepListItem = kind === 'content';
+    command.keepListItem = true;
     return command;
   }
 

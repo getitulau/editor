@@ -1050,7 +1050,7 @@ test.describe('history and the clipboard', () => {
       test(`${key} keeps the bullets on either side of a selected range across lists`, async ({page}) => {
         const before = await selectAcrossList(page);
         const expected = [...before];
-        expected.splice(before.indexOf(quizzes), 4, ...(key === 'Enter' ? [''] : []));
+        expected.splice(before.indexOf(quizzes), 4, ...(key === 'Enter' ? ['', ''] : []));
         if (key === 'Cut') {
           const cut = await page.evaluate(() => {
             const event = new ClipboardEvent('cut', {
@@ -1086,16 +1086,30 @@ test.describe('history and the clipboard', () => {
       expect(await texts(page)).toEqual(expected);
     });
 
-    test('Enter creates one blank item and stays in the list', async ({page}) => {
+    for (const [what, count, last] of [['one whole item', 1, quizzes], ['two whole items', 2, midterm]]) {
+      test(`Enter over ${what} puts the caret in the second empty bullet`, async ({page}) => {
+        const items = page.locator('.itulau-list-item');
+        const initialCount = await items.count();
+        const before = await texts(page);
+        await clickAt(page, quizzes, 0);
+        await clickAt(page, last, last.length, {shift: true});
+        await page.keyboard.press('Enter');
+        await checkReplacement(page, before, count, '', '');
+        await expect(items).toHaveCount(initialCount - count + 2);
+      });
+    }
+
+    test('Enter over a list selection leaves the following empty bullet alone', async ({page}) => {
+      await clickAt(page, midterm, midterm.length);
+      await page.keyboard.press('Enter');
+      const before = await texts(page);
       const items = page.locator('.itulau-list-item');
       const count = await items.count();
       await clickAt(page, quizzes, 0);
       await clickAt(page, midterm, midterm.length, {shift: true});
       await page.keyboard.press('Enter');
-      await expect(items).toHaveCount(count - 1);
-      const after = await texts(page);
-      const index = after.indexOf(labs);
-      expect(after.slice(index, index + 3)).toEqual([labs, '', final]);
+      await checkReplacement(page, before, 2, '', '');
+      await expect(items).toHaveCount(count);
     });
   });
 
