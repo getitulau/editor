@@ -15,7 +15,6 @@ import {clone, unsafeClone} from '../../src/utils/object.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {Coordinate, Rect} from '../../src/utils/math.ts';
 import {platform} from '../../src/utils/user_agent.ts';
-import {DocumentModel, NodeContentModel, LeafNodeModel} from '../../src/typedefs.ts';
 import {Caret} from '../../src/caret.ts';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.ts';
@@ -34,8 +33,9 @@ import {KeyCodes} from '../../src/events/key_codes.ts';
 import {listenOnce} from '../../src/events/events.ts';
 import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEvent} from '../test_events.ts';
 import {MouseButton} from '../../src/events/browser_event.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {Selection} from '../../src/selection/selection.ts';
-import type {BranchNodeModel, ParagraphModel} from '../../src/typedefs.ts';
+import type {BranchNodeModel, DocumentModel, ParagraphModel} from '../../src/typedefs.ts';
 
 describe('Selection', () => {
   const testText = '𐐀Lorem 𝌆iPsum DOLOR 𝌆sit amet.';
@@ -171,8 +171,6 @@ describe('Selection', () => {
       new ListItem(getTestContent()),
     ]);
     const contentModels: DocumentModel['content'] = [];
-    const documentModel = new DocumentModel();
-    documentModel.content = contentModels;
 
     for (let i = 0; i < 10; i++) {
       contentModels.push(paragraph.toModel() as ParagraphModel);
@@ -183,7 +181,7 @@ describe('Selection', () => {
     contentModels.push(list.toModel());
     contentModels.push(paragraph.toModel() as ParagraphModel);
     keyHandler = new KeyHandler(document);
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument(contentModels));
 
     fakeEditorContainer = createElement('div');
     fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
@@ -2505,10 +2503,7 @@ describe('Selection', () => {
 
   describe('test .toModelList', () => {
     it('should return list of models for the selected content', () => {
-      const expectedLeafNodeModel = new LeafNodeModel();
-      expectedLeafNodeModel.nodeType = 'paragraph';
-      expectedLeafNodeModel.content = new NodeContentModel();
-      expectedLeafNodeModel.content.text = 'g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,zporttitorxau'
+      const text = 'g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,zporttitorxau'
           + 'ctorafelis.sPhasellusdsitgametspurusgegetgmetusaegestasfmolestie.gAliquamavitaeaturpishultricies,aconguego'
           + 'rciaat,sconvallisaante.Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsum elit. Duis sem ƒ∂𐐀Lorem 𝌆ipsum '
           + 'µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut 𐐀Lorem \t𝌆i psum dolor𝌆sitamet. \tLorem ipsum dolor orci posuere, '
@@ -2517,9 +2512,8 @@ describe('Selection', () => {
           + 'luctus lectus. 𐐀Lorem 𝌆ipsum dolor '
           + '𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam eget, porttitor auctor felis. '
           + 'Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae turpis ultricies, congue orci at, '
-          + 'convallis ante.'
-      expectedLeafNodeModel.content.nodeStyles = {};
-      expectedLeafNodeModel.content.styles = {
+          + 'convallis ante.';
+      const styles = {
         'backgroundColor': [
           {
             'color': '#F4CCCC',
@@ -2585,6 +2579,10 @@ describe('Selection', () => {
             ]
           }
         ]
+      };
+      const expectedLeafNodeModel: ParagraphModel = {
+        nodeType: 'paragraph',
+        content: {text, nodeStyles: {}, styles},
       };
 
       const expectedBranchNodeModel: BranchNodeModel = {

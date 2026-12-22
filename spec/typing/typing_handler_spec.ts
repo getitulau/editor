@@ -4,7 +4,6 @@
 /**
  * @fileoverview Specs for src/typing/typing_handler.ts.
  */
-import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
@@ -16,6 +15,7 @@ import {TypingHandler} from '../../src/typing/typing_handler.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {BranchNodeModel} from '../../src/typedefs.ts';
 
 describe('TypingHandler', () => {
@@ -35,14 +35,13 @@ describe('TypingHandler', () => {
   });
 
   beforeEach(() => {
-    const documentModel = new DocumentModel();
-    documentModel.content = [Object.assign(new NodeModel(), {
-      'nodeType': 'paragraph' as const,
+    const documentModel = flowDocument([{
+      'nodeType': 'paragraph',
       'content': {
         'text': 'Lorem ipsum dolor sit amet.',
         'styles': {'font': [{'variation': 'Liberation Sans:n4', 'size': '12', 'offsets': [{'start': 0, 'end': 27}]}]},
       },
-    })];
+    }]);
 
     doc = new Document(new KeyHandler(document), documentModel);
     doc.render(fakeEditorContainer);

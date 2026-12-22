@@ -4,7 +4,6 @@
 /**
  * @fileoverview Unit tests for src/command/tab_command.ts.
  */
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
@@ -17,14 +16,13 @@ import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel, getTestListModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 
 describe('TabCommand', () => {
   const fakeEditorContainer = createElement('div');
   fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
 
   let keyHandler: KeyHandler;
-
-  let documentModel: DocumentModel;
 
   let doc: Document;
 
@@ -37,15 +35,8 @@ describe('TabCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel(),
-      getTestListModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel(), getTestListModel()]));
 
     doc.render(fakeEditorContainer);
   });

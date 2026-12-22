@@ -33,8 +33,8 @@ then `CI=1 npm test`.
 - `spec/setup.ts` runs before every spec file outside `spec/release/`. It loads `page.css` and `editor.css`
   and points `env.fonts` at the local font files.
 - `spec/helpers.ts` and `spec/test_events.ts` hold shared helpers.
-- `spec/fixtures/` holds node wrappers, the shared text and random generator for editing tests, and the paragraph
-  and list models for command specs in `command_models.ts`.
+- `spec/fixtures/` holds node wrappers and shared models. `editing.ts` builds flow documents and styled text and
+  supplies the random generator for editing tests. `command_models.ts` builds paragraphs and lists for command specs.
 - `spec/types/` holds compile-time checks of the public types and of the contracts between the modules behind them,
   which `npm run typecheck` compiles and nothing runs. The line after each `@ts-expect-error` comment must not
   compile. Use `assertType<T>(value)` to check that a value fits a type. An unused variable on that line can

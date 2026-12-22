@@ -19,12 +19,7 @@
 import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {DIRECTIONS} from '../base.ts';
-import {
-  NodeContentModel,
-  ContentTextStyleConfigurations,
-  ContentTextStyleConfiguration,
-  TextAlign,
-} from '../typedefs.ts';
+import {ContentTextStyleConfiguration, TextAlign} from '../typedefs.ts';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {graphemeInteriors} from '../i18n/graphemes.ts';
@@ -37,7 +32,8 @@ import {find, insertArrayAt, removeAt} from '../utils/array.ts';
 import {htmlEscape} from '../utils/string.ts';
 import {KeyCodes} from '../events/key_codes.ts';
 import type {
-  ContentStylesModel, FontConfiguration, NodeStylesModel, OffsetsModel, StyleModelBase, TextStyleConfigurations,
+  ContentStylesModel, ContentTextStyleConfigurations, FontConfiguration, NodeContentModel, NodeStylesModel,
+  OffsetsModel, StyleModelBase, TextStyleConfigurations,
 } from '../typedefs.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {NodeStyleConfiguration} from '../style/node/base_node_style.ts';
@@ -1282,10 +1278,11 @@ export class Content {
    * content keeps its default text styles too.
    */
   toModel(): NodeContentModel {
-    const model = new NodeContentModel();
-    model.text = this.text;
-    model.nodeStyles = BaseNodeStyle.getModifiedNodeStyles(env['nodeStyles'], this.nodeStyles);
-    model.styles = unsafeClone(this.styles);
+    const model: NodeContentModel = {
+      text: this.text,
+      nodeStyles: BaseNodeStyle.getModifiedNodeStyles(env['nodeStyles'], this.nodeStyles),
+      styles: unsafeClone(this.styles),
+    };
 
     if (model.text.length === 0) {
       model.defaultStyles = unsafeClone(this.defaultStyles);
@@ -1581,13 +1578,8 @@ export class Content {
       }
     }
 
-    const result = new ContentTextStyleConfigurations();
-    result.offsets = offsetsList;
-    result.configurations = offsetMap;
-
-    this.textConfigurationsForOffsetsCache = result;
-
-    return result;
+    this.textConfigurationsForOffsetsCache = {offsets: offsetsList, configurations: offsetMap};
+    return this.textConfigurationsForOffsetsCache;
   }
 
   /**

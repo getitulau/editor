@@ -4,7 +4,6 @@
 /**
  * @fileoverview Unit tests for src/command/insert_content_command.ts.
  */
-import {BranchNodeModel, DocumentModel, LeafNodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
@@ -17,7 +16,8 @@ import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts'
 import {dispose} from '../../src/utils/disposable.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel, getTestListModel} from '../fixtures/command_models.ts';
-import type {ListItemModel} from '../../src/typedefs.ts';
+import {flowDocument} from '../fixtures/editing.ts';
+import type {BranchNodeModel, ListItemModel, ParagraphModel} from '../../src/typedefs.ts';
 
 describe('InsertContentCommand', () => {
   const fakeEditorContainer = createElement('div');
@@ -25,52 +25,31 @@ describe('InsertContentCommand', () => {
 
   let keyHandler: KeyHandler;
 
-  let documentModel: DocumentModel;
-
   let doc: Document;
 
   /** A list with one styled item. */
-  function getSingleItemListModel() {
-    return Object.assign(new BranchNodeModel(), {
-      "nodeType": "list" as const,
-      "nodeStyles": {
-        "indent": 0
-      },
-      "childNodes": [
-        {
-          "nodeType": "list-item" as const,
-          "content": {
-            "text": "1. First list item.",
-            "nodeStyles": {
-              "textAlign": "left" as const
-            },
-            "styles": {
-              "font": [
-                {
-                  "variation": "DejaVu Sans:n4",
-                  "size": "14",
-                  "offsets": [
-                    {
-                      "start": 0,
-                      "end": 19
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      ]
-    });
+  function getSingleItemListModel(): BranchNodeModel {
+    return {
+      nodeType: 'list',
+      nodeStyles: {indent: 0},
+      childNodes: [{
+        nodeType: 'list-item',
+        content: {
+          text: '1. First list item.',
+          nodeStyles: {textAlign: 'left'},
+          styles: {font: [{variation: 'DejaVu Sans:n4', size: '14', offsets: [{start: 0, end: 19}]}]},
+        },
+      }],
+    };
   }
 
   /** A short paragraph for testing where pasted text joins the line. */
-  function getShortTestLeafNodeModel() {
-    return Object.assign(new LeafNodeModel(), {
-      nodeType: 'paragraph' as const,
+  function getShortTestLeafNodeModel(): ParagraphModel {
+    return {
+      nodeType: 'paragraph',
       content: {
         text: '«Не мала баба клопоту та купила порося»',
-        nodeStyles: {textAlign: 'left' as const},
+        nodeStyles: {textAlign: 'left'},
         styles: {
           font: [
             {
@@ -81,16 +60,16 @@ describe('InsertContentCommand', () => {
           ]
         }
       }
-    });
+    };
   }
 
   /** An empty paragraph with default text styles. */
-  function getEmptyParagraph() {
-    return Object.assign(new LeafNodeModel(), {
-      nodeType: 'paragraph' as const,
+  function getEmptyParagraph(): ParagraphModel {
+    return {
+      nodeType: 'paragraph',
       content: {
         text: '',
-        nodeStyles: {textAlign: 'justify' as const},
+        nodeStyles: {textAlign: 'justify'},
         styles: {},
         defaultStyles: {
           font: {
@@ -99,7 +78,7 @@ describe('InsertContentCommand', () => {
           }
         }
       }
-    });
+    };
   }
 
   beforeAll(() => {
@@ -111,15 +90,8 @@ describe('InsertContentCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel(),
-      getTestListModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel(), getTestListModel()]));
 
     doc.render(fakeEditorContainer);
   });

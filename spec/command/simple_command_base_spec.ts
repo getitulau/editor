@@ -6,7 +6,6 @@
  */
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {SimpleCommandBase} from '../../src/command/simple_command_base.ts';
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.ts';
@@ -15,6 +14,7 @@ import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {CommandManager} from '../../src/command/command_manager.ts';
 
 /**
@@ -47,8 +47,6 @@ describe('SimpleCommandBase', () => {
 
   let keyHandler: KeyHandler;
 
-  let documentModel: DocumentModel;
-
   let doc: Document;
 
   beforeAll(() => {
@@ -60,14 +58,8 @@ describe('SimpleCommandBase', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel()]));
 
     doc.render(fakeEditorContainer);
   });

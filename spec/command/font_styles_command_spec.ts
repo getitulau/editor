@@ -4,7 +4,6 @@
 /**
  * @fileoverview Unit tests for src/command/font_styles_command.ts.
  */
-import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
@@ -21,14 +20,13 @@ import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import regular from '../../assets/fonts/liberation_sans/LiberationSans-Regular.ttf?no-inline';
 import {getTestParagraphModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {Paragraph} from '../../src/content/paragraph.ts';
-import type {FontConfiguration, FontStyleModel} from '../../src/typedefs.ts';
+import type {DocumentModel, FontConfiguration, FontStyleModel, ParagraphModel} from '../../src/typedefs.ts';
 
 describe('FontStylesCommand', () => {
   const fakeEditorContainer = createElement('div');
   fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
-
-  let documentModel: DocumentModel;
 
   let keyHandler: KeyHandler;
 
@@ -43,14 +41,8 @@ describe('FontStylesCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel()]));
 
     doc.render(fakeEditorContainer);
   });
@@ -117,26 +109,12 @@ describe('FontStylesCommand', () => {
     });
 
     it('should read sizes 8 and \'8\' as one size, and leave text that has it alone', async () => {
-      dispose(doc);
-      removeChildren(fakeEditorContainer);
-      documentModel.content = [Object.assign(new NodeModel(), {
-        'nodeType': 'paragraph' as const,
-        'content': {
-          'text': 'Lorem ipsum dolor sit amet',
-          'styles': {
-            'font': [
-              {'variation': 'Liberation Sans:n4', 'size': 8, 'offsets': [{'start': 0, 'end': 12}]},
-              {'variation': 'Liberation Sans:n4', 'size': '8', 'offsets': [{'start': 12, 'end': 26}]},
-            ],
-          },
-        },
-      })];
-      keyHandler = new KeyHandler(document);
-      doc = new Document(keyHandler, documentModel);
-      doc.render(fakeEditorContainer);
+      const paragraph = renderParagraphInFonts([
+        {variation: 'Liberation Sans:n4', size: 8, offsets: [{start: 0, end: 12}]},
+        {variation: 'Liberation Sans:n4', size: '8', offsets: [{start: 12, end: 26}]},
+      ]);
 
       const commandManager = doc.getCommandManager();
-      const paragraph = doc.getNodeAt(0) as Paragraph;
       expect(paragraph.toModel().content.styles.font!.map((font) => font['size'])).toEqual([8, '8']);
 
       const startRangeOffset = paragraph.getRangeOffsetForOffset(6)!;
@@ -156,9 +134,8 @@ describe('FontStylesCommand', () => {
     function renderNodes(nodes: DocumentModel['content']) {
       dispose(doc);
       removeChildren(fakeEditorContainer);
-      documentModel.content = nodes;
       keyHandler = new KeyHandler(document);
-      doc = new Document(keyHandler, documentModel);
+      doc = new Document(keyHandler, flowDocument(nodes));
       doc.render(fakeEditorContainer);
     }
 
@@ -167,10 +144,7 @@ describe('FontStylesCommand', () => {
      * @param fonts Font ranges that cover the text.
      */
     function renderParagraphInFonts(fonts: FontStyleModel[]) {
-      renderNodes([Object.assign(new NodeModel(), {
-        'nodeType': 'paragraph' as const,
-        'content': {'text': 'Lorem ipsum dolor sit amet', 'styles': {'font': fonts}},
-      })]);
+      renderNodes([{nodeType: 'paragraph', content: {text: 'Lorem ipsum dolor sit amet', styles: {font: fonts}}}]);
       return doc.getNodeAt(0) as Paragraph;
     }
 
@@ -334,13 +308,24 @@ describe('FontStylesCommand', () => {
       expect([typed['variation'], typed['size']]).toEqual(['Roboto:i3', 12]);
     });
 
+    /** Three letters in Roboto to contrast with an empty paragraph in another font. */
+    function textParagraph(): ParagraphModel {
+      return {
+        nodeType: 'paragraph',
+        content: {text: 'abc', styles: {font: [{variation: 'Roboto:n3', size: 12, offsets: [{start: 0, end: 3}]}]}},
+      };
+    }
+
+    /** An empty paragraph with a default font in place of font ranges. */
+    function emptyParagraph(): ParagraphModel {
+      return {
+        nodeType: 'paragraph',
+        content: {text: '', styles: {}, defaultStyles: {font: {variation: 'Liberation Sans:n4', size: 12}}},
+      };
+    }
+
     it('should leave an empty paragraph the selection ends at out of the font it reports after a change', async () => {
-      renderNodes([
-        Object.assign(new NodeModel(), {'nodeType': 'paragraph' as const, 'content': {'text': 'abc',
-          'styles': {'font': [{'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]}]}}}),
-        Object.assign(new NodeModel(), {'nodeType': 'paragraph' as const, 'content': {'text': '', 'styles': {},
-          'defaultStyles': {'font': {'variation': 'Liberation Sans:n4', 'size': 12}}}}),
-      ]);
+      renderNodes([textParagraph(), emptyParagraph()]);
       const commandManager = doc.getCommandManager();
       doc.getSelection().setAndUpdateSelection(
           new Range(doc.getNodeAt(0)!.getRangeOffsetForOffset(1)!, doc.getNodeAt(1)!.getRangeOffsetForOffset(0)!));
@@ -361,13 +346,10 @@ describe('FontStylesCommand', () => {
 
     it('should count an empty paragraph inside the selection or at its start in the font it reports after a change',
         async () => {
-      const text = () => Object.assign(new NodeModel(), {'nodeType': 'paragraph' as const, 'content': {'text': 'abc',
-        'styles': {'font': [{'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]}]}}});
-      const empty = () => Object.assign(new NodeModel(),
-          {'nodeType': 'paragraph' as const, 'content': {'text': '', 'styles': {},
-        'defaultStyles': {'font': {'variation': 'Liberation Sans:n4', 'size': 12}}}});
-
-      for (const nodes of [[text(), empty(), text()], [empty(), text()]]) {
+      for (const nodes of [
+        [textParagraph(), emptyParagraph(), textParagraph()],
+        [emptyParagraph(), textParagraph()],
+      ]) {
         renderNodes(nodes);
         const commandManager = doc.getCommandManager();
         doc.getSelection().setAndUpdateSelection(new Range(
@@ -382,14 +364,14 @@ describe('FontStylesCommand', () => {
     });
 
     it('should compare the fonts of a selection that ends at the start of an empty list', async () => {
+      const font = [
+        {variation: 'Roboto:n3', size: 12, offsets: [{start: 0, end: 3}]},
+        {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 3, end: 6}]},
+      ];
+      const empty = {text: '', styles: {}, defaultStyles: {font: {variation: 'Roboto:n3', size: 12}}};
       renderNodes([
-        Object.assign(new NodeModel(),
-            {'nodeType': 'paragraph' as const, 'content': {'text': 'abcdef', 'styles': {'font': [
-          {'variation': 'Roboto:n3', 'size': 12, 'offsets': [{'start': 0, 'end': 3}]},
-          {'variation': 'Liberation Sans:n4', 'size': 12, 'offsets': [{'start': 3, 'end': 6}]},
-        ]}}}),
-        Object.assign(new NodeModel(), {'nodeType': 'list' as const, 'childNodes': [{'nodeType': 'list-item' as const,
-          'content': {'text': '', 'styles': {}, 'defaultStyles': {'font': {'variation': 'Roboto:n3', 'size': 12}}}}]}),
+        {nodeType: 'paragraph', content: {text: 'abcdef', styles: {font}}},
+        {nodeType: 'list', childNodes: [{nodeType: 'list-item', content: empty}]},
       ]);
       const commandManager = doc.getCommandManager();
       doc.getSelection().setAndUpdateSelection(

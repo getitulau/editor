@@ -17,7 +17,7 @@
  *    children, less one.
  */
 import {APPLICABLE_AREA, BaseNodeStyle, type NodeStyleConfiguration} from '../style/node/base_node_style.ts';
-import {BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
+import {type BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {Content} from './content.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
@@ -578,20 +578,18 @@ export abstract class BranchNode extends Node {
     }
   }
 
-  /**
-   * @param selectedContentOnly Whether to include only the selected children. A node without
-   *    a selection gives its whole model.
-   */
+  /** Returns the JSON model. With selectedContentOnly, a branch with a selection gives only its selected children. */
   override toModel(selectedContentOnly?: boolean): BranchNodeModel {
     const selectionRange = selectedContentOnly ? this.selectionRange : null;
     const startOffset = selectionRange?.getStartOffset().getBranchNodeOffset() ?? 0;
     const endOffset = selectionRange?.getEndOffset().getBranchNodeOffset() ?? this.getLength();
     const childCount = this.getChildCount();
     const contentRange = new NumberRange(startOffset, endOffset);
-    const model = new BranchNodeModel();
-    model.nodeType = this.getNodeType();
-    model.childNodes = [];
-    model.nodeStyles = BaseNodeStyle.getModifiedNodeStyles(env['nodeStyles'], this.getBranchNodeStyles());
+    const model: BranchNodeModel = {
+      nodeType: this.getNodeType(),
+      childNodes: [],
+      nodeStyles: BaseNodeStyle.getModifiedNodeStyles(env['nodeStyles'], this.getBranchNodeStyles()),
+    };
 
     for (let i = 0, loopStartOffset = 0; i < childCount && loopStartOffset <= endOffset; i++) {
       if (i > 0) { loopStartOffset++; }

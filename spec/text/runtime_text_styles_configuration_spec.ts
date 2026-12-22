@@ -9,7 +9,6 @@ import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.ts';
 import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {Content} from '../../src/content/content.ts';
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
@@ -18,6 +17,7 @@ import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {dispose} from '../../src/utils/disposable.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {ParagraphModel, TextStyleConfigurations} from '../../src/typedefs.ts';
 
 describe('RuntimeTextStylesConfiguration', () => {
@@ -46,8 +46,7 @@ describe('RuntimeTextStylesConfiguration', () => {
   };
   let content = new Content(text, styles);
   let paragraph = new Paragraph(content);
-  let documentModel = new DocumentModel();
-  documentModel.content = [paragraph.toModel() as ParagraphModel];
+  const documentModel = flowDocument([paragraph.toModel() as ParagraphModel]);
   let keyHandler = new KeyHandler(document);
   let doc = new Document(keyHandler, documentModel);
 

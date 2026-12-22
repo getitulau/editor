@@ -5,7 +5,6 @@
  * @fileoverview Unit tests for src/command/backspace_command.ts.
  */
 import {BackspaceCommand} from '../../src/command/backspace_command.ts';
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.ts';
@@ -14,12 +13,11 @@ import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 
 describe('BackspaceCommand', () => {
   const fakeEditorContainer = createElement('div');
   fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
-
-  let documentModel: DocumentModel;
 
   let keyHandler: KeyHandler;
 
@@ -34,14 +32,8 @@ describe('BackspaceCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel()]));
 
     doc.render(fakeEditorContainer);
   });

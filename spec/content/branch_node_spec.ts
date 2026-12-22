@@ -5,7 +5,7 @@
  * @fileoverview Specs for src/content/branch_node.ts. Nodes render into a detached
  * parent element through the fixture wrappers in spec/fixtures.
  */
-import {LeafNodeModel, NodeContentModel, TextAlign} from '../../src/typedefs.ts';
+import {type ParagraphModel, TextAlign} from '../../src/typedefs.ts';
 import {BranchNode} from '../../src/content/branch_node.ts';
 import {Content} from '../../src/content/content.ts';
 import {DIRECTIONS, GRANULARITY} from '../../src/base.ts';
@@ -1040,6 +1040,21 @@ describe('BranchNode', () => {
   });
 
   describe('toModel', () => {
+    /** The full paragraph, with a highlight on the first ten characters. */
+    function expectedParagraph(): ParagraphModel {
+      return {
+        nodeType: NodeType.PARAGRAPH,
+        content: {
+          text: testText,
+          nodeStyles: {},
+          styles: {
+            backgroundColor: [{color: '#C1B098', offsets: [{start: 0, end: 10}]}],
+            font: [{variation: 'liberation sans:n4', size: '14', offsets: [{start: 0, end: 30}]}],
+          },
+        },
+      };
+    }
+
     it('should return model for branch node', () => {
       const middleNode =
           new BranchNodeWrapper([
@@ -1055,129 +1070,13 @@ describe('BranchNode', () => {
       const nested = {
         nodeType: 'FakeBranchNode',
         nodeStyles: {},
-        childNodes: [new LeafNodeModel(), new LeafNodeModel()],
+        childNodes: [expectedParagraph(), expectedParagraph()],
       };
       const expectedModel = {
         nodeType: 'FakeBranchNode',
         nodeStyles: {},
-        childNodes: [new LeafNodeModel(), nested, new LeafNodeModel()] as const,
+        childNodes: [expectedParagraph(), nested, expectedParagraph()],
       };
-      expectedModel.childNodes[0].nodeType = NodeType.PARAGRAPH;
-      expectedModel.childNodes[0].content = new NodeContentModel();
-      expectedModel.childNodes[0].content.text = testText;
-      expectedModel.childNodes[0].content.nodeStyles = {};
-      expectedModel.childNodes[0].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 30
-              }
-            ]
-          }
-        ]
-      };
-      expectedModel.childNodes[2].nodeType = NodeType.PARAGRAPH;
-      expectedModel.childNodes[2].content = new NodeContentModel();
-      expectedModel.childNodes[2].content.text = testText;
-      expectedModel.childNodes[2].content.nodeStyles = {};
-      expectedModel.childNodes[2].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 30
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[0].nodeType = NodeType.PARAGRAPH;
-      nested.childNodes[0].content = new NodeContentModel();
-      nested.childNodes[0].content.text = testText;
-      nested.childNodes[0].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 30
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[0].content.nodeStyles = {};
-      nested.childNodes[1].nodeType = NodeType.PARAGRAPH;
-      nested.childNodes[1].content = new NodeContentModel();
-      nested.childNodes[1].content.text = testText;
-      nested.childNodes[1].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 30
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[1].content.nodeStyles = {};
 
       const branchNode = new BranchNodeWrapper(branchNodeContent);
       branchNode.render(fakeParentElement);
@@ -1199,92 +1098,35 @@ describe('BranchNode', () => {
         new Paragraph(getTestContent()),
       ];
 
+      const first: ParagraphModel = {
+        nodeType: NodeType.PARAGRAPH,
+        content: {
+          text: ' 𝌆sit amet.',
+          nodeStyles: {},
+          styles: {font: [{variation: 'liberation sans:n4', size: '14', offsets: [{start: 0, end: 11}]}]},
+        },
+      };
+      const last: ParagraphModel = {
+        nodeType: NodeType.PARAGRAPH,
+        content: {
+          text: '𐐀Lorem 𝌆iPsum DOLO',
+          nodeStyles: {},
+          styles: {
+            backgroundColor: [{color: '#C1B098', offsets: [{start: 0, end: 10}]}],
+            font: [{variation: 'liberation sans:n4', size: '14', offsets: [{start: 0, end: 18}]}],
+          },
+        },
+      };
       const nested = {
         nodeType: 'FakeBranchNode',
         nodeStyles: {},
-        childNodes: [new LeafNodeModel(), new LeafNodeModel()],
+        childNodes: [expectedParagraph(), last],
       };
       const expectedModel = {
         nodeType: 'FakeBranchNode',
         nodeStyles: {},
-        childNodes: [new LeafNodeModel(), nested] as const,
+        childNodes: [first, nested],
       };
-      expectedModel.childNodes[0].nodeType = NodeType.PARAGRAPH;
-      expectedModel.childNodes[0].content = new NodeContentModel();
-      expectedModel.childNodes[0].content.text = ' 𝌆sit amet.';
-      expectedModel.childNodes[0].content.nodeStyles = {};
-      expectedModel.childNodes[0].content.styles = {
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 11
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[0].nodeType = NodeType.PARAGRAPH;
-      nested.childNodes[0].content = new NodeContentModel();
-      nested.childNodes[0].content.text = testText;
-      nested.childNodes[0].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 30
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[0].content.nodeStyles = {};
-      nested.childNodes[1].nodeType = NodeType.PARAGRAPH;
-      nested.childNodes[1].content = new NodeContentModel();
-      nested.childNodes[1].content.text = '𐐀Lorem 𝌆iPsum DOLO';
-      nested.childNodes[1].content.styles = {
-        "backgroundColor": [
-          {
-            "color": "#C1B098",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 10
-              }
-            ]
-          }
-        ],
-        "font": [
-          {
-            "variation": "liberation sans:n4",
-            "size": "14",
-            "offsets": [
-              {
-                "start": 0,
-                "end": 18
-              }
-            ]
-          }
-        ]
-      };
-      nested.childNodes[1].content.nodeStyles = {};
 
       const branchNode = new BranchNodeWrapper(branchNodeContent);
       branchNode.render(fakeParentElement);

@@ -2,9 +2,15 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Fixtures for editing tests. Use randomFrom to replay a sequence and sansText to build its text.
+ * @fileoverview Fixtures for editing tests. Build a flow document with flowDocument, set its text with sansText
+ * and replay sequences of edits with randomFrom.
  */
-import type {NodeContentModel} from '../../src/typedefs.ts';
+import type {DocumentModel, NodeContentModel} from '../../src/typedefs.ts';
+
+/** A document in the flow layout with the supplied top-level nodes. */
+export function flowDocument(content: DocumentModel['content']): DocumentModel {
+  return {title: 'Spec', settings: {type: 'pageless'}, content};
+}
 
 /** A repeatable sequence of numbers in [0, 1) from Mulberry32. */
 export function randomFrom(seed: number): () => number {

@@ -11,7 +11,7 @@ import {Content} from '../../src/content/content.ts';
 import {Line} from '../../src/content/line.ts';
 import {FontWidthCalculator} from '../../src/fonts/font_width_calculator.ts';
 import {FontsManager} from '../../src/fonts/fonts_manager.ts';
-import {NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
+import {type NodeContentModel, NodeStylesModel, TextAlign} from '../../src/typedefs.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {env} from '../../src/env.ts';
@@ -2789,32 +2789,33 @@ describe('Content', () => {
         ]
       };
       const content = new Content(text, styles);
-      const expectedModel = new NodeContentModel();
-      expectedModel.text = 'Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆∆.˚'
-          + 'ibus mi. Nulla ut 𐐀Lorem +𝌆i psum dolor𝌆sitamet. +Lorem ipsum do'
-          + 'lor orci posuere, tincidunt dolor in, rutrum sapien. Maecenas '
-          + 'augue mi, auctor 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm '
-          + 'vitae varius nisl.'
-      expectedModel.styles = {
-        backgroundColor: [
-          {
-            color: '#F4CCCC',
-            offsets: [
-              {start: 145, end: 195},
-              {start: 15, end: 95}
-            ]
-          }
-        ],
-        strikethrough: [
-          {
-            offsets: [
-              {start: 255, end: 256},
-              {start: 0, end: 145}
-            ]
-          }
-        ]
+      const expectedModel: NodeContentModel = {
+        text: 'Lorem 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆∆.˚'
+            + 'ibus mi. Nulla ut 𐐀Lorem +𝌆i psum dolor𝌆sitamet. +Lorem ipsum do'
+            + 'lor orci posuere, tincidunt dolor in, rutrum sapien. Maecenas '
+            + 'augue mi, auctor 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm '
+            + 'vitae varius nisl.',
+        styles: {
+          backgroundColor: [
+            {
+              color: '#F4CCCC',
+              offsets: [
+                {start: 145, end: 195},
+                {start: 15, end: 95}
+              ]
+            }
+          ],
+          strikethrough: [
+            {
+              offsets: [
+                {start: 255, end: 256},
+                {start: 0, end: 145}
+              ]
+            }
+          ]
+        },
+        nodeStyles: {},
       };
-      expectedModel.nodeStyles = {};
 
       content.removeAt(45, 100);
 

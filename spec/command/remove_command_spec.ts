@@ -4,7 +4,6 @@
 /**
  * @fileoverview Unit tests for src/command/remove_command.ts.
  */
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Content} from '../../src/content/content.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -19,6 +18,7 @@ import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel, getTestListModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {BranchNodeModel, LeafNodeModel, NodeContentModel, ParagraphModel} from '../../src/typedefs.ts';
 import type {Command} from '../../src/command/command.ts';
 import type {Line} from '../../src/content/line.ts';
@@ -28,8 +28,6 @@ describe('RemoveCommand', () => {
   fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
 
   let keyHandler: KeyHandler;
-
-  let documentModel: DocumentModel;
 
   let doc: Document;
 
@@ -42,15 +40,8 @@ describe('RemoveCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel(),
-      getTestListModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel(), getTestListModel()]));
 
     doc.render(fakeEditorContainer);
   });

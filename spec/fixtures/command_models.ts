@@ -5,12 +5,11 @@
  * @fileoverview Fresh models for command tests. The paragraph has several style runs and the list spans
  * multiple levels. Each call builds new ranges so edits in one test cannot affect another.
  */
-import {BranchNodeModel, NodeModel} from '../../src/typedefs.ts';
-import type {ParagraphModel} from '../../src/typedefs.ts';
+import type {BranchNodeModel, ParagraphModel} from '../../src/typedefs.ts';
 
 /** A justified paragraph with several fonts, highlights and strikethroughs. */
 export function getTestParagraphModel(): ParagraphModel {
-  return Object.assign(new NodeModel(), {
+  return {
     nodeType: 'paragraph',
     content: {
       text: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '
@@ -91,12 +90,12 @@ export function getTestParagraphModel(): ParagraphModel {
         indent: 100
       },
     }
-  } satisfies ParagraphModel);
+  };
 }
 
 /** A list with styled items at several depths. */
 export function getTestListModel(): BranchNodeModel {
-  return Object.assign(new BranchNodeModel(), {
+  return {
     nodeType: 'list',
     nodeStyles: {
       indent: 0
@@ -553,5 +552,5 @@ export function getTestListModel(): BranchNodeModel {
         }
       }
     ]
-  } satisfies BranchNodeModel);
+  };
 }

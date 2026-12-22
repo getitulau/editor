@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Type definitions: the document model, which is the JSON
- * document format, and the text style data that content builds from it. The
- * classes describe the shapes; documents are plain objects.
+ * @fileoverview DocumentModel describes the JSON document format. The style types describe the ranges stored
+ * with the text and the configurations for rendering them.
  */
 import type {DocumentType} from './document/document_type.ts';
 import type {NodeType} from './content/node_type.ts';
@@ -12,77 +11,77 @@ import type {NodeType} from './content/node_type.ts';
 /**
  * Document model.
  */
-export class DocumentModel {
+export interface DocumentModel {
   /** Document title. */
-  declare title: string;
+  title: string;
 
   /** Document settings. */
-  declare settings: DocumentSettingsModel;
+  settings: DocumentSettingsModel;
 
   /** Document content: its top-level nodes, in reading order. */
-  declare content: Array<ParagraphModel | BranchNodeModel>;
+  content: Array<ParagraphModel | BranchNodeModel>;
 }
 
 /**
  * Document settings model.
  */
-export class DocumentSettingsModel {
+export interface DocumentSettingsModel {
   /** Document type. */
-  declare type: DocumentType;
+  type: DocumentType;
 
   /** Paper size, by name in PaperSize. Letter by default and for a name not there. */
-  declare paperSize?: string;
+  paperSize?: string;
 
   /** Page margins. */
-  declare margins?: PageMarginsModel;
+  margins?: PageMarginsModel;
 }
 
 /**
  * Page margins model, in inches. A missing side takes the default.
  */
-export class PageMarginsModel {
+export interface PageMarginsModel {
   /** Top margin. */
-  declare top?: number;
+  top?: number;
 
   /** Right margin. */
-  declare right?: number;
+  right?: number;
 
   /** Bottom margin. */
-  declare bottom?: number;
+  bottom?: number;
 
   /** Left margin. */
-  declare left?: number;
+  left?: number;
 }
 
 /**
  * Base node model.
  */
-export class NodeModel {
+export interface NodeModel {
   /** Node type. */
-  declare nodeType: NodeType;
+  nodeType: NodeType;
 }
 
 /**
  * Branch node model: a list.
  */
-export class BranchNodeModel extends NodeModel {
-  declare nodeType: typeof NodeType.LIST;
+export interface BranchNodeModel extends NodeModel {
+  nodeType: typeof NodeType.LIST;
 
   /** Child nodes: list items and nested lists. */
-  declare childNodes: Array<ListItemModel | BranchNodeModel>;
+  childNodes: Array<ListItemModel | BranchNodeModel>;
 
   /** The list's node styles, such as its indent. */
-  declare nodeStyles?: Partial<NodeStylesModel> | null;
+  nodeStyles?: Partial<NodeStylesModel> | null;
 }
 
 /**
  * Leaf node model: a paragraph or a list item.
  */
-export class LeafNodeModel extends NodeModel {
-  declare nodeType: typeof NodeType.PARAGRAPH | typeof NodeType.LIST_ITEM;
+export interface LeafNodeModel extends NodeModel {
+  nodeType: typeof NodeType.PARAGRAPH | typeof NodeType.LIST_ITEM;
 
   /** Node content. */
-  declare content: NodeContentModel;
+  content: NodeContentModel;
 }
 
 /**
@@ -104,21 +103,21 @@ export type TextStyleConfigurations = Record<string, object | null>;
 /**
  * Node content model.
  */
-export class NodeContentModel {
+export interface NodeContentModel {
   /** Node text content. */
-  declare text: string;
+  text: string;
 
   /** Node content styles. Text that isn't empty needs font ranges that cover all of it. */
-  declare styles: ContentStylesModel;
+  styles: ContentStylesModel;
 
   /** Node level styles. */
-  declare nodeStyles?: Partial<NodeStylesModel>;
+  nodeStyles?: Partial<NodeStylesModel>;
 
   /**
-   * The text styles new text takes while the node is empty, by name. Empty text needs a font one; text that isn't
-   * empty ignores them.
+   * The text styles new text takes while the node is empty, by name. Empty text needs a font.
+   * Text with characters ignores these defaults.
    */
-  declare defaultStyles?: TextStyleConfigurations;
+  defaultStyles?: TextStyleConfigurations;
 }
 
 /**
@@ -139,86 +138,76 @@ export class NodeStylesModel {
 /**
  * Content styles model: the ranges of each text style, by its TextStyle name. A style no text has is left out.
  */
-export class ContentStylesModel {
+export interface ContentStylesModel {
   /** Background color styles. */
-  declare backgroundColor?: BackgroundColorStyleModel[];
+  backgroundColor?: BackgroundColorStyleModel[];
 
   /** Text color styles. */
-  declare color?: ColorStyleModel[];
+  color?: ColorStyleModel[];
 
   /** Font styles. */
-  declare font?: FontStyleModel[];
+  font?: FontStyleModel[];
 
   /** Text strikethrough styles. */
-  declare strikethrough?: StrikethroughStyleModel[];
+  strikethrough?: StyleModelBase[];
 
   /** Subscript styles. */
-  declare subscript?: StyleModelBase[];
+  subscript?: StyleModelBase[];
 
   /** Superscript styles. */
-  declare superscript?: StyleModelBase[];
+  superscript?: StyleModelBase[];
 
   /** Text underline styles. */
-  declare underline?: UnderlineStyleModel[];
+  underline?: StyleModelBase[];
 }
 
 /**
  * Base style model.
  */
-export class StyleModelBase {
+export interface StyleModelBase {
   /** Text ranges the style covers. */
-  declare offsets: OffsetsModel[];
+  offsets: OffsetsModel[];
 }
 
 /**
  * Font style model.
  */
-export class FontStyleModel extends StyleModelBase {
+export interface FontStyleModel extends StyleModelBase {
   /** Font size in points, such as 14 or '14'. */
-  declare size: number | string;
+  size: number | string;
 
   /** Font variation description. */
-  declare variation: string;
+  variation: string;
 }
 
 /** A font and its size, without the ranges they apply to. */
 export type FontConfiguration = Omit<FontStyleModel, 'offsets'>;
 
 /**
- * Strikethrough style model.
- */
-export class StrikethroughStyleModel extends StyleModelBase {}
-
-/**
- * Underline style model.
- */
-export class UnderlineStyleModel extends StyleModelBase {}
-
-/**
  * Text color style model.
  */
-export class ColorStyleModel extends StyleModelBase {
+export interface ColorStyleModel extends StyleModelBase {
   /** Text color value. */
-  declare color: string;
+  color: string;
 }
 
 /**
  * Background color style model.
  */
-export class BackgroundColorStyleModel extends StyleModelBase {
+export interface BackgroundColorStyleModel extends StyleModelBase {
   /** Background color value. */
-  declare color: string;
+  color: string;
 }
 
 /**
  * Offset model.
  */
-export class OffsetsModel {
+export interface OffsetsModel {
   /** Start offset. */
-  declare start: number;
+  start: number;
 
   /** End offset. */
-  declare end: number;
+  end: number;
 }
 
 /**
@@ -226,10 +215,10 @@ export class OffsetsModel {
  * order, and each segment's configuration by its start offset. The last offset
  * ends the last segment and has an empty configuration.
  */
-export class ContentTextStyleConfigurations {
-  declare configurations: Map<number, ContentTextStyleConfiguration>;
+export interface ContentTextStyleConfigurations {
+  configurations: Map<number, ContentTextStyleConfiguration>;
 
-  declare offsets: number[];
+  offsets: number[];
 }
 
 /**

@@ -4,7 +4,6 @@
 /**
  * @fileoverview Unit tests for src/command/text_style_command.ts.
  */
-import {DocumentModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
@@ -19,6 +18,7 @@ import {listen, unlisten} from '../../src/events/events.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {getTestParagraphModel} from '../fixtures/command_models.ts';
+import {flowDocument} from '../fixtures/editing.ts';
 import type {Paragraph} from '../../src/content/paragraph.ts';
 
 describe('TextStyleCommand', () => {
@@ -26,8 +26,6 @@ describe('TextStyleCommand', () => {
   fakeEditorContainer.id = EditorRenderer.EDITOR_CONTENT_ID;
 
   let keyHandler: KeyHandler;
-
-  let documentModel: DocumentModel;
 
   let doc: Document;
 
@@ -40,14 +38,8 @@ describe('TextStyleCommand', () => {
   });
 
   beforeEach(() => {
-    documentModel = new DocumentModel();
-    documentModel.content = [
-      getTestParagraphModel()
-    ];
-
     keyHandler = new KeyHandler(document);
-
-    doc = new Document(keyHandler, documentModel);
+    doc = new Document(keyHandler, flowDocument([getTestParagraphModel()]));
 
     doc.render(fakeEditorContainer);
   });

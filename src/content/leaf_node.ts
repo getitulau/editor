@@ -13,7 +13,7 @@ import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
 import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.ts';
-import {LeafNodeModel, type NodeStylesModel, type StyleModelBase} from '../typedefs.ts';
+import type {LeafNodeModel, NodeStylesModel, StyleModelBase} from '../typedefs.ts';
 import {Line} from './line.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
@@ -762,11 +762,12 @@ export class LeafNode extends Node {
     return LeafNode.CSS_CLASS;
   }
 
+  /** Returns a model of the whole leaf or just the selected text. */
   override toModel(selectedContentOnly?: boolean): LeafNodeModel {
-    const model = new LeafNodeModel();
-    model.nodeType = this.getNodeType();
-    model.content = selectedContentOnly ? this.getSelectedContent()!.toModel() : this.content.toModel();
-    return model;
+    return {
+      nodeType: this.getNodeType(),
+      content: selectedContentOnly ? this.getSelectedContent()!.toModel() : this.content.toModel(),
+    };
   }
 
   override toPlainText(startOffset = 0, endOffset = this.getLength()): string {
