@@ -1243,6 +1243,90 @@ test.describe('history and the clipboard', () => {
 });
 
 test.describe('formatting', () => {
+  for (const [button, property, value] of [
+    ['Underline', 'text-decoration-line', 'underline'],
+    ['Bold', 'font-weight', '700'],
+  ]) {
+    test(`${button} includes the empty bullet at the start of a selection through redo`, async ({page}) => {
+      await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+      await page.keyboard.press('Enter');
+      await clickAt(page, 'Quizzes', 3, {shift: true});
+      await page.getByRole('button', {name: button, exact: true}).click();
+      const selected = page.getByText('Qui', {exact: true});
+      await expect(selected).toHaveCSS(property, value);
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(page.getByText('Quizzes: 20%', {exact: true})).toBeVisible();
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect(selected).toHaveCSS(property, value);
+
+      await clickAt(page, 'Quizzes');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.type('X');
+      const items = await texts(page);
+      expect(items[items.indexOf('Quizzes: 20%') - 1]).toBe('X');
+      await expect(page.getByText('X', {exact: true})).toHaveCSS(property, value);
+    });
+  }
+
+  test('reports mixed sizes with an empty bullet at the start of a selection', async ({page}) => {
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('Shift+End');
+    await field.fill('24');
+    await field.press('Enter');
+    await expect(field).toHaveValue('24');
+
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue('12');
+    await clickAt(page, 'Quizzes', 3, {shift: true});
+    await expect(field).toHaveValue('');
+    await field.fill('24');
+    await field.press('Enter');
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('ArrowLeft');
+    await expect(field).toHaveValue('24');
+  });
+
+  test('toggles underline on an empty bullet selected between two breaks', async ({page}) => {
+    const underline = page.getByRole('button', {name: 'Underline', exact: true});
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await page.keyboard.press('Enter');
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await clickAt(page, 'Quizzes', 0, {shift: true});
+    await underline.click();
+    await expect(underline).toHaveAttribute('aria-pressed', 'true');
+    await underline.click();
+    await expect(underline).toHaveAttribute('aria-pressed', 'false');
+
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('X');
+    await expect(page.getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
+  });
+
+  test('resizes an empty bullet selected between two breaks to match the preceding text', async ({page}) => {
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('Shift+End');
+    await field.fill('18');
+    await field.press('Enter');
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowLeft');
+    await expect(field).toHaveValue('18');
+
+    await clickAt(page, 'Labs: 30%', 'Labs: 30%'.length);
+    await expect(field).toHaveValue('12');
+    await clickAt(page, 'Quizzes', 0, {shift: true});
+    await expect(field).toHaveValue('18');
+    await field.fill('12');
+    await field.press('Enter');
+    await clickAt(page, 'Quizzes');
+    await page.keyboard.press('ArrowLeft');
+    await expect(field).toHaveValue('12');
+  });
+
   test('keeps the highlight continuous across lines with bold words', async ({page}) => {
     await clickAt(page, 'Biology');
     await page.keyboard.press('ControlOrMeta+a');

@@ -219,40 +219,34 @@ export abstract class BranchNode extends Node {
     return false;
   }
 
-  override applyTextStyle(textStyle: TextStyle, configuration: Record<string, unknown>, startOffset = 0,
-      endOffset = this.getLength()): void {
-    if (startOffset === endOffset) { return; }
-
-    let loopOffset = 0;
-    let childCount = this.getChildCount();
-
-    for (let i = 0; i < childCount; i++) {
-      if (i > 0) { loopOffset++; }
-      if (loopOffset > endOffset) { break; }
-
-      let loopNode = this.getChildNodeAt(i)!;
-      let loopNodeLength = loopNode.getLength();
-      let endLoopOffset = loopOffset + loopNodeLength;
-      let isStartOffsetInRange = startOffset >= loopOffset && startOffset < endLoopOffset;
-      let isEndOffsetInRange = endOffset > loopOffset && endOffset <= endLoopOffset;
-      let isInRange = startOffset < loopOffset && endOffset > endLoopOffset;
-
-      // The range starts in this child, ends in it, or covers it.
-      if (isStartOffsetInRange || isEndOffsetInRange || isInRange) {
-        let childStart = isStartOffsetInRange ? startOffset - loopOffset : 0;
-        let childEnd = isEndOffsetInRange ? endOffset - loopOffset : loopNodeLength;
-
-        loopNode.applyTextStyle(textStyle, configuration, childStart, childEnd);
+  /**
+   * Visits each leaf with text in the range, in its own offsets. An empty leaf contributes its defaults.
+   * Touching just the start or end of a nonempty leaf selects none of its text.
+   */
+  forEachTextRange(callback: (leaf: Node, start: number, end: number) => void,
+      startOffset = 0, endOffset = this.getLength()): void {
+    this.forEachChildInOffset((child, start, end) => {
+      if (child instanceof BranchNode) {
+        child.forEachTextRange(callback, start, end);
+      } else if (start !== end || !child.hasContent()) {
+        callback(child, start, end);
       }
-
-      loopOffset += loopNodeLength;
-    }
+    }, true, startOffset, endOffset);
   }
 
+  /** Applies the style to the selected text and the defaults of empty leaves. */
+  override applyTextStyle(textStyle: TextStyle, configuration: Record<string, unknown>, startOffset?: number,
+      endOffset?: number): void {
+    this.forEachTextRange((leaf, start, end) => {
+      leaf.applyTextStyle(textStyle, configuration, start, end);
+    }, startOffset, endOffset);
+  }
+
+  /** Clears the style from the selected text and the defaults of empty leaves. */
   override clearTextStyles(textStyle: TextStyle, startOffset?: number, endOffset?: number): void {
-    this.forEachChildInOffset((child, start, end) => {
-      child.clearTextStyles(textStyle, start, end);
-    }, true, startOffset, endOffset);
+    this.forEachTextRange((leaf, start, end) => {
+      leaf.clearTextStyles(textStyle, start, end);
+    }, startOffset, endOffset);
   }
 
   override applyTextStyles(styles: TextStyleRange[]): void {
@@ -387,12 +381,13 @@ export abstract class BranchNode extends Node {
     return content;
   }
 
+  /** Updates each selected run or empty leaf from its own style. */
   override modifyTextStylesAndUpdate(startOffset: number, endOffset: number | undefined, textStyle: TextStyle,
       configuration: Record<string, unknown>, stylePreprocessor: StylePreprocessor, data?: object,
       thisArg?: object): void {
-    this.forEachChildInOffset((child, start, end) => {
-      child.modifyTextStylesAndUpdate(start, end, textStyle, configuration, stylePreprocessor, data, thisArg);
-    }, false, startOffset, endOffset);
+    this.forEachTextRange((leaf, start, end) => {
+      leaf.modifyTextStylesAndUpdate(start, end, textStyle, configuration, stylePreprocessor, data, thisArg);
+    }, startOffset, endOffset);
   }
 
   /**

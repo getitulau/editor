@@ -104,6 +104,11 @@ weight or alignment returns the keyboard to the document without adding an undo 
 After Select All and Bold, the Undo and Redo buttons must work without moving the selection first.
 One test splits an empty paragraph, underlines a selection starting in the second paragraph and presses Undo.
 Text typed in the first paragraph must have no underline.
+The list tests select from an empty bullet into the next item. After undo and redo, text typed in the
+empty bullet must keep the selected bold or underline. When the two items have different sizes, the
+size field must show a mixed selection and let the user give both items the same size.
+With only an empty bullet between the selection ends, the toolbar must show the bullet's size,
+let the user match it to the preceding text and toggle underline on and off.
 Undoing Delete just before a list must restore the list without repeating any items.
 A paste with two families checks that only the missing one changes and that the formatting survives
 undo, redo and a switch to the flow layout. The clipboard tests also check that a paragraph missing

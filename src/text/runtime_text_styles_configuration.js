@@ -12,7 +12,6 @@ import {Content} from '../content/content.ts';
 import {FontDetails} from '../fonts/font_details.ts';
 import {FontLoadError, hasFontFamily} from '../fonts/font_family.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
-import {LeafNode} from '../content/leaf_node.ts';
 import {RuntimeTextStylesConfigurationEventType} from './runtime_text_styles_configuration_event_type.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {TextStyle} from '../style/text/text_style.ts';
@@ -161,10 +160,9 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
       return font;
     };
     this.selection_.updateContentStyle(TextStyle.FONT, {}, preProcessStyle, fontDetails, fontStyle);
-    // An empty paragraph the selection ends in isn't selected, as when the selection is read, and its default font
-    // came last. A list the selection ends at the start of gives no font.
-    const bottomNode = this.selection_.getRangeOffsetsInfo()?.bottomOffset.getNodeOffsetInfo().getRootNode();
-    if (bottomNode instanceof LeafNode && !bottomNode.hasContent()) {
+    // An empty leaf at the end takes the new font, but its defaults don't describe the selected text.
+    const bottomNode = this.selection_.getRangeOffsetsInfo()?.bottomOffset.getNode();
+    if (bottomNode && !bottomNode.hasContent()) {
       selectedFont = selectedFontBeforeLast;
     }
 

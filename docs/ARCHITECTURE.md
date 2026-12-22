@@ -109,6 +109,11 @@ pages do.
   one or more items and pressing Enter leaves two empty items at the first item's depth, with the caret
   in the second. With just a caret in an empty item, Enter moves it out one level or leaves the list at
   the top level.
+- Formatting a selection changes the defaults of empty paragraphs and list items it touches, even in
+  nested lists. Text that replaces an empty paragraph or item between two breaks inherits its styles.
+  Text that replaces a single break inherits the styles at the start of the range. An empty paragraph
+  or item where the selection ends takes the change, but its defaults do not affect the font reported
+  for the selected text.
 - The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
   is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
   caret so input method windows open next to it.

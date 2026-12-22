@@ -37,7 +37,6 @@ import type {TextStyle} from '../style/text/text_style.ts';
 import type {BrowserEvent} from '../events/browser_event.ts';
 import type {KeyEvent, KeyHandler} from '../events/key_handler.ts';
 import type {ShortcutHandler} from '../events/shortcut_handler.ts';
-import type {Content} from '../content/content.ts';
 import type {StylePreprocessor} from '../content/node.ts';
 import type {Document} from '../document/document.js';
 import type {Line} from '../content/line.ts';
@@ -1519,41 +1518,14 @@ export class Selection extends EventTarget {
         const fontDetailsCount = Object.keys(new FontDetails()).length;
         const {bottomOffset, bottomNodeIndex, topOffset, topNodeIndex} = this.getRangeOffsetsInfo(range)!;
 
-        let loopNode: Node;
-        let loopNodeStyles: Partial<Record<TextStyle, object | null>>;
-        let loopStartOffset: number;
-        let loopEndOffset: number;
-        let loopNodeContent: Content;
-
-        for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
-          // Once every style and font detail differs, the rest of the nodes can't change the result.
-          if (stylesSetToNull.size === stylesCount && fontDetailsSetToNull.size === fontDetailsCount) {
-            break;
+        // An empty leaf contributes its defaults when the selection continues past it.
+        const readStyles = (node: Node, start: number, end: number) => {
+          if (start === end && (node.hasContent() || node === bottomOffset.getNode())) {
+            return;
           }
-
-          loopNode = doc.getNodeAt(i)!;
-
-          loopStartOffset = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
-          loopEndOffset =
-              i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : loopNode.getLength();
-
-          // Starting at the end of a node or ending at its start selects none of its text.
-          // An empty paragraph still contributes its default styles if the selection continues past it.
-          if (loopStartOffset === loopEndOffset && (loopStartOffset !== 0 || i === bottomNodeIndex)) {
-            continue;
-          }
-
-          loopNodeContent = loopNode.getContentAt(loopStartOffset, loopEndOffset);
-          if (loopNode.hasContent()) {
-            // A separator between list items takes up an offset but contributes no text.
-            if (!loopNodeContent.hasContent()) {
-              continue;
-            }
-
-            loopNodeStyles = loopNodeContent.getTextStyles();
-          } else {
-            loopNodeStyles = loopNode.getContent().getDefaultStyles();
-          }
+          const contentLength = end - start;
+          const loopNodeStyles: Partial<Record<TextStyle, object | null>> = contentLength ?
+              node.getContentAt(start, end).getTextStyles() : node.getContent().getDefaultStyles();
 
           let nodeFontStyles = (loopNodeStyles['font']!.hasOwnProperty('length') ?
               loopNodeStyles['font'] : [loopNodeStyles['font']]) as FontConfiguration[];
@@ -1582,9 +1554,7 @@ export class Selection extends EventTarget {
           });
 
           // Every style already differs; only the font details can still change.
-          if (stylesSetToNull.size === stylesCount) { continue; }
-
-          const contentLength = loopNodeContent.getLength();
+          if (stylesSetToNull.size === stylesCount) { return; }
 
           for (let name in defaultTextConfiguration) {
             const key = name as TextStyle;
@@ -1637,18 +1607,31 @@ export class Selection extends EventTarget {
               stylesMap.set(key, unsafeClone(styleDef));
             }
           }
+        };
 
+        for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
+          // Once every style and font detail differs, the rest of the nodes can't change the result.
+          if (stylesSetToNull.size === stylesCount && fontDetailsSetToNull.size === fontDetailsCount) {
+            break;
+          }
+          const node = doc.getNodeAt(i)!;
+          const start = i === topNodeIndex ? topOffset.getNodeOffsetInfo().getRootNodeOffset() : 0;
+          const end = i === bottomNodeIndex ? bottomOffset.getNodeOffsetInfo().getRootNodeOffset() : node.getLength();
+          if (node instanceof BranchNode) {
+            node.forEachTextRange(readStyles, start, end);
+          } else {
+            readStyles(node, start, end);
+          }
+        }
+
+        // A break alone takes the styles at the top of the range. An empty leaf between breaks has its own.
+        if (stylesMap.size === 0) {
+          caretOffset = topOffset;
+        } else {
           stylesMap.forEach((value, key) => {
             defaultTextConfiguration[key] = value;
           });
-
           selectionTextConfiguration = defaultTextConfiguration;
-        }
-
-        // Mixed styles have entries with null values. Only breaks leave the map empty.
-        // Typing replaces those breaks at the top of the range, even for a backward selection.
-        if (stylesMap.size === 0) {
-          caretOffset = topOffset;
         }
       }
 

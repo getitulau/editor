@@ -1403,16 +1403,36 @@ describe('Selection', () => {
       expect(selection.getTextStyles()).toEqual(expectedResult);
     });
 
-    it('uses the preceding character for breaks across an empty list item', () => {
+    it('reads the default font of a whole empty paragraph between two breaks', () => {
+      const first = doc.getNodeAt(9);
+      const start = first.getRangeOffsetForOffset(first.getLength());
+      const end = doc.getNodeAt(11).getRangeOffsetForOffset(0);
+      selection.setAndUpdateSelection(new Range(start, end));
+
+      expect(selection.getTextStyles().styles.font).toEqual({variation: 'liberation sans:n9', size: '11'});
+    });
+
+    it('reads the default font of a whole empty list item between two breaks', () => {
       const empty = new Content('', {}, null, {font: {variation: 'liberation sans:n4', size: 10}});
       const list = new List([new ListItem(empty), new ListItem(getTestContent())]);
       doc.insertNodeAt(list, 1);
       const first = doc.getNodeAt(0);
       const end = first.getRangeOffsetForOffset(first.getLength());
-      // Offset 1 starts the second item. Only the paragraph break and the item separator are selected.
+      // Offset 1 starts the second item. The entire empty item lies between the breaks.
       selection.setAndUpdateSelection(new Range(list.getRangeOffsetForOffset(1), end));
 
-      expect(selection.getTextStyles().styles.font).toEqual({variation: 'roboto:n7', size: '12'});
+      expect(selection.getTextStyles().styles.font).toEqual({variation: 'liberation sans:n4', size: 10});
+    });
+
+    it('uses the preceding character for just the break between two list items with text', () => {
+      const first = new Content('A', {
+        font: [{variation: 'roboto:n7', size: 12, offsets: [{start: 0, end: 1}]}],
+      });
+      const list = new List([new ListItem(first), new ListItem(getTestContent())]);
+      doc.insertNodeAt(list, 1);
+      selection.setAndUpdateSelection(new Range(list.getRangeOffsetForOffset(1), list.getRangeOffsetForOffset(2)));
+
+      expect(selection.getTextStyles().styles.font).toEqual({variation: 'roboto:n7', size: 12});
     });
 
     it('should return default styles for empty content (collapsed)', () => {
