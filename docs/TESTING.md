@@ -12,6 +12,9 @@ With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The i
 
 ## Commands
 
+Run `npm ci` with Node 24. The file watchers use prebuilt binaries. The project's npm settings disable
+install scripts for `@parcel/watcher` and `fsevents`.
+
 | Command | What it does |
 |---|---|
 | `npm test` | Runs every spec once, headless. |

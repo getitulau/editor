@@ -13,5 +13,18 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   server: {port: 5173},
-  build: {target: 'es2022', outDir: 'dist', emptyOutDir: true},
+  build: {
+    target: 'es2022',
+    outDir: 'dist',
+    emptyOutDir: true,
+    rolldownOptions: {
+      // The HarfBuzz loader imports this module only when it runs in Node.
+      external: ['module'],
+      output: {
+        codeSplitting: {
+          groups: [{name: 'react-aria', test: /\/node_modules\/react-aria-components\//}],
+        },
+      },
+    },
+  },
 });

@@ -17,6 +17,10 @@
   "engines": {
     "node": ">=24"
   },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "fsevents": false
+  },
   "exports": {
     ".": "./dist/editor.js",
     "./react": "./dist/react.js",
