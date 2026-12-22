@@ -9,7 +9,7 @@
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {TextStyle} from '../style/text/text_style.ts';
 
 export class TextStyleCommand extends SimpleCommandBase {

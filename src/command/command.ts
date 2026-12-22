@@ -6,7 +6,7 @@
  * undoes and redoes. Subclass it, implement execute, undo and redo, and run it with
  * CommandManager.executeCommand().
  */
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 export abstract class Command {
   /** Whether the command is part of the command executed after it: undoing that command undoes this one too. */

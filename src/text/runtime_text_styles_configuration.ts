@@ -19,7 +19,7 @@ import {equals, forEach, unsafeClone} from '../utils/object.ts';
 import {EventTarget} from '../events/event_target.ts';
 import {listen} from '../events/events.ts';
 import type {StylePreprocessor} from '../content/node.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {Selection} from '../selection/selection.ts';
 import type {SelectionChangedEvent} from '../selection/selection_changed_event.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';

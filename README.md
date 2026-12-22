@@ -62,7 +62,7 @@ Planned, and not built yet:
 
 ## 🚀 Tech Stack
 
-- **[TypeScript](https://www.typescriptlang.org/)**: new code is strict TypeScript, and older code is JavaScript with JSDoc types
+- **[TypeScript](https://www.typescriptlang.org/)**: the editor engine and React interface use strict TypeScript
 - **[Vite](https://vite.dev/)**: development server and production build
 - **[Vitest](https://vitest.dev/)** in browser mode, with **[Playwright](https://playwright.dev/)**: specs run in a real browser
 - **[React](https://react.dev/)** and **[React Aria Components](https://react-spectrum.adobe.com/react-aria/)** for the ready-made editor. The core doesn't need them.

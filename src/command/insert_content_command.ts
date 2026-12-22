@@ -14,18 +14,16 @@ import {ListItem} from '../content/list_item.ts';
 import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.ts';
-import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
-import type {Document} from '../document/document.js';
+import type {BranchNodeModel, ClipboardNode, LeafNodeModel} from '../typedefs.ts';
+import type {Document} from '../document/document.ts';
 import type {List} from '../content/list.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 
-/** A paste can mix text and lists. Only a text node has its own content. */
-type PasteModel = LeafNodeModel | (BranchNodeModel & {content?: never});
 type LeafPosition = {node: LeafNode, offset: number};
 
 export class InsertContentCommand extends Command {
-  private readonly content: readonly PasteModel[];
+  private readonly content: readonly ClipboardNode[];
 
   /** Index of the node the content went into. */
   private undoIndex?: number | null;
@@ -42,7 +40,7 @@ export class InsertContentCommand extends Command {
   /**
    * @param content Models to insert, in order.
    */
-  constructor(content: readonly PasteModel[]) {
+  constructor(content: readonly ClipboardNode[]) {
     super();
     this.content = content;
   }

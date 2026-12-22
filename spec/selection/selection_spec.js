@@ -18,7 +18,7 @@ import {platform} from '../../src/utils/user_agent.ts';
 import {BranchNodeModel, DocumentModel, NodeContentModel, LeafNodeModel} from '../../src/typedefs.ts';
 import {Caret} from '../../src/caret.ts';
 import {Content} from '../../src/content/content.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {ListItem} from '../../src/content/list_item.ts';

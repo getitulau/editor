@@ -12,7 +12,7 @@ import {List} from '../content/list.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.ts';
 import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 

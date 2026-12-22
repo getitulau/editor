@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/return_command.ts.
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {ListItem} from '../../src/content/list_item.ts';
 import {List} from '../../src/content/list.ts';

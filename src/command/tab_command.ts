@@ -13,7 +13,7 @@ import {IndentCommand} from './indent_command.ts';
 import {InsertTextCommand} from './insert_text_command.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {OutdentCommand} from './outdent_command.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 export class TabCommand extends Command {
   private readonly shiftKey: boolean;

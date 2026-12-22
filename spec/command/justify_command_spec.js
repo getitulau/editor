@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/justify_command.ts.
  */
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {JustifyCommand} from '../../src/command/justify_command.ts';
 import {NodeStyle} from '../../src/style/node/node_style.ts';

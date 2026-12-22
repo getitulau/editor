@@ -14,9 +14,7 @@ import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {canonicalizeNewlines} from './string.ts';
 import type {Selection} from '../selection/selection.ts';
-import type {BranchNodeModel, LeafNodeModel, OffsetsModel} from '../typedefs.ts';
-
-type ClipboardNode = LeafNodeModel | BranchNodeModel;
+import type {ClipboardNode, LeafNodeModel, OffsetsModel} from '../typedefs.ts';
 
 /** Prefer the editor's formatted text. An empty result leaves the selection and history untouched. */
 export function clipboardNodes(json: string, text: string, selection: Selection): ClipboardNode[] {

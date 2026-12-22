@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/superscript_command.ts.
  */
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.ts';
 import {SubscriptCommand} from '../../src/command/subscript_command.ts';

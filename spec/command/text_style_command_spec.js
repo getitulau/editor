@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/text_style_command.ts.
  */
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';

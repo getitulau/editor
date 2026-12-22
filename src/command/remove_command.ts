@@ -12,7 +12,7 @@ import {List} from '../content/list.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {Range} from '../range/range.ts';
 import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {ListItem} from '../content/list_item.ts';
 import type {Node} from '../content/node.ts';
 

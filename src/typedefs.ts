@@ -95,6 +95,9 @@ export type ParagraphModel = LeafNodeModel & {nodeType: typeof NodeType.PARAGRAP
  */
 export type ListItemModel = LeafNodeModel & {nodeType: typeof NodeType.LIST_ITEM};
 
+/** A clipboard slice can include text or lists. Only text nodes have their own content. */
+export type ClipboardNode = LeafNodeModel | (BranchNodeModel & {content?: never});
+
 /** Text styles by name, with null for a style that is absent or mixed across the selection. */
 export type TextStyleConfigurations = Record<string, object | null>;
 

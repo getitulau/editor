@@ -6,7 +6,7 @@
  * with the same command to reproduce the document, the selection and its direction.
  */
 import {BackspaceCommand} from '../../src/command/backspace_command.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';

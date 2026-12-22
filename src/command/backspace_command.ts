@@ -10,7 +10,7 @@ import {LeafNode} from '../content/leaf_node.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 export class BackspaceCommand extends Command {
   /** Indent that undo restores. */

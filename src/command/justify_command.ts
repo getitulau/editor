@@ -13,7 +13,7 @@ import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_config
 import {RuntimeTextStylesConfigurationEventType} from '../text/runtime_text_styles_configuration_event_type.ts';
 import {setFocusToEditor} from '../base.ts';
 import {assert} from '../utils/asserts.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {TextAlign} from '../typedefs.ts';
 
 /** The node style this command sets. */

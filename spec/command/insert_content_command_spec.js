@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/insert_content_command.ts.
  */
 import {BranchNodeModel, DocumentModel, NodeModel, LeafNodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
 import {LeafNode} from '../../src/content/leaf_node.ts';

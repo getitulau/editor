@@ -9,7 +9,7 @@
  */
 import {Command} from './command.ts';
 import {EventTarget} from '../events/event_target.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 const ActionType = {
   UNDO: 0,

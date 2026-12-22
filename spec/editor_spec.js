@@ -5,7 +5,7 @@
  * @fileoverview Tests opening a host's model, loading fonts, rendering in a scroll container, the caret after an
  * input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
  */
-import {Editor, EditorEventType} from '../src/editor.js';
+import {Editor, EditorEventType} from '../src/editor.ts';
 import {EditorRenderer} from '../src/editor_renderer.ts';
 import {FontLoadError, registerFontFamily} from '../src/index.ts';
 import {FontsManager} from '../src/fonts/fonts_manager.ts';

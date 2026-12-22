@@ -11,7 +11,7 @@ import {Range} from '../range/range.ts';
 import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {assert} from '../utils/asserts.ts';
 import type {Node} from '../content/node.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
 
 export abstract class SimpleCommandBase extends Command {

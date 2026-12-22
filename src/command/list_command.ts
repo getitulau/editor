@@ -15,7 +15,7 @@ import {SimpleCommandBase} from './simple_command_base.ts';
 import {env} from '../env.ts';
 import {setFocusToEditor} from '../base.ts';
 import type {Node} from '../content/node.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 export class ListCommand extends SimpleCommandBase {
   /**

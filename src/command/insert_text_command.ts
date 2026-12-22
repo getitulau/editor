@@ -14,7 +14,7 @@ import {SimpleCommandBase} from './simple_command_base.ts';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {forEach, unsafeClone} from '../utils/object.ts';
 import {isEmptyOrWhitespace} from '../utils/string.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 type InsertTextStyles = Record<string, object>;
 

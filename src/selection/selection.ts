@@ -30,14 +30,14 @@ import {listen, unlisten} from '../events/events.ts';
 import {SelectionScroll} from './selection_scroll.ts';
 import type {NodeStyle} from '../style/node/node_style.ts';
 import type {
-  FontConfiguration, NodeModel, NodeStylesModel, OffsetsModel, StyleModelBase, TextStyleConfigurations,
+  ClipboardNode, FontConfiguration, NodeStylesModel, OffsetsModel, StyleModelBase, TextStyleConfigurations,
 } from '../typedefs.ts';
 import type {TextStyle} from '../style/text/text_style.ts';
 import type {BrowserEvent} from '../events/browser_event.ts';
 import type {KeyEvent, KeyHandler} from '../events/key_handler.ts';
 import type {ShortcutHandler} from '../events/shortcut_handler.ts';
 import type {StylePreprocessor} from '../content/node.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 import type {Line} from '../content/line.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 
@@ -1666,13 +1666,10 @@ export class Selection extends EventTarget {
     return nodeStyles;
   }
 
-  /**
-   * @return Models of the selected nodes, cut to the selected content of the nodes
-   *     selected in part. Empty for a collapsed selection.
-   */
-  toModelList(): NodeModel[] {
+  /** Returns the selected parts of the nodes as models, or an empty list for a caret. */
+  toModelList(): ClipboardNode[] {
     const range = this.range!;
-    const result: NodeModel[] = [];
+    const result: ClipboardNode[] = [];
 
     if (!range.isCollapsed()) {
       this.forEachNodeInSelection((node) => {

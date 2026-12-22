@@ -6,7 +6,7 @@
  * scroll container 600px tall.
  */
 import {Content} from '../../src/content/content.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {DocumentColumn} from '../../src/document/document_column.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';

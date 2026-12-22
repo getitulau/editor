@@ -7,7 +7,7 @@
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {Range} from '../../src/range/range.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';

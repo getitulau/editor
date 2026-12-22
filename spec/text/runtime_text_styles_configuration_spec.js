@@ -10,7 +10,7 @@ import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {Content} from '../../src/content/content.ts';
 import {DocumentModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';

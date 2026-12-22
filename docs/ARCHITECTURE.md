@@ -4,8 +4,8 @@ The Itulau editor lays out and draws documents itself: its own document model, l
 caret and selection. The browser's editing engine sets nothing in the document. A hidden `contenteditable`
 element only receives the keyboard, input methods and the clipboard.
 
-The code is plain ES modules. New code is TypeScript with `strict` on. Older code is JavaScript with JSDoc
-types, which `tsc` doesn't check yet. The public entry point is [`src/index.ts`](../src/index.ts).
+The engine and React interface use plain ES modules and strict TypeScript. The public entry point is
+[`src/index.ts`](../src/index.ts).
 
 ## The pipeline
 
@@ -31,7 +31,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 
 | Folder                                         | What it holds                                                                                                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/editor.js`                                | `Editor`, the root component. It creates the document, takes keyboard and text input, and fires `EditorEventType.READY`.                                                                         |
+| `src/editor.ts`                                | `Editor` creates the document, handles keyboard and text input and fires `EditorEventType.READY`.                                                                                                |
 | `src/document/`                                | `Document` (the nodes, the selection and the command history), `DocumentSettings` and `PaperSize`, the two layouts (`PagelessDocumentContent`, `PaginatedDocumentContent`) and `DocumentColumn`. |
 | `src/layout/`                                  | `pagination.ts`: places lines on pages from their heights alone.                                                                                                                                 |
 | `src/content/`                                 | The nodes (`Node`, `LeafNode`, `BranchNode`, `Paragraph`, `List`, `ListItem`), `Content`, `Line`, and characters the editor draws itself, such as tabs (`char/`).                                |

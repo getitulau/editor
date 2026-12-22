@@ -7,7 +7,7 @@
  */
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {setFocusToEditor} from '../base.ts';
-import type {Document} from '../document/document.js';
+import type {Document} from '../document/document.ts';
 
 export class IndentCommand extends SimpleCommandBase {
   /**

@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Specs for src/document/document.js: a document rendered into
+ * @fileoverview Specs for src/document/document.ts: a document rendered into
  * the editor's scroll container.
  */
 import {createElement} from '../../src/utils/dom.ts';
 import {setStyle} from '../../src/utils/style.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 

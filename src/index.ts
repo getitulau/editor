@@ -11,7 +11,7 @@
  * commands, through `editor.getDocument().getCommandManager().executeCommand(command)`.
  */
 
-export {Editor, EditorEventType} from './editor.js';
+export {Editor, EditorEventType} from './editor.ts';
 export {EditorRenderer} from './editor_renderer.ts';
 export {env} from './env.ts';
 export {FontLoadError, registerFontFamily} from './fonts/font_family.ts';

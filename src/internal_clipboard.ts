@@ -6,26 +6,21 @@
  * whose clipboard holds the same HTML but not the nodes can still insert them with their full model.
  */
 import {IS_WEBKIT} from './utils/user_agent.ts';
-import type {NodeModel} from './typedefs.ts';
+import type {ClipboardNode} from './typedefs.ts';
 
 export class InternalClipboard {
-  private data: NodeModel[] = [];
+  private data: ClipboardNode[] = [];
 
   private htmlRepresentation = '';
 
-  /**
-   * @param data The copied nodes.
-   * @param html The HTML the copy put on the clipboard.
-   */
-  setData(data: NodeModel[], html: string): void {
+  /** Stores the copied nodes alongside the HTML that identifies this copy. */
+  setData(data: ClipboardNode[], html: string): void {
     this.data = data;
     this.htmlRepresentation = html;
   }
 
-  /**
-   * @return The copied nodes.
-   */
-  getData(): NodeModel[] {
+  /** Returns the nodes from the last copy. */
+  getData(): ClipboardNode[] {
     return this.data;
   }
 

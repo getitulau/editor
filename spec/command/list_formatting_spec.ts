@@ -5,7 +5,7 @@
  * @fileoverview Check the styles new text inherits when a selection includes empty list items.
  */
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';

@@ -6,7 +6,7 @@
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Content} from '../../src/content/content.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {List} from '../../src/content/list.ts';

@@ -7,7 +7,7 @@
  * layout misses shows up as a line out of place. A failure names the seed and the edits that led to it.
  */
 import {BackspaceCommand} from '../../src/command/backspace_command.ts';
-import {Document} from '../../src/document/document.js';
+import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
