@@ -927,7 +927,7 @@ export class Content {
     let defaultStyles: DefaultStyles = {};
     if (text.length === 0) {
       if (startOffset === 0) {
-        defaultStyles = this.defaultStyles;
+        defaultStyles = unsafeClone(this.defaultStyles);
       } else {
         defaultStyles = this.getDefaultStylesInternal(this.getLength() - 1, this.getLength());
       }

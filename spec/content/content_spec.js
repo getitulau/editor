@@ -1719,6 +1719,17 @@ describe('Content', () => {
   });
 
   describe('test .cut(...) method', () => {
+    it('keeps the default styles independent when splitting empty content', () => {
+      const font = {variation: 'Liberation Sans:n4', size: 12};
+      const first = new Content('', {}, undefined, {font});
+      const second = first.cut(0);
+
+      second.addTextStyle(TextStyle.UNDERLINE, {});
+
+      expect(second.getDefaultStyles()).toEqual({font, underline: {}});
+      expect(first.getDefaultStyles()).toEqual({font});
+    });
+
     it('cuts from the start when a negative offset reaches past it', () => {
       const content = new Content('abc', {});
       const cut = content.cut(-4, 2);

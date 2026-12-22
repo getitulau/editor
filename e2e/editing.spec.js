@@ -725,6 +725,24 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toEqual(before);
   });
 
+  test('keeps underline out of the empty paragraph above the selection after undo', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await clickAt(page, 'Biology', 3, {shift: true});
+    await page.getByRole('button', {name: 'Underline', exact: true}).click();
+    await expect(page.getByText('Bio', {exact: true})).toHaveCSS('text-decoration-line', 'underline');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('X');
+    expect((await texts(page)).slice(0, 2)).toEqual(['X', '']);
+    await expect(page.getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
+  });
+
   test('undo takes typing back and redo puts it again', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
     await page.keyboard.type('abc');
