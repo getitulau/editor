@@ -45,20 +45,16 @@ export class Disposable {
     }
   }
 
-  /**
-   * Runs a callback when the object is disposed, or right away if it already
-   * is.
-   * @param scope Value of 'this' in the callback.
-   */
-  addOnDisposeCallback<T>(callback: (this: T) => void, scope?: T): void {
+  /** Runs a callback when the object is disposed, or right away if it already is. */
+  addOnDisposeCallback(callback: () => void): void {
     if (this.disposed) {
-      scope !== undefined ? callback.call(scope) : (callback as () => void)();
+      callback();
       return;
     }
     if (!this.onDisposeCallbacks) {
       this.onDisposeCallbacks = [];
     }
-    this.onDisposeCallbacks.push(scope !== undefined ? callback.bind(scope) : callback as () => void);
+    this.onDisposeCallbacks.push(callback);
   }
 
   /**

@@ -34,7 +34,7 @@ export class Event {
    * @param type Event type.
    * @param target The object that dispatched the event.
    */
-  constructor(type: string, target: object | null | undefined = undefined) {
+  constructor(type: string, target?: object | null) {
     this.type = type;
     this.target = target;
     this.currentTarget = target;

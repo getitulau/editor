@@ -25,7 +25,7 @@ export class BranchNodeWrapper extends BranchNode {
 
   /** Measures the rendered element in pixels. */
   override getWidth(): number {
-    return getSize(this.getElement()!).width;
+    return getSize(this.getElement()).width;
   }
 
   /** The standalone branch has no indentation. */

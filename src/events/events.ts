@@ -49,7 +49,7 @@ const nativeListeners = new WeakMap<object, NativeListener[]>();
  * @param scope Value of 'this' in the listener; the source by default.
  */
 export function listen<S extends EventSource, E extends Event = Event>(source: S, type: string | string[],
-    listener: SourceListener<S, E>, capture = false, scope: object | null | undefined = undefined): void {
+    listener: SourceListener<S, E>, capture = false, scope?: object | null): void {
   addListener(source, type, listener, false, capture, scope);
 }
 
@@ -61,7 +61,7 @@ export function listen<S extends EventSource, E extends Event = Event>(source: S
  * @param scope Value of 'this' in the listener.
  */
 export function listenOnce<S extends EventSource, E extends Event = Event>(source: S, type: string | string[],
-    listener: SourceListener<S, E>, capture = false, scope: object | null | undefined = undefined): void {
+    listener: SourceListener<S, E>, capture = false, scope?: object | null): void {
   addListener(source, type, listener, true, capture, scope);
 }
 
@@ -72,7 +72,7 @@ export function listenOnce<S extends EventSource, E extends Event = Event>(sourc
  * @return Whether a listener was removed.
  */
 export function unlisten(source: EventSource, type: string | string[], listener: Listener<never>, capture = false,
-    scope: object | null | undefined = undefined): boolean {
+    scope?: object | null): boolean {
   if (Array.isArray(type)) {
     let removed = false;
     for (const item of type) {

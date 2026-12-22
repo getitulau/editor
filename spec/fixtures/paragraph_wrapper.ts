@@ -25,7 +25,7 @@ export class ParagraphWrapper extends Paragraph {
 
   /** Measures the rendered element in pixels. */
   override getWidth(): number {
-    return getSize(this.getElement()!).width;
+    return getSize(this.getElement()).width;
   }
 
   /** Render without a document column. */

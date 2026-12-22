@@ -184,6 +184,7 @@ export class DocumentColumn extends Component {
     super.exitDocument();
   }
 
+  /** Inserts or moves a node and marks the affected part of the column for layout. */
   override addChildAt(child: Component | null, index: number, render?: boolean): void {
     if (!child) {
       throw new Error('Provided element must not be null.');
@@ -208,11 +209,12 @@ export class DocumentColumn extends Component {
     }
     if (from >= 0) {
       // Every node between the two places moves.
-      this.requestLayout(this.getChildAt(Math.min(from, at)) as Component);
-      this.requestLayout(this.getChildAt(Math.min(Math.max(from, at), this.getChildCount() - 1)) as Component);
+      this.requestLayout(this.getChildAt(Math.min(from, at)));
+      this.requestLayout(this.getChildAt(Math.min(Math.max(from, at), this.getChildCount() - 1)));
     }
   }
 
+  /** Removes a node and updates the layout from its former position. */
   override removeChild(child: string | Component | null, unrender?: boolean): Component | null {
     const component = typeof child === 'string' ? this.getChild(child) : child;
     const index = component ? this.indexOfChild(component) : -1;
@@ -226,7 +228,7 @@ export class DocumentColumn extends Component {
       this.bottoms.splice(index, 1);
       this.kept = this.kept.filter((node) => node !== removed);
       // The node that takes its place moves up; after the last one, only the page count changes.
-      this.requestLayout(index < this.getChildCount() ? this.getChildAt(index) as Component : null);
+      this.requestLayout(index < this.getChildCount() ? this.getChildAt(index) : null);
     }
     return removed;
   }
@@ -830,7 +832,7 @@ function* linesWithOffsets(node: Component | null, start: number): Generator<[Li
 /** @return The last line of a node or of the nodes inside it. */
 function lastLineOf(node: Component | null): Line | null {
   if (node instanceof LeafNode) {
-    return (node.getChildAt(node.getChildCount() - 1) as Line | null) ?? null;
+    return node.getChildAt(node.getChildCount() - 1);
   }
   if (node instanceof BranchNode) {
     for (let i = node.getChildCount() - 1; i >= 0; i--) {

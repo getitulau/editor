@@ -34,7 +34,7 @@ export class EventHandler extends Disposable {
   /**
    * @param scope Value of 'this' in the listeners.
    */
-  constructor(scope: object | null | undefined = undefined) {
+  constructor(scope?: object | null) {
     super();
     this.scope = scope;
   }

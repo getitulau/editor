@@ -73,7 +73,7 @@ export class EventTarget extends Disposable {
    * @param scope Value of 'this' in the listener; the target by default.
    */
   listen<E extends Event = Event>(type: string, listener: Listener<E>, useCapture = false,
-      scope: object | null | undefined = undefined): ListenerKey {
+      scope?: object | null): ListenerKey {
     return this.addListener(type, listener, false, useCapture, scope);
   }
 
@@ -85,7 +85,7 @@ export class EventTarget extends Disposable {
    * @param scope Value of 'this' in the listener.
    */
   listenOnce<E extends Event = Event>(type: string, listener: Listener<E>, useCapture = false,
-      scope: object | null | undefined = undefined): ListenerKey {
+      scope?: object | null): ListenerKey {
     return this.addListener(type, listener, true, useCapture, scope);
   }
 
@@ -95,7 +95,7 @@ export class EventTarget extends Disposable {
    * @return Whether a listener was removed.
    */
   unlisten<E extends Event = Event>(type: string, listener: Listener<E>, useCapture = false,
-      scope: object | null | undefined = undefined): boolean {
+      scope?: object | null): boolean {
     const listeners = this.listeners[type];
     if (!listeners) {
       return false;
@@ -137,7 +137,7 @@ export class EventTarget extends Disposable {
    * Removes all listeners, or all listeners of one type.
    * @return The number of removed listeners.
    */
-  removeAllListeners(type: string | undefined = undefined): number {
+  removeAllListeners(type?: string): number {
     let count = 0;
     for (const listenerType of Object.keys(this.listeners)) {
       if (type === undefined || listenerType === type) {
@@ -156,7 +156,7 @@ export class EventTarget extends Disposable {
    * @param capture Phase; any phase by default.
    * @return Whether there are matching listeners.
    */
-  hasListener(type: string | undefined = undefined, capture: boolean | undefined = undefined): boolean {
+  hasListener(type?: string, capture?: boolean): boolean {
     const types = type === undefined ? Object.keys(this.listeners) : [type];
     return types.some((listenerType) => (this.listeners[listenerType] || []).some(
         (key) => capture === undefined || key.capture === capture));
@@ -207,7 +207,7 @@ export class EventTarget extends Disposable {
    * Native EventTarget API, so code that only knows DOM events can listen too.
    */
   addEventListener<E extends Event = Event>(type: string, listener: Listener<E> | {handleEvent: Listener<E>} | null,
-      options: boolean | AddEventListenerOptions | undefined = undefined): void {
+      options?: boolean | AddEventListenerOptions): void {
     if (listener) {
       const fn = typeof listener === 'function' ? listener : listener.handleEvent;
       const capture = typeof options === 'object' ? !!options.capture : !!options;
@@ -222,7 +222,7 @@ export class EventTarget extends Disposable {
    */
   removeEventListener<E extends Event = Event>(type: string,
       listener: Listener<E> | {handleEvent: Listener<E>} | null,
-      options: boolean | EventListenerOptions | undefined = undefined): void {
+      options?: boolean | EventListenerOptions): void {
     if (listener) {
       const fn = typeof listener === 'function' ? listener : listener.handleEvent;
       const capture = typeof options === 'object' ? !!options.capture : !!options;

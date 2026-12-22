@@ -150,7 +150,7 @@ describe('ReturnCommand', () => {
 
     it('leaves the list on the next Enter in the empty item', async () => {
       const commandManager = doc.getCommandManager();
-      const list = placeCaretInEmptyNestedItem()!;
+      const list = placeCaretInEmptyNestedItem();
 
       commandManager.executeCommand(new ReturnCommand());
       commandManager.executeCommand(new ReturnCommand());

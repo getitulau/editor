@@ -129,7 +129,7 @@ export function removeChildren(node: Node): void {
  * @param root Where to search; the document by default.
  */
 export function getElementByClass(className: string, root: Element | Document | null = document): HTMLElement | null {
-  return (root || document).querySelector(`.${className}`) as HTMLElement | null;
+  return (root || document).querySelector(`.${className}`);
 }
 
 /**

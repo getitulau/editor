@@ -356,7 +356,7 @@ export class Component extends EventTarget {
    * @param scope Value of 'this' in fn.
    */
   forEachChild<T = unknown>(fn: (this: T, child: Component, index: number) => unknown,
-      scope: T | undefined = undefined): void {
+      scope?: T): void {
     if (this.children) {
       this.children.forEach(fn, scope);
     }

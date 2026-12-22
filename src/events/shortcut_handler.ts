@@ -62,7 +62,7 @@ export class ShortcutEvent extends Event {
    * @param identifier Identifier of the triggered shortcut.
    * @param target The element the key was pressed in.
    */
-  constructor(type: string, identifier: string, target: object | null | undefined = undefined) {
+  constructor(type: string, identifier: string, target?: object | null) {
     super(type, target);
     this.identifier = identifier;
   }

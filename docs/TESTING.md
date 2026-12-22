@@ -32,9 +32,10 @@ then `CI=1 npm test`.
 
 `.oxlintrc.json` lists the rules the project enforces. Oxlint checks braces, type-only imports, import cycles,
 control flow, React hooks and their dependencies. It checks ARIA attribute names, values and roles, including
-which attributes a role requires or supports. The type-aware rules flag private fields that can be readonly and
-promises that go unhandled or appear where a synchronous result is expected. The engine cannot import the React
-interface or React Aria components.
+which attributes a role requires or supports. The engine cannot import the React interface or React Aria components.
+
+The type-aware rules flag private fields that can be readonly, unnecessary type assertions and redundant parameter
+defaults. They also catch promises that go unhandled or appear where a synchronous result is expected.
 
 Review comments by hand. Check that each module explains its purpose and each method has a short description.
 

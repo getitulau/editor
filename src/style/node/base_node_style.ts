@@ -123,7 +123,7 @@ export abstract class BaseNodeStyle {
       }
     }
 
-    return branchNodeStyles as Partial<NodeStylesModel>;
+    return branchNodeStyles;
   }
 
   /**
@@ -144,6 +144,6 @@ export abstract class BaseNodeStyle {
       }
     }
 
-    return model as Partial<NodeStylesModel>;
+    return model;
   }
 }

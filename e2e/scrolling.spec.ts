@@ -33,7 +33,7 @@ async function clickLine(page: Page, where: number | 'last') {
   const point = await page.evaluate((from) => {
     const view = document.getElementById('itulau-viewport')!.getBoundingClientRect();
     const visible = [...document.querySelectorAll('.itulau-line')].filter((line) => {
-      const box = line!.getBoundingClientRect();
+      const box = line.getBoundingClientRect();
       return box.top > view.top + 2 && box.bottom < view.bottom - 2 && line.textContent.length > 3;
     });
     const line = from === 'last' ? visible.at(-1) : visible.find((element) =>
@@ -59,7 +59,7 @@ async function scrollTo(page: Page, top: number) {
   await page.waitForFunction(() => {
     const view = document.getElementById('itulau-viewport')!.getBoundingClientRect();
     return [...document.querySelectorAll('.itulau-line')].some((line) => {
-      const box = line!.getBoundingClientRect();
+      const box = line.getBoundingClientRect();
       return box.top > view.top + 300 && box.bottom < view.bottom;
     });
   });

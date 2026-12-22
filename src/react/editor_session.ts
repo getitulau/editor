@@ -550,6 +550,7 @@ export class EditorSession {
     }
   }
 
+  /** Reads the selection, page and history state for the formatting controls. */
   private readFormat(): Format {
     const document = this.editor.getDocument();
     const configuration = document.getRuntimeTextStylesConfiguration();
@@ -557,8 +558,10 @@ export class EditorSession {
     const range = selection.getSelectionRange();
     const font = configuration.getFontStyleConfiguration();
     const textStyle = (style: TextStyle) => configuration.getTextStyleConfiguration(style);
-    const colorOf = (style: TextStyle): string | null =>
-        toHex((textStyle(style) as {color?: string} | null)?.color ?? null);
+    const colorOf = (style: TextStyle): string | null => {
+      const value: {color?: string} | null = textStyle(style);
+      return toHex(value?.color ?? null);
+    };
 
     // A weight of 0 and a null style mean the selection mixes several.
     const weight = Number(font?.fontWeight ?? 0);
