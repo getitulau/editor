@@ -9,43 +9,25 @@ import {Command} from './command.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {Range} from '../range/range.ts';
-import {RemoveCommand} from './remove_command.js';
-/** @import {Document} from '../document/document.js' */
-/** @import {RangeOffset} from '../range/range_offset.ts' */
+import {RemoveCommand} from './remove_command.ts';
+import type {Document} from '../document/document.js';
 
 export class BackspaceCommand extends Command {
-  constructor() {
-    super();
+  /** Indent that undo restores. */
+  private previousIndent = 0;
 
-    /**
-     * Indent that undo restores.
-     * @type {number}
-     * @private
-     */
-    this.previousIndent_ = 0;
+  /** Index of the node whose indent was removed. */
+  private undoNodeIndex = 0;
 
-    /**
-     * Index of the node whose indent was removed.
-     * @type {number}
-     * @private
-     */
-    this.undoNodeIndex_ = 0;
-
-    /**
-     * Caret offset in that node, restored by undo and redo.
-     * @type {number}
-     * @private
-     */
-    this.undoNodeOffset_ = 0;
-  }
+  /** Caret offset in that node, restored by undo and redo. */
+  private undoNodeOffset = 0;
 
   /**
    * Removes the indent, or hands over to RemoveCommand, which then keeps its own history entry.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Whether the indent was removed.
-   * @override
+   * @param document Editor document instance
+   * @return Whether the indent was removed.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const selection = document.getSelection();
     const selectionRange = selection.getSelectionRange();
 
@@ -61,9 +43,9 @@ export class BackspaceCommand extends Command {
         const currentIndent = nodeStyles.indent ?? 0;
 
         if (currentIndent > 0) {
-          this.previousIndent_ = currentIndent;
-          this.undoNodeIndex_ = document.indexOfNode(startNode);
-          this.undoNodeOffset_ = startNodeOffsetInfo.getRootNodeOffset();
+          this.previousIndent = currentIndent;
+          this.undoNodeIndex = document.indexOfNode(startNode);
+          this.undoNodeOffset = startNodeOffsetInfo.getRootNodeOffset();
 
           startNode.applyNodeStyle(NodeStyle.INDENT, 0);
           selection.refreshSelectionRange(true);
@@ -79,39 +61,36 @@ export class BackspaceCommand extends Command {
 
   /**
    * Restores the indent and the caret.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  undo(document) {
-    const node = document.getNodeAt(this.undoNodeIndex_);
+  override undo(document: Document): void {
+    const node = document.getNodeAt(this.undoNodeIndex)!;
 
-    node.applyNodeStyle(NodeStyle.INDENT, this.previousIndent_);
+    node.applyNodeStyle(NodeStyle.INDENT, this.previousIndent);
 
-    const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(this.undoNodeOffset_));
+    const newRangeOffset = node.getRangeOffsetForOffset(this.undoNodeOffset)!;
     document.getSelection().setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
   }
 
   /**
    * Puts the caret back and removes the indent again.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  redo(document) {
-    const node = document.getNodeAt(this.undoNodeIndex_);
-    const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(this.undoNodeOffset_));
+  override redo(document: Document): void {
+    const node = document.getNodeAt(this.undoNodeIndex)!;
+    const newRangeOffset = node.getRangeOffsetForOffset(this.undoNodeOffset)!;
     document.getSelection().setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
 
-    this.disposeUndo_();
+    this.disposeUndo();
     this.execute(document);
   }
 
   /**
    * Clears the saved undo state.
-   * @private
    */
-  disposeUndo_() {
-    this.previousIndent_ = 0;
-    this.undoNodeIndex_ = 0;
-    this.undoNodeOffset_ = 0;
+  private disposeUndo(): void {
+    this.previousIndent = 0;
+    this.undoNodeIndex = 0;
+    this.undoNodeOffset = 0;
   }
 }

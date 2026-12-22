@@ -7,7 +7,7 @@
  * model, render() it inside the scroll container, and wait for
  * EditorEventType.READY before editing.
  */
-import {BackspaceCommand} from './command/backspace_command.js';
+import {BackspaceCommand} from './command/backspace_command.ts';
 import {Component, ComponentError} from './ui/component.ts';
 import {Document} from './document/document.js';
 import {EditorRenderer} from './editor_renderer.ts';
@@ -18,11 +18,11 @@ import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
 import {Range} from './range/range.ts';
-import {RemoveCommand} from './command/remove_command.js';
-import {ReturnCommand} from './command/return_command.js';
+import {RemoveCommand} from './command/remove_command.ts';
+import {ReturnCommand} from './command/return_command.ts';
 import {SHORTCUTS_CONFIGURATION_MAP} from './shortcuts.ts';
 import {ShortcutHandler} from './events/shortcut_handler.ts';
-import {TabCommand} from './command/tab_command.js';
+import {TabCommand} from './command/tab_command.ts';
 import {TypingEventType} from './typing/typing_event_type.ts';
 import {TypingHandler} from './typing/typing_handler.js';
 import {createDom} from './utils/dom.ts';

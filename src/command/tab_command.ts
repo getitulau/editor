@@ -13,32 +13,28 @@ import {IndentCommand} from './indent_command.ts';
 import {InsertTextCommand} from './insert_text_command.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {OutdentCommand} from './outdent_command.ts';
-/** @import {Document} from '../document/document.js' */
+import type {Document} from '../document/document.js';
 
 export class TabCommand extends Command {
+  private readonly shiftKey: boolean;
+
   /**
-   * @param {boolean=} shiftKey Whether Shift is pressed, to outdent instead of indenting
+   * @param shiftKey Whether Shift is pressed to outdent the selection.
    */
   constructor(shiftKey = false) {
     super();
-
-    /**
-     * @const {boolean}
-     * @private
-     */
-    this.shiftKey_ = shiftKey;
+    this.shiftKey = shiftKey;
   }
 
   /**
    * Queues the indent, outdent or tab insertion that fits the selection.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Always false: the queued command carries the history.
-   * @override
+   * @param document Editor document instance
+   * @return Always false: the queued command carries the history.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const commandManager = document.getCommandManager();
     const selection = document.getSelection();
-    const selectionRange = selection.getSelectionRange();
+    const selectionRange = selection.getSelectionRange()!;
     const startOffsetInfo = selectionRange.getStartRangeOffset().getNodeOffsetInfo();
     const endOffsetInfo = selectionRange.getEndRangeOffset().getNodeOffsetInfo();
     let requestHandled = false;
@@ -57,7 +53,7 @@ export class TabCommand extends Command {
         } else if (node instanceof BranchNode) {
           if (start === end) {
             if (!selectionRange.isCollapsed() ||
-                node.getRangeOffsetForOffset(start).getNodeOffsetInfo().getLineOffset() === 0) {
+                node.getRangeOffsetForOffset(start)!.getNodeOffsetInfo().getLineOffset() === 0) {
               requestHandled = true;
             }
           } else if (end - start > 0) {
@@ -68,12 +64,12 @@ export class TabCommand extends Command {
     }
 
     if (requestHandled) {
-      if (this.shiftKey_) {
+      if (this.shiftKey) {
         commandManager.executeCommand(new OutdentCommand());
       } else {
         commandManager.executeCommand(new IndentCommand());
       }
-    } else if (!this.shiftKey_) {
+    } else if (!this.shiftKey) {
       commandManager.executeCommand(new InsertTextCommand('\t'));
     }
 
@@ -82,15 +78,13 @@ export class TabCommand extends Command {
 
   /**
    * Never called: the command stays out of the history.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  undo(document) {}
+  override undo(document: Document): void {}
 
   /**
    * Never called: the command stays out of the history.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  redo(document) {}
+  override redo(document: Document): void {}
 }

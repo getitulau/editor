@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/backspace_command.js.
+ * @fileoverview Unit tests for src/command/backspace_command.ts.
  */
-import {BackspaceCommand} from '../../src/command/backspace_command.js';
+import {BackspaceCommand} from '../../src/command/backspace_command.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';

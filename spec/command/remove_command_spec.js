@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/command/remove_command.js.
+ * @fileoverview Unit tests for src/command/remove_command.ts.
  */
 import {BranchNodeModel, DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Content} from '../../src/content/content.ts';
@@ -12,8 +12,8 @@ import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {List} from '../../src/content/list.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
 import {Range} from '../../src/range/range.ts';
-import {RemoveCommand} from '../../src/command/remove_command.js';
-import {ReturnCommand} from '../../src/command/return_command.js';
+import {RemoveCommand} from '../../src/command/remove_command.ts';
+import {ReturnCommand} from '../../src/command/return_command.ts';
 import {createElement, removeChildren, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.js';

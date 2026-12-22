@@ -13,78 +13,64 @@ import {LeafNode} from '../content/leaf_node.ts';
 import {ListItem} from '../content/list_item.ts';
 import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
-import {RemoveCommand} from './remove_command.js';
-/** @import {BranchNodeModel, LeafNodeModel, NodeModel} from '../typedefs.ts' */
-/** @import {Document} from '../document/document.js' */
-/** @import {List} from '../content/list.ts' */
-/** @import {Node} from '../content/node.ts' */
-/** @import {NodeOffsetInfo} from '../range/node_offset_info.ts' */
-/** @import {RangeOffset} from '../range/range_offset.ts' */
+import {RemoveCommand} from './remove_command.ts';
+import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
+import type {Document} from '../document/document.js';
+import type {List} from '../content/list.ts';
+import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
+import type {RangeOffset} from '../range/range_offset.ts';
+
+/** A paste can mix text and lists. Only a text node has its own content. */
+type PasteModel = LeafNodeModel | (BranchNodeModel & {content?: never});
+type LeafPosition = {node: LeafNode, offset: number};
 
 export class InsertContentCommand extends Command {
+  private readonly content: readonly PasteModel[];
+
+  /** Index of the node the content went into. */
+  private undoIndex?: number | null;
+
+  /** Caret offset in that node before the change. */
+  private undoOffset?: number | null;
+
+  /** How many nodes undo removes at undoIndex before it puts the saved one back. */
+  private nodesToRemove = 0;
+
+  /** Model of that node before the change. */
+  private modelToUndo: BranchNodeModel | LeafNodeModel | null = null;
+
   /**
-   * @param {!Array<!LeafNodeModel>|!Array<!BranchNodeModel>} content Models to insert, in order
+   * @param content Models to insert, in order.
    */
-  constructor(content) {
+  constructor(content: readonly PasteModel[]) {
     super();
-
-    /**
-     * @const {!Array<!LeafNodeModel>|!Array<!BranchNodeModel>}
-     * @private
-     */
-    this.content_ = content;
-
-    /**
-     * Index of the node the content went into.
-     * @type {?number}
-     */
-    this.undoIndex_;
-
-    /**
-     * Caret offset in that node before the change.
-     * @type {?number}
-     */
-    this.undoOffset_;
-
-    /**
-     * How many nodes undo removes at undoIndex_ before it puts the saved one back.
-     * @type {number}
-     * @private
-     */
-    this.nodesToRemove_ = 0;
-
-    /**
-     * Model of that node before the change.
-     * @type {?NodeModel}
-     * @private
-     */
-    this.modelToUndo_ = null;
+    this.content = content;
   }
 
   /**
    * Inserts the models at the caret. Each paragraph break starts a new node, so the last piece of text
    * shares a node with the text after the caret.
-   * @param {!Document} document Editor document instance
-   * @return {boolean} Whether the content went in here, rather than through the commands queued for a selection.
-   * @override
+   * @param document Editor document instance
+   * @return True for an insertion and false for empty content or a queued replacement.
    */
-  execute(document) {
+  override execute(document: Document): boolean {
     const selection = document.getSelection();
-    const content = this.content_;
+    const content = this.content;
 
-    if (this.content_.length === 0) {
+    if (this.content.length === 0) {
       return false;
     }
 
-    // Remove the selection with a RemoveCommand chained to a new InsertContentCommand, which carry the history.
-    if (!selection.getSelectionRange().isCollapsed()) {
+    const range = selection.getSelectionRange()!;
+    // Chaining the removal and the insertion makes replacement one undo step.
+    if (!range.isCollapsed()) {
       const commandManager = document.getCommandManager();
       commandManager.executeCommand(RemoveCommand.forReplacement(), true);
       commandManager.executeCommand(new InsertContentCommand(content));
       return false;
     }
 
-    const nodeOffsetInfo = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+    const nodeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
     const activeNode = nodeOffsetInfo.getRootNode();
     const undoOffset = nodeOffsetInfo.getRootNodeOffset();
     const undoStartIndex = document.indexOfNode(activeNode);
@@ -94,11 +80,11 @@ export class InsertContentCommand extends Command {
     const start = nodeOffsetInfo.getNode();
     const atItemEnd = start instanceof ListItem && nodeOffsetInfo.getNodeOffset() === start.getLength();
 
-    let /** @type {?RangeOffset} */ newRangeOffset;
+    let newRangeOffset: RangeOffset | null | undefined;
     // Where the next model goes while leaf models go into leaf nodes, paragraphs or list items. Measuring a range
     // offset lays the page out, and a list as a whole, so the selection moves only once the insertion is done, or
     // before a model that goes in another way.
-    let /** @type {?{node: !LeafNode, offset: number}} */ position = leafPosition(nodeOffsetInfo);
+    let position = leafPosition(nodeOffsetInfo);
     const moveSelectionToPosition = () => {
       if (position) {
         newRangeOffset = rangeOffsetAt(position.node, position.offset);
@@ -119,11 +105,11 @@ export class InsertContentCommand extends Command {
           const pieces = [piece];
           while (i + 1 < content.length && content[i + 1].content != null) {
             i++;
-            pieces.push(Content.createFromModel(content[i].content));
+            pieces.push(Content.createFromModel(content[i].content!));
           }
           const listFollows = i + 1 < content.length;
           const parts = node.insertAndSplit(pieces, offset, listFollows);
-          const last = this.insertParagraphs_(document, node, parts);
+          const last = this.insertParagraphs(document, node, parts);
           position = {node: last, offset: listFollows ? 0 : pieces[pieces.length - 1].getLength()};
         } else {
           node.insertContentAt(piece, offset);
@@ -133,16 +119,16 @@ export class InsertContentCommand extends Command {
       }
       moveSelectionToPosition();
 
-      const info = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
-      const branch = loopModel.content == null ? /** @type {!BranchNode} */(document.nodeFromModel(loopModel)) : null;
+      const info = selection.getSelectionRange()!.getStartRangeOffset().getNodeOffsetInfo();
+      const branch = loopModel.content == null ? document.nodeFromModel(loopModel) as BranchNode : null;
       if (branch && !branch.isSingleChildNode()) {
-        newRangeOffset = this.insertBranchNode_(document, branch, info, hasNext, atItemEnd);
+        newRangeOffset = this.insertBranchNode(document, branch, info, hasNext, atItemEnd);
       } else {
         // A list with a single item inserts just the item's text.
-        const piece = branch ? branch.getContent() : Content.createFromModel(loopModel.content);
+        const piece = branch ? branch.getContent() : Content.createFromModel(loopModel.content!);
         newRangeOffset = info.getRootNode() instanceof LeafNode ?
-            this.insertContent_(document, piece, hasNext) :
-            this.insertContentIntoBranchNode_(document, piece, hasNext);
+            this.insertContent(document, piece, hasNext) :
+            this.insertContentIntoBranchNode(document, piece, hasNext);
       }
 
       // The next model goes in where this one ended.
@@ -155,70 +141,65 @@ export class InsertContentCommand extends Command {
 
     if (newRangeOffset) {
       // Undo replaces the original node and every node added, even those after the caret.
-      this.nodesToRemove_ = 1 + document.getNodeCount() - nodeCount;
+      this.nodesToRemove = 1 + document.getNodeCount() - nodeCount;
       selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
     }
 
-    this.undoIndex_ = undoStartIndex;
-    this.modelToUndo_ = modelToUndo;
-    this.undoOffset_ = undoOffset;
+    this.undoIndex = undoStartIndex;
+    this.modelToUndo = modelToUndo;
+    this.undoOffset = undoOffset;
 
     return true;
   }
 
   /**
    * Replaces the nodes the insertion produced with the saved node and puts the caret back.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  undo(document) {
-    const undoStartIndex = this.undoIndex_;
-    const nodesToRemove = this.nodesToRemove_;
-    const modelToUndo = this.modelToUndo_;
-    const undoOffset = this.undoOffset_;
+  override undo(document: Document): void {
+    const undoStartIndex = this.undoIndex;
+    const nodesToRemove = this.nodesToRemove;
+    const modelToUndo = this.modelToUndo;
+    const undoOffset = this.undoOffset;
 
     if (undoStartIndex != null && modelToUndo != null && undoOffset != null) {
       for (let i = nodesToRemove; i !== 0; i--) {
         document.removeNodeAt(undoStartIndex);
       }
 
-      const node = document.nodeFromModel(/** @type {!BranchNodeModel|!LeafNodeModel} */(modelToUndo));
+      const node = document.nodeFromModel(modelToUndo);
       document.insertNodeAt(node, undoStartIndex);
 
-      const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(undoOffset));
+      const newRangeOffset = node.getRangeOffsetForOffset(undoOffset)!;
       document.getSelection().setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), true);
     }
   }
 
   /**
    * Puts the caret back where the content went in and inserts it again.
-   * @param {!Document} document Editor document instance
-   * @override
+   * @param document Editor document instance
    */
-  redo(document) {
-    const undoIndex = this.undoIndex_;
-    const undoOffset = this.undoOffset_;
+  override redo(document: Document): void {
+    const undoIndex = this.undoIndex;
+    const undoOffset = this.undoOffset;
 
     if (undoIndex != null && undoOffset != null) {
-      const node = document.getNodeAt(undoIndex);
+      const node = document.getNodeAt(undoIndex)!;
 
-      const newRangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(undoOffset));
+      const newRangeOffset = node.getRangeOffsetForOffset(undoOffset)!;
       document.getSelection().setSelectionForEdit(new Range(newRangeOffset, newRangeOffset), true);
 
-      this.disposeUndo_();
+      this.disposeUndo();
       this.execute(document);
     }
   }
 
   /**
    * New nodes take the kind of the destination, including inside a nested list.
-   * @param {!Document} document
-   * @param {!LeafNode} node
-   * @param {!Array<!Content>} parts Content of the nodes below the split.
-   * @return {!LeafNode} The last inserted node.
-   * @private
+   * @param parts Content of the nodes below the split.
+   * @return The last inserted node.
    */
-  insertParagraphs_(document, node, parts) {
+  private insertParagraphs(document: Document, node: LeafNode, parts: Content[]): LeafNode {
     const parent = node.getParent();
     const inList = parent instanceof BranchNode;
     let index = inList ? parent.indexOfChild(node) : document.indexOfNode(node);
@@ -238,20 +219,19 @@ export class InsertContentCommand extends Command {
 
   /**
    * Inserts content at the caret in a branch node.
-   * @param {!Document} document Editor document instance
-   * @param {!Content} content Content to insert
-   * @param {boolean} callNewLine Whether to start a new line in the branch node after the content
-   * @return {?RangeOffset} Range offset at the end of the inserted content
-   * @private
+   * @param document Editor document instance
+   * @param content Content to insert
+   * @param callNewLine Whether to start a new line in the branch node after the content
+   * @return Range offset at the end of the inserted content
    */
-  insertContentIntoBranchNode_(document, content, callNewLine) {
+  private insertContentIntoBranchNode(document: Document, content: Content, callNewLine: boolean): RangeOffset | null {
     const selection = document.getSelection();
-    const startRangeOffsetInfo = selection.getSelectionRange().getStartRangeOffset().getNodeOffsetInfo();
+    const startRangeOffsetInfo = selection.getSelectionRange()!.getStartRangeOffset().getNodeOffsetInfo();
     const activeNode = startRangeOffsetInfo.getRootNode();
-    let newRangeOffset = this.insertContent_(document, content, false);
+    let newRangeOffset = this.insertContent(document, content, false);
 
     if (callNewLine && newRangeOffset) {
-      newRangeOffset = (/** @type {!BranchNode} */(activeNode)).newLine(newRangeOffset.getNodeOffsetInfo());
+      newRangeOffset = (activeNode as BranchNode).newLine(newRangeOffset.getNodeOffsetInfo());
     }
 
     return newRangeOffset;
@@ -259,28 +239,27 @@ export class InsertContentCommand extends Command {
 
   /**
    * Inserts content at the caret.
-   * @param {!Document} document Editor document instance
-   * @param {!Content} content Content to insert
-   * @param {boolean} splitCurrentNode Whether to split the node after the content
-   * @return {?RangeOffset} Range offset at the end of the inserted content, at the start of the new node after a split
-   * @private
+   * @param document Editor document instance
+   * @param content Content to insert
+   * @param splitCurrentNode Whether to split the node after the content
+   * @return Range offset at the end of the inserted content, at the start of the new node after a split
    */
-  insertContent_(document, content, splitCurrentNode) {
-    const range = document.getSelection().getSelectionRange();
+  private insertContent(document: Document, content: Content, splitCurrentNode: boolean): RangeOffset | null {
+    const range = document.getSelection().getSelectionRange()!;
     const startRangeOffsetInfo = range.getStartRangeOffset().getNodeOffsetInfo();
     const startNodeOffset = startRangeOffsetInfo.getRootNodeOffset();
     const activeNode = startRangeOffsetInfo.getRootNode();
     const insertedContentLength = content.getLength();
-    let newRangeOffset;
+    let newRangeOffset: RangeOffset | null;
 
     activeNode.insertContentAt(content, startNodeOffset);
 
     if (splitCurrentNode) {
       newRangeOffset = activeNode.getRangeOffsetForOffset(startNodeOffset + insertedContentLength);
-      let nodeToAddBelow = activeNode.split(newRangeOffset.getNodeOffsetInfo());
+      const nodeToAddBelow = activeNode.split(newRangeOffset!.getNodeOffsetInfo());
 
       if (nodeToAddBelow !== null) {
-        document.insertNodeAt(/** @type {!Node} */(nodeToAddBelow), document.indexOfNode(activeNode) + 1);
+        document.insertNodeAt(nodeToAddBelow, document.indexOfNode(activeNode) + 1);
         newRangeOffset = nodeToAddBelow.getRangeOffsetForOffset(0);
       }
     } else {
@@ -292,15 +271,16 @@ export class InsertContentCommand extends Command {
 
   /**
    * Places a branch between the parts of the destination.
-   * @param {!Document} document Editor document instance
-   * @param {!Node} node Branch node to insert
-   * @param {!NodeOffsetInfo} info Insertion point
-   * @param {boolean} hasNext Whether another piece needs a place after the branch
-   * @param {boolean} atItemEnd Whether the paste started at the end of a list item, including an empty one
-   * @return {?RangeOffset} The start of the remaining text, or the end of the branch if no text remains.
-   * @private
+   * @param document Editor document instance
+   * @param node Branch node to insert
+   * @param info Insertion point
+   * @param hasNext Whether another piece needs a place after the branch
+   * @param atItemEnd Whether the paste started at the end of a list item, including an empty one
+   * @return The start of the remaining text, or the end of the branch if no text remains.
    */
-  insertBranchNode_(document, node, info, hasNext, atItemEnd) {
+  private insertBranchNode(
+      document: Document, node: BranchNode, info: NodeOffsetInfo, hasNext: boolean,
+      atItemEnd: boolean): RangeOffset | null {
     const target = info.getRootNode();
     const index = document.indexOfNode(target);
     const atStart = info.getRootNodeOffset() === 0;
@@ -322,43 +302,42 @@ export class InsertContentCommand extends Command {
         return below.getRangeOffsetForOffset(0);
       }
       // The first item is the empty destination or the empty half of a split item. Keep any empty items after it.
-      (/** @type {!List} */(below)).shiftLine();
+      (below as List).shiftLine();
     }
     return node.getRangeOffsetForOffset(node.getLength());
   }
 
   /**
    * Clears the saved undo state.
-   * @private
    */
-  disposeUndo_() {
-    this.undoIndex_ = null;
-    this.undoOffset_ = null;
-    this.nodesToRemove_ = 0;
-    this.modelToUndo_ = null;
+  private disposeUndo(): void {
+    this.undoIndex = null;
+    this.undoOffset = null;
+    this.nodesToRemove = 0;
+    this.modelToUndo = null;
   }
 }
 
 /**
- * @param {!NodeOffsetInfo} info
- * @return {?{node: !LeafNode, offset: number}} The leaf node, a paragraph or a list item, and the offset in it, or
- *     null for a place that isn't in a leaf node.
+ * @return The paragraph or list item and the offset in it, or null for a place outside a leaf node.
  */
-function leafPosition(info) {
+function leafPosition(info: NodeOffsetInfo): LeafPosition | null {
   const node = info.getNode();
   return node instanceof LeafNode ? {node, offset: info.getNodeOffset()} : null;
 }
 
 /**
- * @param {!LeafNode} node A paragraph, or a list item at any depth.
- * @param {number} offset Offset in the node.
- * @return {!RangeOffset} The range offset there, in the terms of the top-level node that holds it.
+ * @param node A paragraph, or a list item at any depth.
+ * @param offset Offset in the node.
+ * @return The range offset there, in the terms of the top-level node that holds it.
  */
-function rangeOffsetAt(node, offset) {
-  const rangeOffset = /** @type {!RangeOffset} */(node.getRangeOffsetForOffset(offset));
-  let root = node;
-  while (root.getParent() instanceof BranchNode) {
-    root = /** @type {!BranchNode} */(root.getParent());
+function rangeOffsetAt(node: LeafNode, offset: number): RangeOffset {
+  const rangeOffset = node.getRangeOffsetForOffset(offset)!;
+  let root: BranchNode | null = null;
+  let parent = node.getParent();
+  while (parent instanceof BranchNode) {
+    root = parent;
+    parent = parent.getParent();
   }
-  return root === node ? rangeOffset : /** @type {!BranchNode} */(root).getRangeOffsetForChildRangeOffset(rangeOffset);
+  return root ? root.getRangeOffsetForChildRangeOffset(rangeOffset) : rangeOffset;
 }

@@ -6,13 +6,13 @@
  * every edit the lines must stand where a document freshly built from the same models puts them: any change the
  * layout misses shows up as a line out of place. A failure names the seed and the edits that led to it.
  */
-import {BackspaceCommand} from '../../src/command/backspace_command.js';
+import {BackspaceCommand} from '../../src/command/backspace_command.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
 import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
-import {InsertContentCommand} from '../../src/command/insert_content_command.js';
+import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {JustifyCommand} from '../../src/command/justify_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -20,8 +20,8 @@ import {ListCommand} from '../../src/command/list_command.ts';
 import {OutdentCommand} from '../../src/command/outdent_command.ts';
 import {Range} from '../../src/range/range.ts';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.ts';
-import {RemoveCommand} from '../../src/command/remove_command.js';
-import {ReturnCommand} from '../../src/command/return_command.js';
+import {RemoveCommand} from '../../src/command/remove_command.ts';
+import {ReturnCommand} from '../../src/command/return_command.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.js';
 import {TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';

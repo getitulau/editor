@@ -8,7 +8,7 @@
  */
 import {Content} from '../content/content.ts';
 import {Range} from '../range/range.ts';
-import {RemoveCommand} from './remove_command.js';
+import {RemoveCommand} from './remove_command.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.js';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {getCharsCount} from '../i18n/uchar.ts';

@@ -5,7 +5,7 @@
  * @fileoverview Unit tests for src/command/insert_text_command.ts.
  */
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
-import {RemoveCommand} from '../../src/command/remove_command.js';
+import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {DocumentModel, NodeModel} from '../../src/typedefs.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';

@@ -12,7 +12,7 @@ import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Line} from '../../src/content/line.ts';
 import {PAGE_GAP_PX} from '../../src/document/document_settings.ts';
 import {Range} from '../../src/range/range.ts';
-import {ReturnCommand} from '../../src/command/return_command.js';
+import {ReturnCommand} from '../../src/command/return_command.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +

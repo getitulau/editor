@@ -5,15 +5,15 @@
  * @fileoverview Edit a selection in a generated document, then undo and redo it. Run a failing seed again
  * with the same command to reproduce the document, the selection and its direction.
  */
-import {BackspaceCommand} from '../../src/command/backspace_command.js';
+import {BackspaceCommand} from '../../src/command/backspace_command.ts';
 import {Document} from '../../src/document/document.js';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
-import {InsertContentCommand} from '../../src/command/insert_content_command.js';
+import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
-import {RemoveCommand} from '../../src/command/remove_command.js';
-import {ReturnCommand} from '../../src/command/return_command.js';
+import {RemoveCommand} from '../../src/command/remove_command.ts';
+import {ReturnCommand} from '../../src/command/return_command.ts';
 import {randomFrom, sansText} from '../fixtures/editing.ts';
 import {waitFor} from '../helpers.js';
 import type {BranchNodeModel, DocumentModel, LeafNodeModel} from '../../src/typedefs.ts';
