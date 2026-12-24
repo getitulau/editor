@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests the session's font list, formatting history, document counts, layout and paper size.
+ * @fileoverview Tests the session's font list, formatting history, reading order, counts, layout and paper size.
  * A host can replace the font list or set a paper size the paper pickers don't offer.
  */
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -21,6 +21,16 @@ function paragraph(text: string) {
       styles: {font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: [...text].length}]}]},
     },
   };
+}
+
+/** A list item with the paragraph fixture's font. */
+function item(text: string) {
+  return {nodeType: 'list-item' as const, content: paragraph(text).content};
+}
+
+/** A list of text items and nested lists. */
+function list(...childNodes: BranchNodeModel['childNodes']): BranchNodeModel {
+  return {nodeType: 'list', childNodes};
 }
 
 describe('EditorSession', () => {
@@ -96,13 +106,16 @@ describe('EditorSession', () => {
   });
 
   it('counts nested list items without the separators in the outline', async () => {
-    const item = (text: string) => ({nodeType: 'list-item' as const, content: paragraph(text).content});
-    const list = (...childNodes: BranchNodeModel['childNodes']) => ({nodeType: 'list' as const, childNodes});
     await open('Letter', [list(item('one'), list(item('two')), item('one'))]);
     const outline = session.getOutline();
     expect(outline.items[0].text).toBe('one · two · one');
     expect(outline.words).toBe(3);
     expect(outline.characters).toBe(9);
+  });
+
+  it('reads the original spacing and nested items without the outline separators', async () => {
+    await open('Letter', [paragraph('A  title'), list(item('one'), list(item('two')), item('three'))]);
+    expect(session.readingText()).toEqual(['A  title', ['one', ['two'], 'three']]);
   });
 
   it('sets the pages on Letter when set on a paper size it does not know', async () => {

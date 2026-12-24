@@ -79,6 +79,12 @@ pages do.
 - Layout keeps the first line that starts in view where it was: the column scrolls by as much as a change above
   it moved it. The browser's scroll anchoring is off for the column.
 
+## Reading the whole document
+
+The React reader takes a snapshot when it opens. `EditorSession.readingText()` reads the text of every paragraph
+and list item from the model, including those outside the virtual column. The dialog renders paragraphs and
+nested lists in reading order. Closing it releases the snapshot and returns focus to the editing selection.
+
 ## Input and the selection
 
 - The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag

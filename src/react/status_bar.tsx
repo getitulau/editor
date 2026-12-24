@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The status bar: the page of the caret, the number of words and the paper, as in
- * "Page 1 of 4 · 612 words · Letter".
+ * @fileoverview The status bar shows the page, word count and paper size and opens the document reader.
  */
 import {useDocumentInfo, useFormat, useOutline} from './hooks.ts';
+import {ReadDocumentButton} from './read_document_button.tsx';
 
 const numbers = new Intl.NumberFormat();
 
+/** Offers reading once the document is ready. */
 export function StatusBar() {
   const {ready, loadFailed, page, pageCount} = useFormat('ready', 'loadFailed', 'page', 'pageCount');
   const {words} = useOutline();
@@ -22,10 +23,11 @@ export function StatusBar() {
   parts.push(pageless ? 'Flow' : paperName);
 
   return (
-    <footer className={'iu:flex-none iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:bg-surface ' +
-        'iu:px-5 iu:py-2'}>
+    <footer className={'iu:flex iu:flex-none iu:flex-wrap iu:items-center iu:justify-between iu:gap-x-4 ' +
+        'iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 iu:py-2'}>
       <p className={'iu:m-0 iu:text-sm iu:text-muted iu:tabular-nums'}
           >{ready ? parts.join(' · ') : status}</p>
+      {ready && <ReadDocumentButton/>}
     </footer>
   );
 }

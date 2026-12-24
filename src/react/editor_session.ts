@@ -87,6 +87,9 @@ export interface Format {
   readonly pageCount: number | null;
 }
 
+/** A paragraph or a list in reading order. A list contains item text and nested lists. */
+export type ReadingBlock = string | ReadingBlock[];
+
 /** A top-level node of the document. */
 export interface OutlineItem {
   readonly index: number;
@@ -225,6 +228,12 @@ export class EditorSession {
   readonly getOutline = (): Outline => this.outline;
 
   readonly getInfo = (): DocumentInfo => this.info;
+
+  /** Reads the live text on demand. The outline collapses spaces and can lag behind an edit. */
+  readingText(): ReadingBlock[] {
+    const doc = this.editor.getDocument();
+    return Array.from({length: doc.getNodeCount()}, (_, index) => readingBlock(doc.getNodeAt(index)!));
+  }
 
   /** The families and weights offered in this session, including changes made while the menu is open. */
   readonly getFontFamilies = (): readonly FontFamily[] => this.fontFamilies;
@@ -660,6 +669,14 @@ export class EditorSession {
       listener();
     }
   }
+}
+
+/** Preserves each item's text and level without copying its formatting. */
+function readingBlock(node: ContentNode): ReadingBlock {
+  if (node instanceof List) {
+    return Array.from({length: node.getChildCount()}, (_, index) => readingBlock(node.getChildNodeAt(index)!));
+  }
+  return node.getContent().getText();
 }
 
 function isAlignment(value: unknown): value is Alignment {

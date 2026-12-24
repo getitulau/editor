@@ -7,6 +7,7 @@
  */
 import {Button, Dialog, Heading, Modal, ModalOverlay} from 'react-aria-components';
 import {Identifiers, getReadableShortcut} from '../index.ts';
+import {DIALOG_OVERLAY} from './classes.ts';
 import {useLayerClass} from './theme.ts';
 
 interface ShortcutsDialogProps {
@@ -14,9 +15,9 @@ interface ShortcutsDialogProps {
   readonly onOpenChange: (isOpen: boolean) => void;
 }
 
+/** Lists the keyboard shortcuts for the current platform. */
 export function ShortcutsDialog({isOpen, onOpenChange}: ShortcutsDialogProps) {
-  const overlayClass = useLayerClass('iu:fixed iu:inset-0 iu:z-100 iu:grid iu:place-items-center ' +
-      'iu:bg-[rgb(14_26_36/0.45)]');
+  const overlayClass = useLayerClass(DIALOG_OVERLAY);
   return (
     <ModalOverlay className={overlayClass} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable>
       <Modal className={'iu:max-h-[85vh] iu:w-[min(520px,90vw)] iu:overflow-auto iu:rounded-[14px] iu:bg-surface ' +

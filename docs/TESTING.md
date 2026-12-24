@@ -154,6 +154,17 @@ status bar after the paste and after undo.
 Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
 
+## Reading the whole document
+
+`e2e/reading.spec.ts` compares the dialog with all 12 copies of the syllabus and checks nested lists in the
+showcase. It opens the reader from the keyboard and checks where typing resumes after each way of closing it.
+
+To check with a screen reader, open `?doc=syllabus&copies=12` and select a few letters backwards on page 2.
+Press Escape, then Tab, and open **Read document** with Enter. Start reading at the title. Listen for the lists
+and keep reading past the first **Accommodations** into the next **Biology 101**. Check that the last paragraph
+ends with “arrange them.” Press Escape. Verify the scroll position and type over the original selection.
+Undo, then repeat with **Back to editing**.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on Ubuntu for every push to `main` and every pull request. It installs packages

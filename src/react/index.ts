@@ -17,11 +17,13 @@ export {Toolbar} from './toolbar.tsx';
 export {SidePanel} from './side_panel.tsx';
 export {PageView} from './page_view.tsx';
 export {StatusBar} from './status_bar.tsx';
+export {ReadDocumentButton} from './read_document_button.tsx';
 export {ShortcutsDialog} from './shortcuts_dialog.tsx';
 export {ColorPicker} from './color_picker.tsx';
 export type {FontFamily} from './fonts.ts';
 export {FontFamilyPicker, FontSizeField, FontWeightPicker} from './font_controls.tsx';
 
 export {EditorSession, MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
-export type {Alignment, DocumentInfo, Format, Margins, Mixed, Outline, OutlineItem} from './editor_session.ts';
+export type {Alignment, DocumentInfo, Format, Margins, Mixed, Outline, OutlineItem, ReadingBlock}
+  from './editor_session.ts';
 export {EditorSessionContext, useDocumentInfo, useEditorSession, useFormat, useOutline} from './hooks.ts';

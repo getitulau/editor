@@ -35,6 +35,9 @@ export const QUIET_SELECT_BUTTON = 'iu:focus-ring iu:inline-flex iu:cursor-point
 
 export const SELECT_VALUE = 'iu:min-w-0 iu:flex-1 iu:truncate iu:text-left iu:data-placeholder:text-muted';
 
+/** Centers a dialog over the dimmed page. */
+export const DIALOG_OVERLAY = 'iu:fixed iu:inset-0 iu:z-100 iu:grid iu:place-items-center iu:bg-[rgb(14_26_36/0.45)]';
+
 /** A popover that holds a menu, a list or a dialog. */
 export const POPOVER = 'iu:min-w-(--trigger-width) iu:rounded-[10px] iu:border iu:border-solid ' +
     'iu:border-hairline iu:bg-surface iu:p-1 iu:text-text iu:shadow-popover iu:outline-none';
