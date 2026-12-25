@@ -3195,7 +3195,7 @@ describe('Content', () => {
       });
       const lines = content.fragmentText(content.getOffsetWidth(0, 3) + 1);
       expect(lines.map((line) => line.getText())).toEqual([text]);
-      expect(content.getLeadingWhitespaceWidth()).toBeCloseTo(content.getOffsetWidth(3));
+      expect(content.getTrailingWhitespaceWidth()).toBeCloseTo(content.getOffsetWidth(3));
     });
 
     it('should split text into fragments by max width', () => {

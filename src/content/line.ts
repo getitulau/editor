@@ -166,7 +166,7 @@ export class Line extends Component {
     if (align !== TextAlign.RIGHT && align !== TextAlign.CENTER) {
       return 0;
     }
-    const space = this.getWidth() - content.getOffsetWidth(0) + content.getLeadingWhitespaceWidth();
+    const space = this.getWidth() - content.getOffsetWidth(0) + content.getTrailingWhitespaceWidth();
     return align === TextAlign.CENTER ? space / 2 : space;
   }
 

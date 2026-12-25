@@ -48,7 +48,7 @@ interface WordWidths {
   startOffset: number;
   endOffset: number;
   width: number;
-  widthWithoutLeadingWhitespace: number;
+  widthWithoutTrailingWhitespace: number;
   charsMap: number[];
 }
 
@@ -462,9 +462,9 @@ export class Content {
         loopLineStartOffset = word.startOffset;
       }
 
-      if (loopContentWidth + word.widthWithoutLeadingWhitespace >= maxWidth) {
+      if (loopContentWidth + word.widthWithoutTrailingWhitespace >= maxWidth) {
         // A word wider than a line breaks between graphemes.
-        if (word.widthWithoutLeadingWhitespace >= maxWidth) {
+        if (word.widthWithoutTrailingWhitespace >= maxWidth) {
           // End the line before it.
           if (loopLineStartOffset < word.startOffset) {
             contentMatrix.push({
@@ -507,7 +507,7 @@ export class Content {
               endOffset: wordsWidthsMap[i - 1].endOffset,
               justifyOffset: maxWidth - loopContentWidth +
                   wordsWidthsMap[i - 1].width -
-                  wordsWidthsMap[i - 1].widthWithoutLeadingWhitespace
+                  wordsWidthsMap[i - 1].widthWithoutTrailingWhitespace
             });
 
             loopLineStartOffset = word.startOffset;
@@ -548,7 +548,6 @@ export class Content {
   /**
    * Measures each word for line wrapping, including its range, its width with and without trailing whitespace
    * and each character's width.
-   * widthWithoutLeadingWhitespace excludes the whitespace at the word's end.
    */
   getWordsWidthsMap(): WordWidths[] {
     const wordList = this.getWords();
@@ -571,9 +570,9 @@ export class Content {
       const loopCharsMap = [];
       let loopWidth = 0;
       let loopCharWidth = 0;
-      let widthWithLeadingWhitespace = 0;
-      let widthWithoutLeadingWhitespace = 0;
-      const loopEndOffsetWithoutLeadingWhitespace = loopStartOffset + getCharsCount(text.trimEnd());
+      let widthWithTrailingWhitespace = 0;
+      let widthWithoutTrailingWhitespace = 0;
+      const loopEndOffsetWithoutTrailingWhitespace = loopStartOffset + getCharsCount(text.trimEnd());
 
       for (let j = loopStartOffset, k = j + 1; j < endOffset; j++, k++) {
         loopCharWidth = charsSizeMap[j].width;
@@ -581,19 +580,19 @@ export class Content {
         loopWidth += loopCharWidth;
 
         if (k === endOffset) {
-          widthWithLeadingWhitespace = loopWidth;
+          widthWithTrailingWhitespace = loopWidth;
         }
 
-        if (k === loopEndOffsetWithoutLeadingWhitespace) {
-          widthWithoutLeadingWhitespace = loopWidth;
+        if (k === loopEndOffsetWithoutTrailingWhitespace) {
+          widthWithoutTrailingWhitespace = loopWidth;
         }
       }
 
       wordsWidthsMap.push({
         startOffset: loopStartOffset,
         endOffset: endOffset,
-        width: widthWithLeadingWhitespace,
-        widthWithoutLeadingWhitespace: widthWithoutLeadingWhitespace,
+        width: widthWithTrailingWhitespace,
+        widthWithoutTrailingWhitespace,
         charsMap: loopCharsMap
       });
     }
@@ -661,11 +660,11 @@ export class Content {
   /**
    * @return The width of the whitespace at the end of the text, in pixels.
    */
-  getLeadingWhitespaceWidth(): number {
+  getTrailingWhitespaceWidth(): number {
     const wordsWidthsMap = this.getWordsWidthsMap();
     const lastWordIndex = wordsWidthsMap.length - 1;
     const lastWord = wordsWidthsMap[lastWordIndex];
-    return lastWord != null ? lastWord.width - lastWord.widthWithoutLeadingWhitespace : 0;
+    return lastWord != null ? lastWord.width - lastWord.widthWithoutTrailingWhitespace : 0;
   }
 
   /**
