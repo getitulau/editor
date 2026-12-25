@@ -95,6 +95,29 @@ test.describe('the caret', () => {
     expect((await caret.boundingBox())!.x).toBe(start.x);
   });
 
+  for (const style of ['Bold', 'Italic']) {
+    test(`keeps the caret visible after switching to ${style} and typing a space`, async ({page}) => {
+      await clickAt(page, 'Fall 2026');
+      await page.keyboard.press('End');
+      await page.keyboard.type(' lab');
+      // Measure before the rotation that tilts the italic caret.
+      const caret = () => page.locator('.itulau-caret').evaluate((element: HTMLElement) => ({
+        x: element.offsetLeft, height: element.offsetHeight,
+      }));
+      const before = await caret();
+      expect(before.height).toBeGreaterThan(0);
+
+      await page.getByRole('button', {name: style, exact: true}).click();
+      await page.keyboard.press('Space');
+      const after = await caret();
+      expect(after.height).toBe(before.height);
+      expect(after.x).toBeGreaterThan(before.x);
+
+      await page.keyboard.type('work');
+      expect((await texts(page))[1]).toContain('lab work');
+    });
+  }
+
   test('highlights and replaces exactly the text between two clicks on a centered line', async ({page}) => {
     await clickAt(page, 'Grading');
     await page.getByRole('button', {name: 'Center', exact: true}).click();

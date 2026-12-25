@@ -84,9 +84,8 @@ export class Line extends Component {
 
   /** Returns the caret rectangle relative to the leaf node, given its top in the viewport. */
   getCaretBounds(offset: number, nodeTop: number): Rect {
-    const {x, advance} = this.getPosition(offset);
-    const bounds = getBounds(this.getCaretElement(offset, advance));
-    return new Rect(x, bounds.top - nodeTop, 0, bounds.height);
+    const bounds = getBounds(this.getCaretElement(offset));
+    return new Rect(this.getXForOffset(offset), bounds.top - nodeTop, 0, bounds.height);
   }
 
   /** Returns the nearest grapheme boundary for a horizontal position relative to the line. */
@@ -121,7 +120,7 @@ export class Line extends Component {
     const content = this.getContent();
     // The break on an empty right-aligned line extends inwards from the right edge.
     const atRightEdge = !content.hasContent() && content.getTextAlign() === TextAlign.RIGHT;
-    const left = atRightEdge ? 'unset' : this.getPosition(start).x;
+    const left = atRightEdge ? 'unset' : this.getXForOffset(start);
     const right = atRightEdge ? 0 : 'unset';
     const width = content.getOffsetWidth(start, end) + (addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0);
 
@@ -155,10 +154,9 @@ export class Line extends Component {
     delete this.content;
   }
 
-  /** Returns the aligned x and the advance from the start of the text at the same offset. */
-  private getPosition(offset: number): {x: number, advance: number} {
-    const advance = this.getContent().getOffsetWidth(0, offset);
-    return {x: this.getContentStartX() + advance, advance};
+  /** Returns the aligned position, including the advance of any trimmed spaces before the offset. */
+  private getXForOffset(offset: number): number {
+    return this.getContentStartX() + this.getContent().getOffsetWidth(0, offset);
   }
 
   /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */
@@ -173,20 +171,9 @@ export class Line extends Component {
   }
 
   /** Finds the styled element that sets the caret's vertical position and height. */
-  private getCaretElement(offset: number, advance: number): Element {
-    let span = this.getContentRootElement()!.firstElementChild!;
-    if (span.nextElementSibling) {
-      // At a style boundary, allow half the next character for rounding in the rendered span widths.
-      const threshold = Math.floor(advance) - this.getContent().getOffsetWidth(offset, offset + 1) / 2;
-      let end = 0;
-      while (span.nextElementSibling) {
-        end += (span as HTMLElement).offsetWidth;
-        if (end >= threshold) {
-          break;
-        }
-        span = span.nextElementSibling;
-      }
-    }
+  private getCaretElement(offset: number): Element {
+    const segment = this.getContent().getCaretSegmentIndex(offset);
+    let span = this.getContentRootElement()!.children[segment];
     // A single wrapper inside a run can have its own baseline, as in superscript.
     while (span.childNodes.length === 1 && span.firstElementChild) {
       span = span.firstElementChild;

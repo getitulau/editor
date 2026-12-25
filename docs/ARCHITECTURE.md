@@ -89,7 +89,8 @@ nested lists in reading order. Closing it releases the snapshot and returns focu
 
 - A line uses the same text origin for clicks, caret positions and highlights. The origin accounts for
   alignment and excludes trailing spaces when centering or aligning right. The measured advances include tabs
-  and justified spaces. The styled element at the caret sets its height and vertical position.
+  and justified spaces. The last visible character before the caret sets its height and vertical position.
+  At the start, the first character sets them. Empty lines and lines of whitespace use their placeholder.
 - The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag
   emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
   A click in the first half of a grapheme goes before it. A click in the second half goes after it.

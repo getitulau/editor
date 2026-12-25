@@ -648,6 +648,16 @@ export class Content {
     return Math.ceil(ascent + descent);
   }
 
+  /** Returns the style segment of the last visible character before the caret, or the first segment at the start. */
+  getCaretSegmentIndex(offset: number): number {
+    // The first segment holds the placeholder on an empty or all-whitespace line.
+    if (offset === 0 || this.visibleContentEndIndex < 0) {
+      return 0;
+    }
+    const character = Math.min(offset - 1, this.visibleContentEndIndex);
+    return this.getTextConfigurationsForOffsets().offsets.findLastIndex(start => start <= character);
+  }
+
   /**
    * @return The width of the whitespace at the end of the text, in pixels.
    */

@@ -312,6 +312,30 @@ describe('Line', () => {
     line.dispose();
   });
 
+  it.each([
+    {text: 'AiW', runs: [0, 0, 1, 2]},
+    {text: 'x  ', runs: [0, 0, 0, 0]},
+    {text: '\t\t\t', runs: [0, 0, 0, 0]},
+  ])('takes the caret height from the visible run at each offset in "$text"', ({text, runs}) => {
+    const font = [12, 10, 42].map((size, start) => ({
+      variation: 'Liberation Sans:n4', size, offsets: [{start, end: start + 1}],
+    }));
+    const line = new Line(new Content(text, {font}));
+    line.render(document.body);
+    const nodeTop = line.getElementStrict().getBoundingClientRect().top;
+    const spans = line.getContentRootElement()!.children;
+
+    runs.forEach((index, offset) => {
+      const span = spans[index] as HTMLElement;
+      const visible = span.querySelector<HTMLElement>('.itulau-zwsp') ?? span;
+      const caret = line.getCaretBounds(offset, nodeTop);
+      expect(caret.height).toBeGreaterThan(0);
+      expect(caret.height).toBe(visible.offsetHeight);
+      expect(caret.top).toBeCloseTo(visible.getBoundingClientRect().top - nodeTop);
+    });
+    line.dispose();
+  });
+
   it('takes the caret height and top from the raised text inside a styled run', () => {
     const line = new Line(new Content('ab23', {
       font: [{variation: 'Liberation Sans:n4', size: 16, offsets: [{start: 0, end: 4}]}],
