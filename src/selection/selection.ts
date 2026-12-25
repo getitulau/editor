@@ -1523,8 +1523,9 @@ export class Selection extends EventTarget {
       if (start === end && (node.hasContent() || node === bottomOffset.getNode())) {
         return;
       }
+      const content = start === 0 && end === node.getLength() ? node.getContent() : node.getContentAt(start, end);
       const selected: Partial<Record<TextStyle, object | null>> = start === end ?
-          node.getContent().getDefaultStyles() : node.getContentAt(start, end).getTextStyles();
+          content.getDefaultStyles() : content.getTextStyles();
       const fonts = selected.font as FontConfiguration | FontConfiguration[];
       fontDetails = this.getCommonFontDetails(fonts, fontDetails);
 
@@ -1592,40 +1593,24 @@ export class Selection extends EventTarget {
     }
 
     const configurations = style as Array<StyleModelBase & Record<string, unknown>>;
-    const offsets: OffsetsModel[] = [];
+    // The ranges can belong to the document. Sort a separate array and leave each range intact.
+    const offsets: Readonly<OffsetsModel>[] = [];
     for (const configuration of configurations) {
       offsets.push(...configuration.offsets);
     }
-    if (this.getCommonInterval(offsets)?.end !== length) {
+    offsets.sort((a, b) => a.start - b.start);
+    let end = 0;
+    for (const offset of offsets) {
+      if (offset.start > end) {
+        return null;
+      }
+      end = Math.max(end, offset.end);
+    }
+    if (end !== length) {
       return null;
     }
     return configurations.length === 1 ? configurations[0] :
         env['textStyles'][name].getCommonStylesConfiguration(configurations);
-  }
-
-  /**
-   * Merges intervals that together run from 0 without a gap. Sorts and changes the given intervals.
-   * @return The merged interval, or null if they don't start at 0 or leave a gap.
-   */
-  private getCommonInterval(offsets: OffsetsModel[]): OffsetsModel | null {
-    offsets.sort((a, b) => a['start'] - b['start']);
-    let result = offsets[0];
-
-    if (result.start !== 0) {
-      return null;
-    }
-
-    for (let i = 1; i < offsets.length; i++) {
-      let interval = offsets[i];
-
-      if (result['end'] >= interval['start']) {
-        result['end'] = Math.max(result['end'], interval['end']);
-      } else {
-        return null;
-      }
-    }
-
-    return result;
   }
 
   /**

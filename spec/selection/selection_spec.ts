@@ -1299,6 +1299,22 @@ describe('Selection', () => {
       expect(selection.getTextStyles()).toEqual(expectedResult);
     });
 
+    it('preserves adjacent font ranges when selecting a whole paragraph', () => {
+      const paragraph = new Paragraph(new Content('AB', {
+        font: [
+          {variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: 1}]},
+          {variation: 'Liberation Sans:n7', size: 12, offsets: [{start: 1, end: 2}]},
+        ],
+      }));
+      doc.insertNodeAt(paragraph, 1);
+      const before = unsafeClone(paragraph.getContent().getTextStyles());
+      selection.setAndUpdateSelection(new Range(
+          paragraph.getRangeOffsetForOffset(0)!, paragraph.getRangeOffsetForOffset(2)!));
+
+      expect(selection.getTextStyles().styles.font).toBeNull();
+      expect(paragraph.getContent().getTextStyles()).toEqual(before);
+    });
+
     it('reads the common font details of a supplied range without moving the caret', () => {
       const paragraph = new Paragraph(new Content('ABC', {
         font: [

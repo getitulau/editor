@@ -1198,7 +1198,13 @@ test.describe('history and the clipboard', () => {
     await page.keyboard.press('ControlOrMeta+b');
     await clickAt(page, 'Labs: 30%', 0);
     await clickAt(page, 'Quizzes: 20%', 'Quizzes: 20%'.length, {shift: true});
-    const entries = await copy(page, 'application/vnd.itulau-document-slice');
+    const type = 'application/vnd.itulau-document-slice';
+    const entries = await copy(page, type);
+    const [list] = JSON.parse(entries[type]);
+    expect(list.childNodes[1].content.styles.font).toMatchObject([
+      {offsets: [{start: 0, end: 9}]},
+      {offsets: [{start: 9, end: 12}]},
+    ]);
     await clickAt(page, 'Cells, membranes', 5);
     await paste(page, entries);
     const items = page.locator('.itulau-line').filter({hasText: 'Quizzes: 20%'});
