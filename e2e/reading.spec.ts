@@ -27,8 +27,24 @@ test('reads every paragraph and item in order, including those outside the viewp
   const article = dialog.getByRole('article');
   const back = dialog.getByRole('button', {name: 'Back to editing'});
   const scrollTop = () => article.evaluate(element => element.scrollTop);
-  await page.keyboard.press('PageDown');
-  await expect.poll(scrollTop).toBeGreaterThan(0);
+
+  /** Waits for the scroll to finish because Chromium can drop the next Page Down while scrolling. */
+  const pageDown = async () => {
+    const scroll = await article.evaluateHandle(element => ({
+      ended: new Promise<void>(resolve => {
+        element.addEventListener('scrollend', () => resolve(), {once: true});
+      }),
+    }));
+    try {
+      await page.keyboard.press('PageDown');
+      await scroll.evaluate(state => state.ended);
+    } finally {
+      await scroll.dispose();
+    }
+  };
+
+  await pageDown();
+  expect(await scrollTop()).toBeGreaterThan(0);
   await expect(back).toBeInViewport();
 
   await page.keyboard.press('Tab');
@@ -36,8 +52,8 @@ test('reads every paragraph and item in order, including those outside the viewp
   await page.keyboard.press('Shift+Tab');
   await expect(article).toBeFocused();
   const height = await article.evaluate(element => element.clientHeight);
-  await page.keyboard.press('PageDown');
-  await expect.poll(scrollTop).toBeGreaterThan(height);
+  await pageDown();
+  expect(await scrollTop()).toBeGreaterThan(height);
 
   await page.keyboard.press('Tab');
   await expect(back).toBeFocused();
