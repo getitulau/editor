@@ -217,8 +217,8 @@ describe('Content', () => {
         ],
       });
       const width = content.getOffsetWidth(0);
-      expect(content.getOffsetByX(width * 0.4)).toBe(0);
-      expect(content.getOffsetByX(width * 0.6)).toBe(2);
+      expect(content.getLineLayout().hit(width * 0.4).offset).toBe(0);
+      expect(content.getLineLayout().hit(width * 0.6).offset).toBe(2);
     });
 
     it('wraps between whole flags, even when one flag exceeds the line width', () => {
@@ -3124,7 +3124,7 @@ describe('Content', () => {
       // A click at any caret position must return to that offset, even between the trailing characters.
       for (let offset = 0; offset <= content.getLength(); offset++) {
         const x = content.getOffsetWidth(0, offset);
-        expect(content.getOffsetByX(x)).toBe(offset);
+        expect(content.getLineLayout().hit(x).offset).toBe(offset);
       }
     });
 
@@ -3296,7 +3296,7 @@ describe('Content', () => {
     });
   });
 
-  describe('test .getOffsetByXAxis(...) method', () => {
+  describe('horizontal hit testing', () => {
     it('should return text offset in specified x coordinate', () => {
       let text = '𝌆sit amet. 𐐀Lorem 𝌆ipsum elit.';
       let styles = {
@@ -3311,8 +3311,8 @@ describe('Content', () => {
         ]
       };
       let content = new Content(text, styles);
-      let offsetFor1000ByXAxis = content.getOffsetByX(1000);
-      let offsetFor100ByXAxis = content.getOffsetByX(100);
+      let offsetFor1000ByXAxis = content.getLineLayout().hit(1000).offset;
+      let offsetFor100ByXAxis = content.getLineLayout().hit(100).offset;
 
       expect(offsetFor1000ByXAxis).toEqual(30);
       expect(offsetFor100ByXAxis).toBeLessThan(30);
@@ -3321,7 +3321,7 @@ describe('Content', () => {
 
     it('should return 0 if no content', () => {
       let content = new Content('', {});
-      let offsetByXAxis = content.getOffsetByX(1000);
+      let offsetByXAxis = content.getLineLayout().hit(1000).offset;
 
       expect(offsetByXAxis).toEqual(0);
     });
@@ -3330,7 +3330,7 @@ describe('Content', () => {
       let text = '𝌆sit amet. 𐐀Lorem 𝌆ipsum elit.';
       let content = new Content(text, {});
       expect(() => {
-        content.getOffsetByX(1000);
+        content.getLineLayout().hit(1000);
       }).toThrowError(
           '"font" text style should always be defined in the ' +
           'configuration if you need to calculate text width. "font" ' +

@@ -28,6 +28,14 @@ Each of these files says in its header that it was changed.
   Its WebAssembly module contains HarfBuzz 15.0.0. See LICENSES/HarfBuzz.txt
   for its copyright notices and Old MIT license.
 
+- src/i18n/bidi/embedding_levels.ts adapts bidi-js 1.1.0 by Jason Johnston,
+  Copyright (c) 2021 Jason Johnston, under the MIT license (LICENSES/bidi-js.txt).
+  The changes use TypeScript, code point offsets and Unicode 18 data.
+
+- src/i18n/bidi/data.ts contains modified Unicode Character Database 18.0.0
+  data, Copyright © 1991-2026 Unicode, Inc., under the Unicode License v3
+  (LICENSES/Unicode-3.0.txt).
+
 Fonts
 
 The fonts in assets/fonts are unchanged. Each folder holds the font's license.

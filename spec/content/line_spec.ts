@@ -186,7 +186,7 @@ describe('Line', () => {
     line.select(2, 5);
     const overlay = element.querySelector<HTMLElement>(selector)!;
     expect(parseFloat(overlay.style.left)).toBeCloseTo(content.getOffsetWidth(0, 2), 0);
-    expect(parseFloat(overlay.style.width)).toBe(Math.round(content.getOffsetWidth(2, 5)));
+    expect(parseFloat(overlay.style.width)).toBeCloseTo(content.getOffsetWidth(2, 5), 3);
 
     line.unselect();
     expect(overlay.style.display).toBe('none');
@@ -285,13 +285,13 @@ describe('Line', () => {
         const line = new Line(content);
         line.render(document.body);
         const midpoint = line.getCaretBounds(0, 0).left + content.getOffsetWidth(0, 1) / 2;
-        expect(line.getOffsetByX(midpoint)).toBe(1);
+        expect(line.hit(midpoint).offset).toBe(1);
 
         // The accent and its base share a single click target after the tab and space.
         const start = line.getCaretBounds(4, 0).left;
         const end = line.getCaretBounds(6, 0).left;
-        expect(line.getOffsetByX(start + (end - start) * 0.4)).toBe(4);
-        expect(line.getOffsetByX(start + (end - start) * 0.6)).toBe(6);
+        expect(line.hit(start + (end - start) * 0.4).offset).toBe(4);
+        expect(line.hit(start + (end - start) * 0.6).offset).toBe(6);
 
         line.select(4, 6);
         const highlight = line.getElementStrict().querySelector<HTMLElement>('.' + SelectionOverlay.CSS_CLASS)!;

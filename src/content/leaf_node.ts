@@ -91,9 +91,8 @@ export class LeafNode extends Node {
   }
 
   /**
-   * Breaks the content into lines again from a line on, reusing the Line components that exist.
-   * @param startLineIndex The line to start from; the line before it is set again too, as
-   *    text can move back to it.
+   * Wraps the content again, reusing line components.
+   * @param startLineIndex The edited line. Text can move back one line and direction can change even earlier.
    */
   override renderContent(startLineIndex = 0): void {
     const selectionRange = this.selectionRange;
@@ -114,10 +113,17 @@ export class LeafNode extends Node {
 
     if (content.hasContent()) {
       const linesOfContent = content.fragmentText(maxContentWidth);
-      const lastModifiedLineIndex = Math.max(startLineIndex - 1, 0);
+      let first = Math.max(startLineIndex - 1, 0);
+      // A matching bracket or a change of strong direction can reorder earlier lines without changing their text.
+      for (let i = 0; i < first && i < linesOfContent.length; i++) {
+        if (!this.getChildAt(i)?.getContent().hasSameLevels(linesOfContent[i])) {
+          first = i;
+          break;
+        }
+      }
 
       // Set the content of the lines that exist, and add the lines that don't.
-      for (let i = lastModifiedLineIndex, l = linesOfContent.length; i < l; i++) {
+      for (let i = first, l = linesOfContent.length; i < l; i++) {
         let lineByIndex = this.getChildAt(i);
 
         if (lineByIndex) {
@@ -430,18 +436,18 @@ export class LeafNode extends Node {
   /** Finds the caret nearest to the viewport x coordinate on the given line. */
   private getLineRangeOffset(line: Line, lineIndex: number, x: number): RangeOffset {
     this.requestAttach();
-    const innerX = Math.max(x - getBounds(line.getElementStrict()).left, 0);
-    const lineOffset = line.getOffsetByX(innerX);
-    let nodeOffset = lineOffset;
+    const hit = line.hit(x - getBounds(line.getElementStrict()).left);
+    let nodeOffset = hit.offset;
     for (let i = 0; i < lineIndex; i++) {
       nodeOffset += this.getChildAt(i)!.getContent().getLength();
     }
-    return this.createRangeOffset(new NodeOffsetInfo(this, line, lineIndex, lineOffset, nodeOffset));
+    return this.createRangeOffset(new NodeOffsetInfo(this, line, lineIndex, hit.offset, nodeOffset), hit.x);
   }
 
   /** Pairs an offset in the attached node with its caret rectangle. */
-  private createRangeOffset(info: NodeOffsetInfo): RangeOffset {
-    const bounds = info.getLine().getCaretBounds(info.getLineOffset(), getBounds(this.getElementStrict()).top);
+  private createRangeOffset(info: NodeOffsetInfo, x?: number): RangeOffset {
+    const top = getBounds(this.getElementStrict()).top;
+    const bounds = info.getLine().getCaretBounds(info.getLineOffset(), top, x);
     return new RangeOffset(this, info, bounds);
   }
 

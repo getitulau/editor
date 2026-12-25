@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The highlight a line draws behind its selected text. A line creates one when part of it
- * is selected, then moves, resizes, shows and hides it as the selection changes.
+ * @fileoverview One continuous band of a line's selection. A mixed-direction range can have several bands.
  */
 import {setElementShown, setUnselectable, setWidth} from '../utils/style.ts';
 import {Component} from '../ui/component.ts';
@@ -57,7 +56,7 @@ export class SelectionOverlay extends Component {
    */
   setWidth(width: number): void {
     this.width = width;
-    setWidth(this.getElement(), width);
+    setWidth(this.getElement(), width + 'px');
   }
 
   /**

@@ -22,6 +22,17 @@
   text-rendering: geometricPrecision;
 }
 
+/* Each run has a resolved direction even when it contains only numbers or punctuation. */
+.itulau-line-content > span[dir] {
+  unicode-bidi: isolate-override;
+}
+
+/* Give mirrored text a distinct font cache key. WebKit can reuse the width of an unmirrored word.
+   Discretionary ligatures are off by default in both directions. */
+.itulau-line-content > span[dir="rtl"] {
+  font-variant-ligatures: no-common-ligatures no-discretionary-ligatures;
+}
+
 /* With no other baseline to align to, the run and its caret take the whole line height. */
 .itulau-line .itulau-line-content > span:only-child {
   align-self: stretch;
@@ -60,8 +71,8 @@
   position: relative;
   display: inline-block;
   text-decoration: inherit;
-  padding-right: 1px;
-  margin-left: -1px;
+  padding-inline-end: 1px;
+  margin-inline-start: -1px;
   overflow-x: clip;
 }
 
@@ -82,8 +93,8 @@
   margin-left: 30px;
 }
 
-/* The bullet, drawn before the first run of the item's first line. */
-.itulau-list-item .itulau-line:nth-child(1) .itulau-line-content > span:nth-child(1) {
+/* Anchor the bullet to the first visual run even if a Hebrew word spans several styles. */
+.itulau-list-item .itulau-line:first-child .itulau-line-content > span:is(:first-child:not([dir]), [data-first]) {
   position: relative;
 
   &::before {

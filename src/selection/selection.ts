@@ -1310,18 +1310,10 @@ export class Selection extends EventTarget {
 
     if (rangeInPoint) {
       const nodeOffsetInfo = rangeInPoint.getNodeOffsetInfo();
-      const lineOffset = nodeOffsetInfo.getLineOffset();
-      const lineLength = nodeOffsetInfo.getLine().getContent().getLength();
-      const nodeInPoint = nodeOffsetInfo.getRootNode();
-      let offset = nodeOffsetInfo.getRootNodeOffset();
-
-      // A point in the right half of a character resolves to the offset after it; take that character.
-      if (lineOffset === lineLength ||
-          rangeInPoint.getViewportBounds().left > x && lineOffset !== 0) {
-        offset--;
-      }
-
-      wordRange = nodeInPoint.getWordRangeOffsetFromOffset(offset);
+      const line = nodeOffsetInfo.getLine();
+      const {character} = line.hit(x - getBounds(line.getElementStrict()).left);
+      const lineStart = nodeOffsetInfo.getRootNodeOffset() - nodeOffsetInfo.getLineOffset();
+      wordRange = nodeOffsetInfo.getRootNode().getWordRangeOffsetFromOffset(lineStart + character);
     }
 
     return wordRange;

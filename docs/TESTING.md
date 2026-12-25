@@ -93,6 +93,25 @@ lists the edits as data; run them again with `check(settings, content, nextEdit,
 the layout. It caught a list that lost an item without telling the column, a changed font size that never reached
 the line heights, and Backspace at the start of the document.
 
+## Bidirectional text
+
+`spec/i18n/bidi_order_spec.ts` checks levels and order. `spec/content/bidi_spec.ts` compares the caret
+and highlights with the positions of the letters the browser draws. The interface tests in
+`e2e/editing.spec.ts` click both sides of a direction boundary, drag across it and check clipboard order.
+
+After changing the resolver or its tables, run the full Unicode tests as well. Keep the files outside
+the repository. From the [Unicode 18 database](https://www.unicode.org/Public/18.0.0/ucd/), download
+`BidiCharacterTest.txt`, `BidiTest.txt`, `BidiBrackets.txt` and `extracted/DerivedBidiClass.txt` into
+one directory, keeping the `extracted` subdirectory. Run these commands from the project root with Node 24.
+
+```sh
+node tools/update_bidi.ts /path/to/ucd
+node tools/check_bidi.ts /path/to/ucd
+```
+
+The first command writes `src/i18n/bidi/data.ts`. The second checks 91,707 character cases and 770,241
+class and direction combinations. For a new Unicode release, update the versions, counts and license notice.
+
 ## Fonts in the specs
 
 The shared setup loads Liberation Sans, Serif and Mono, DejaVu Sans and Sans Mono, Roboto and Adobe NotDef.

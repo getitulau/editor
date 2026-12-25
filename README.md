@@ -37,6 +37,7 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 
 ### Layout
 - **Line breaking** uses text widths and line heights measured by HarfBuzz from the document's fonts
+- **Mixed text** keeps Hebrew words, English and numbers in reading order within left-to-right paragraphs
 - **Real pages**: Letter, A4, Legal or Pocket Book paper with margins, or one continuous page
 - **Pure pagination**: lines are placed on pages from their heights alone, without the DOM, so the screen and print can share it
 
@@ -71,6 +72,7 @@ Planned, and not built yet:
 - **[Tailwind CSS](https://tailwindcss.com/)** v4 for the ready-made editor's interface, compiled into plain CSS with an `iu:` prefix, so hosts need no Tailwind
 - **Open fonts** bundled for the defaults and the specs: Atkinson Hyperlegible Next, Liberation, DejaVu, Roboto and Adobe NotDef, plus Atkinson Hyperlegible Mono for the interface
 - **[HarfBuzz](https://harfbuzz.github.io/)** measures text through harfbuzzjs and WebAssembly.
+- **[bidi-js](https://github.com/lojjic/bidi-js)** supplies the direction algorithm, adapted for Unicode 18 and code point offsets.
   [NOTICE](NOTICE) also lists the modules derived from Closure Library and Web Font Loader.
 
 ---

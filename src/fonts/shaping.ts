@@ -5,7 +5,7 @@
  * @fileoverview Shapes a run with the same face and weight as its CSS. Load this module with the font files.
  * Read the vertical metrics and the advances in the document's code-point coordinates.
  */
-import {Blob, Buffer, ClusterLevel, Face, Feature, Font, Variation, shape} from 'harfbuzzjs';
+import {Blob, Buffer, ClusterLevel, Direction, Face, Feature, Font, Variation, shape} from 'harfbuzzjs';
 
 // One buffer suffices because shaping is synchronous and the results are copied out before the next run.
 const buffer = new Buffer();
@@ -62,11 +62,12 @@ export class ShapingFont {
    * Advances in ems, one per code point. A cluster that becomes one glyph takes its whole width on
    * the first code point. Characters missing from the face use the fallback's advance.
    */
-  advances(points: number[], fallback: ShapingFont): {widths: Float64Array, missing?: Set<number>} {
+  advances(points: number[], fallback: ShapingFont, rtl: boolean): {widths: Float64Array, missing?: Set<number>} {
     buffer.reset();
     // Keep the original index of a missing mark even if shaping reorders the marks around it.
     buffer.setClusterLevel(ClusterLevel.CHARACTERS);
     buffer.addCodePoints(points);
+    buffer.setDirection(rtl ? Direction.RTL : Direction.LTR);
     buffer.guessSegmentProperties();
     shape(this.font, buffer, features);
 

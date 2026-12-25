@@ -40,14 +40,14 @@ export class FontWidthCalculator implements CharSizeProvider {
    * Measures the run together so a base letter and its combining marks share one advance.
    * A smaller script scales the width but keeps the surrounding line height.
    */
-  measure(text: string, fvd: string, fontSize: number | string, scale = 1): CharacterSize[] {
+  measure(text: string, fvd: string, fontSize: number | string, scale = 1, rtl = false): CharacterSize[] {
     const font = this.fonts.getFontFromVariationDescription(fvd);
     const face = getShapingFont(font);
     const original = stringToCodePoints(text);
     const display = /[\p{Mark}\u2010\u2011]/u.test(text) ? resolveSpelling(original, face) : undefined;
     const points = display ? display.filter((code) => code !== null) : original;
     const fallback = getShapingFont(this.fonts.getFontFromVariationDescription('Adobe NotDef:n4'));
-    const {widths, missing} = face.advances(points, fallback);
+    const {widths, missing} = face.advances(points, fallback, rtl);
     const px = this.fonts.convertPtToPx(fontSize);
     const ascent = face.ascent * px;
     const descent = face.descent * px;

@@ -3,7 +3,7 @@
 
 /**
  * @fileoverview The example site's showcase covers every bundled font family and weight, sizes, text styles,
- * letters with marks, colors, highlights, the four alignments, indents and nested lists.
+ * letters with marks, mixed text directions, colors, highlights, the four alignments, indents and nested lists.
  * A short story follows over several pages. Build each paragraph from runs of styled text with `paragraph()`.
  */
 import type {ExampleDocument} from './example_document.ts';
@@ -47,6 +47,7 @@ interface Range {
 const TOUR: Base = {family: 'Atkinson Hyperlegible Next', size: 12};
 const TITLE: Base = {family: 'Atkinson Hyperlegible Next', size: 26, weight: 7};
 const SECTION: Base = {family: 'Atkinson Hyperlegible Next', size: 16, weight: 7};
+const MIXED: Base = {family: 'DejaVu Sans', size: 14};
 const STORY: Base = {family: 'Liberation Serif', size: 12};
 
 const BRICK = '#a61c00';
@@ -86,6 +87,17 @@ const SHOWCASE = [
   paragraph({family: 'Liberation Sans', size: 20}, [
     {text: 'Київ', color: NAVY}, '  ·  ', {text: 'Киі\u0308в', color: FOREST},
   ]),
+
+  paragraph(SECTION, ['Right-to-left text']),
+  paragraph(TOUR, ['Drag from “Hello” halfway into the Hebrew word to see one selection in two places.']),
+  paragraph({...MIXED, size: 16}, ['Hello (', {text: 'שָׁלוֹם', color: NAVY}, ') and welcome (',
+    {text: 'مَرْحَبًا', color: FOREST}, ')!']),
+  paragraph(MIXED, ['The lighthouse tour starts in Room\u00a012 (', {text: 'חדר\u00a012', weight: 7}, ') at 09:30.']),
+  // A right-to-left mark keeps the final period with the sentence in a left-to-right paragraph.
+  paragraph(MIXED, ['ניפגש בחדר\u00a012 בשעה ', {text: '09:30', weight: 7},
+    '. משם נצא לסיור בנמל הישן ונעלה לראש המגדלור כדי לצפות בסירות החוזרות מהים.\u200f'], {align: 'right'}),
+  paragraph(MIXED, ['نلتقي في الغرفة\u00a012 الساعة ', {text: '09:30', weight: 7},
+    '. ثم نتجول في الميناء القديم ونصعد إلى قمة المنارة لنشاهد القوارب العائدة من البحر.\u200f'], {align: 'right'}),
 
   paragraph(SECTION, ['Fonts']),
   paragraph(TOUR, ['The editor bundles seven open font families and measures every character in the font it is ' +

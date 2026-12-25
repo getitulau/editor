@@ -9,7 +9,7 @@ import {Content} from './content.ts';
 import {Rect} from '../utils/math.ts';
 import {SelectionOverlay} from '../selection/selection_overlay.ts';
 import {TextAlign} from '../typedefs.ts';
-import {dispose} from '../utils/disposable.ts';
+import type {LineHit} from './line_layout.ts';
 import {createElement, getElementByClass, htmlToNode} from '../utils/dom.ts';
 import {getBounds} from '../utils/style.ts';
 import {Component} from '../ui/component.ts';
@@ -30,7 +30,7 @@ export class Line extends Component {
   /** Present for the lifetime of the line, then released on disposal. */
   private content?: Content;
 
-  private selectionOverlay?: SelectionOverlay | null;
+  private readonly overlays: SelectionOverlay[] = [];
 
   /**
    * Whether the element is yet to show the content: the line of a node out of the DOM builds
@@ -45,7 +45,6 @@ export class Line extends Component {
     super();
 
     this.content = Content.createFromContent(text);
-    this.selectionOverlay = null;
     this.contentPending = false;
   }
 
@@ -82,16 +81,16 @@ export class Line extends Component {
     return this.content!;
   }
 
-  /** Returns the caret rectangle relative to the leaf node, given its top in the viewport. */
-  getCaretBounds(offset: number, nodeTop: number): Rect {
+  /** Returns the caret rectangle relative to the leaf node, given its top in the viewport. A hit supplies its x. */
+  getCaretBounds(offset: number, nodeTop: number, x?: number): Rect {
     const bounds = getBounds(this.getCaretElement(offset));
-    return new Rect(this.getXForOffset(offset), bounds.top - nodeTop, 0, bounds.height);
+    x ??= this.getContentStartX() + this.getContent().getLineLayout().xAt(offset);
+    return new Rect(x, bounds.top - nodeTop, 0, bounds.height);
   }
 
-  /** Returns the nearest grapheme boundary for a horizontal position relative to the line. */
-  getOffsetByX(x: number): number {
-    // Subtracting the origin from x can round an exact midpoint onto the other side.
-    return this.getContent().getOffsetByX(x, this.getContentStartX());
+  /** Returns the closest grapheme edge to a horizontal position relative to the line. */
+  hit(x: number): LineHit {
+    return this.getContent().getLineLayout().hit(x, this.getContentStartX());
   }
 
   /**
@@ -120,43 +119,43 @@ export class Line extends Component {
     const content = this.getContent();
     // The break on an empty right-aligned line extends inwards from the right edge.
     const atRightEdge = !content.hasContent() && content.getTextAlign() === TextAlign.RIGHT;
-    const left = atRightEdge ? 'unset' : this.getXForOffset(start);
-    const right = atRightEdge ? 0 : 'unset';
-    const width = content.getOffsetWidth(start, end) + (addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0);
-
-    if (this.selectionOverlay) {
-      this.selectionOverlay.setWidth(width);
-      this.selectionOverlay.setLeftPosition(left);
-      this.selectionOverlay.setRightPosition(right);
-      this.selectionOverlay.show();
-    } else {
-      this.selectionOverlay = new SelectionOverlay(left, right, width);
-      this.addChildAt(this.selectionOverlay, 0, true);
-    }
+    const origin = atRightEdge ? 0 : this.getContentStartX();
+    const bands = content.getLineLayout().selection(start, end, addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0);
+    bands.forEach((band, index) => {
+      const left = atRightEdge ? 'unset' : origin + band.left;
+      const right = atRightEdge ? 0 : 'unset';
+      const overlay = this.overlays[index];
+      if (overlay) {
+        overlay.setWidth(band.width);
+        overlay.setLeftPosition(left);
+        overlay.setRightPosition(right);
+        overlay.show();
+      } else {
+        const added = new SelectionOverlay(left, right, band.width);
+        this.overlays.push(added);
+        this.addChildAt(added, index, true);
+      }
+    });
+    this.hideFrom(bands.length);
   }
 
-  /**
-   * Hides the line's selection.
-   */
+  /** Hides the line's selection. */
   unselect(): void {
-    if (this.selectionOverlay != null) {
-      this.selectionOverlay.hide();
-    }
+    this.hideFrom(0);
   }
 
-  /** Releases the line's content and selection overlay. */
+  /** Releases the line's content and selection overlays. */
   protected override disposeInternal(): void {
     super.disposeInternal();
-
-    dispose(this.selectionOverlay);
-
-    delete this.selectionOverlay;
+    this.overlays.length = 0;
     delete this.content;
   }
 
-  /** Returns the aligned position, including the advance of any trimmed spaces before the offset. */
-  private getXForOffset(offset: number): number {
-    return this.getContentStartX() + this.getContent().getOffsetWidth(0, offset);
+  /** Hides bands left over from a selection with more pieces. */
+  private hideFrom(index: number): void {
+    for (let i = index; i < this.overlays.length; i++) {
+      this.overlays[i].hide();
+    }
   }
 
   /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */

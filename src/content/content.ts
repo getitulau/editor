@@ -22,6 +22,8 @@ import {DIRECTIONS} from '../base.ts';
 import {ContentTextStyleConfiguration, TextAlign} from '../typedefs.ts';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.ts';
 import {TextStyle} from '../style/text/text_style.ts';
+import {LineLayout} from './line_layout.ts';
+import {lineLevels, paragraphLevels, runStarts, visualOrder} from '../i18n/bidi/order.ts';
 import {graphemeInteriors} from '../i18n/graphemes.ts';
 import {charCount, clearVariationSelectors, getCharsCount, stringToCodePoints} from '../i18n/uchar.ts';
 import {env} from '../env.ts';
@@ -90,6 +92,12 @@ export class Content {
   /** Offsets that split a grapheme. Style changes leave these boundaries intact. */
   private graphemeInteriors: ReadonlySet<number> | null;
 
+  /** Undefined until resolved. A null result means level zero throughout. */
+  private levels?: Uint8Array | null;
+
+  private layout?: LineLayout;
+  private extraSpace?: number;
+
   private readonly styles: InlineStyles;
 
   private readonly nodeStyles: NodeStylesModel;
@@ -149,7 +157,7 @@ export class Content {
     this.extentCache = null;
     this.fontWidthCalculator = FontWidthCalculator.getInstance();
 
-    this.updateVisibleContentEndIndex();
+    this.refreshTextBoundaries();
   }
 
   /**
@@ -530,10 +538,12 @@ export class Content {
 
     // Keep the advances that decided the line breaks for caret placement and hit testing.
     const charsSizeMap = this.getCharsSizeMap();
+    const levels = this.getLevels();
     for (let i = 0, l = contentMatrix.length; i < l; i++) {
       let offset = contentMatrix[i];
       let content = this.getContentAt(offset.startOffset, offset.endOffset);
       content.setJustifyOffset(offset.justifyOffset);
+      content.levels = levels && lineLevels(levels, offset.startOffset, offset.endOffset, content.textCodePoints);
       if (offset.endOffset > offset.startOffset) {
         content.charsSizeMapCache = charsSizeMap.slice(offset.startOffset, offset.endOffset);
       }
@@ -614,10 +624,11 @@ export class Content {
     let charsSizeMap: CharacterSize[] = [];
 
     if (this.hasContent()) {
+      const levels = this.getLevels();
       this.forEachTextConfigurationSegment((configurations, start, end) => {
         const font = configurations.configuration.get(TextStyle.FONT) as FontConfiguration;
         const sizes = fontWidthCalculator.measure(this.getTextAt(start, end), font.variation,
-            font.size, configurations.fontScale);
+            font.size, configurations.fontScale, levels !== null && levels[start] % 2 === 1);
         if (start === 0 && end === this.getLength()) {
           charsSizeMap = sizes;
         } else {
@@ -647,7 +658,7 @@ export class Content {
     return Math.ceil(ascent + descent);
   }
 
-  /** Returns the style segment of the last visible character before the caret, or the first segment at the start. */
+  /** Returns the index of the style segment before the caret, clamped to the visible text. */
   getCaretSegmentIndex(offset: number): number {
     // The first segment holds the placeholder on an empty or all-whitespace line.
     if (offset === 0 || this.visibleContentEndIndex < 0) {
@@ -691,9 +702,7 @@ export class Content {
     this.text = this.text.substr(0, textIndex) + textToInsert + this.text.substr(textIndex);
     insertArrayAt(this.textCodePoints, content.getTextCodePoints(), offset);
 
-    this.updateVisibleContentEndIndex();
-    this.offsetToIndexMap = null;
-    this.graphemeInteriors = null;
+    this.refreshTextBoundaries();
 
     // Split a style range the insertion falls inside, and shift the ranges after it.
     for (let textStyle in componentTextStyles) {
@@ -911,9 +920,7 @@ export class Content {
     this.text = this.text.slice(0, startIndex) + this.text.slice(endIndex);
     this.textCodePoints.splice(startOffset, endOffset - startOffset);
 
-    this.updateVisibleContentEndIndex();
-    this.offsetToIndexMap = null;
-    this.graphemeInteriors = null;
+    this.refreshTextBoundaries();
 
     // Text cut from the start sets new default styles.
     if (startOffset === 0 && this.hasContent()) {
@@ -1016,9 +1023,7 @@ export class Content {
     this.text = this.text.slice(0, startIndex) + this.text.slice(endIndex);
     this.textCodePoints.splice(startOffset, endOffset - startOffset);
 
-    this.updateVisibleContentEndIndex();
-    this.offsetToIndexMap = null;
-    this.graphemeInteriors = null;
+    this.refreshTextBoundaries();
 
     // Text removed from the start sets new default styles.
     if (startOffset === 0 && this.hasContent()) {
@@ -1064,35 +1069,19 @@ export class Content {
     return words;
   }
 
-  /**
-   * Gets the offset nearest to an x position, using the midpoint of the whole grapheme even across styles.
-   * @param x Horizontal position.
-   * @param xOffset The x position where the text starts; 0 by default.
-   */
-  getOffsetByX(x: number, xOffset?: number): number {
-    if (this.getLength() === 0) {
-      return 0;
-    }
+  /** Shares one set of run positions across pointer hits, caret placement and highlighting. */
+  getLineLayout(): LineLayout {
+    return this.layout ??= new LineLayout(this, this.getLevels());
+  }
 
-    const sizes = this.getCharsSizeMap();
-    const spaceExtraWidth = this.getSpaceExtraWidth();
-    let totalWidth = xOffset ?? 0;
-    for (let start = 0; start < sizes.length;) {
-      const end = this.getGraphemeBoundary(start + 1);
-      let width = 0;
-      for (let i = start; i < end; i++) {
-        width += sizes[i].width;
-        if (this.textCodePoints[i] === KeyCodes.SPACE && i < this.visibleContentEndIndex) {
-          width += spaceExtraWidth;
-        }
-      }
-      if (x <= totalWidth + width) {
-        return x >= totalWidth + width / 2 ? end : start;
-      }
-      totalWidth += width;
-      start = end;
+  /** The same text can resolve differently depending on the rest of its paragraph. */
+  hasSameLevels(other: Content): boolean {
+    const levels = this.getLevels();
+    const next = other.getLevels();
+    if (!levels || !next) {
+      return levels === next;
     }
-    return this.getLength();
+    return levels.length === next.length && levels.every((level, i) => level === next[i]);
   }
 
   /**
@@ -1125,6 +1114,9 @@ export class Content {
    * @return The width justified text adds to each space, in pixels; 0 when not justified.
    */
   getSpaceExtraWidth(): number {
+    if (this.extraSpace !== undefined) {
+      return this.extraSpace;
+    }
     let spaceExtraWidth = 0;
 
     if (this.getTextAlign() === TextAlign.JUSTIFY) {
@@ -1133,6 +1125,7 @@ export class Content {
       spaceExtraWidth = spacesCount > 0 ? this.getJustifyOffset() / spacesCount : spaceExtraWidth;
     }
 
+    this.extraSpace = spaceExtraWidth;
     return spaceExtraWidth;
   }
 
@@ -1241,7 +1234,7 @@ export class Content {
         textArray.splice(startIndex + textArrayShift, 0, openTag);
         textArray.splice(endIndex + textArrayShift, 0, closeTag);
         textArrayShift += 2;
-      });
+      }, !!forDisplay);
 
       html = textArray.join('');
 
@@ -1270,6 +1263,21 @@ export class Content {
       rootElement.style.height = this.getHeight() + 'px';
     }
     rootElement.innerHTML = html;
+    const levels = forDisplay && this.getLevels();
+    if (levels) {
+      // Keep text nodes in logical order. Each flex item already has its direction from the paragraph.
+      const offsets = this.getTextConfigurationsForOffsets().offsets;
+      const segments = offsets.slice(0, -1).map(start => levels[start]);
+      const children = rootElement.children;
+      visualOrder(segments).forEach((index, order) => {
+        const span = children[index] as HTMLElement;
+        span.style.order = String(order);
+        span.dir = segments[index] % 2 ? 'rtl' : 'ltr';
+        if (order === 0) {
+          span.setAttribute('data-first', '');
+        }
+      });
+    }
 
     return rootElement.outerHTML;
   }
@@ -1293,11 +1301,11 @@ export class Content {
   }
 
   /**
-   * @return Whether another content has the same text, styles and justification.
+   * @return Whether another content has the same text, styles, direction levels and justification.
    */
   toEqual(content: Content): boolean {
     return this.text === content.text &&
-        this.justifyOffset === content.justifyOffset &&
+        this.justifyOffset === content.justifyOffset && this.hasSameLevels(content) &&
         deepEquals(this.styles, content.styles) &&
         deepEquals(this.nodeStyles, content.nodeStyles) &&
         (this.text.length > 0 || deepEquals(this.defaultStyles, content.defaultStyles));
@@ -1313,6 +1321,7 @@ export class Content {
     const newContent = new Content(text, inlineStyles, nodeStyles, defaultStyles, codePoints);
     newContent.setJustifyOffset(content.getJustifyOffset());
     newContent.charsSizeMapCache = content.charsSizeMapCache;
+    newContent.levels = content.levels;
 
     return newContent;
   }
@@ -1327,6 +1336,8 @@ export class Content {
    * Clears the caches, after a change.
    */
   private resetCache(): void {
+    this.layout = undefined;
+    this.extraSpace = undefined;
     this.textConfigurationsForOffsetsCache = null;
     this.fragmentTextMapCache.clear();
     this.charsSizeMapCache = null;
@@ -1404,13 +1415,29 @@ export class Content {
     });
   }
 
-  /**
-   * Line height, custom characters and justification share the boundary set by trimEnd().
-   */
-  private updateVisibleContentEndIndex(): void {
+  /** Invalidates text-dependent offsets and levels. Formatting alone leaves them intact. */
+  private refreshTextBoundaries(): void {
+    this.offsetToIndexMap = null;
+    this.graphemeInteriors = null;
+    this.levels = undefined;
     // Each trimmed character takes one UTF-16 code unit, so the length difference also counts code points.
     const trailingCount = this.text.length - this.text.trimEnd().length;
     this.visibleContentEndIndex = this.textCodePoints.length - trailingCount - 1;
+  }
+
+  /** Resolves the paragraph once, keeping each grapheme together at the level of its base. */
+  private getLevels(): Uint8Array | null {
+    if (this.levels === undefined) {
+      const levels = paragraphLevels(this.text, this.textCodePoints);
+      if (levels) {
+        this.graphemeInteriors ??= graphemeInteriors(this.text);
+        for (const offset of this.graphemeInteriors) {
+          levels[offset] = levels[offset - 1];
+        }
+      }
+      this.levels = levels;
+    }
+    return this.levels;
   }
 
   /**
@@ -1479,12 +1506,18 @@ export class Content {
    * and any change of scale. Cached.
    */
   private getTextConfigurationsForOffsets(): ContentTextStyleConfigurations {
-    if (this.textConfigurationsForOffsetsCache !== null) {
-      return this.textConfigurationsForOffsetsCache;
-    }
+    return this.textConfigurationsForOffsetsCache ??= this.buildSegments(this.getLevels());
+  }
 
+  /** A Hebrew point in a separate span can land on the next letter. Shape it with its base. */
+  private segmentBoundary(offset: number, levels: Uint8Array | null): number {
+    return levels && levels[offset] % 2 === 1 ? this.getGraphemeBoundary(offset) : offset;
+  }
+
+  /** For display, respect directional runs. Copied HTML uses the original style ranges. */
+  private buildSegments(levels: Uint8Array | null): ContentTextStyleConfigurations {
     const offsetMap = new Map<number, ContentTextStyleConfiguration>();
-    const offsetsSet = new Set<number>();
+    const offsetsSet = new Set(runStarts(levels));
     const textStyles = env['textStyles'];
     const inlineStyles = this.styles;
 
@@ -1503,8 +1536,8 @@ export class Content {
         configuration['offsets'].forEach((offset) => {
           const startOffset = Number(offset['start']);
           const end = Number(offset['end']);
-          offsetsSet.add(startOffset);
-          offsetsSet.add(end);
+          offsetsSet.add(this.segmentBoundary(startOffset, levels));
+          offsetsSet.add(this.segmentBoundary(end, levels));
         });
       });
     }
@@ -1572,8 +1605,7 @@ export class Content {
       }
     }
 
-    this.textConfigurationsForOffsetsCache = {offsets: offsetsList, configurations: offsetMap};
-    return this.textConfigurationsForOffsetsCache;
+    return {offsets: offsetsList, configurations: offsetMap};
   }
 
   /**
@@ -1581,8 +1613,9 @@ export class Content {
    * start and end. The function returns false to stop.
    */
   private forEachTextConfigurationSegment(
-      callback: (styles: ContentTextStyleConfiguration, start: number, end: number) => boolean | void): void {
-    const configsByOffset = this.getTextConfigurationsForOffsets();
+      callback: (styles: ContentTextStyleConfiguration, start: number, end: number) => boolean | void,
+      forDisplay = true): void {
+    const configsByOffset = forDisplay ? this.getTextConfigurationsForOffsets() : this.buildSegments(null);
     const offsetsList = configsByOffset.offsets;
     for (let i = 0; i < offsetsList.length; i++) {
       const startOffset = offsetsList[i];

@@ -32,12 +32,106 @@ async function paste(page: Page, entries: Record<string, string>) {
   }, entries);
 }
 
+/** Replaces the syllabus with one line in a font that covers both Hebrew and Latin. */
+async function pasteMixedLine(page: Page, text: string) {
+  await clickAt(page, 'Biology');
+  await page.keyboard.press('ControlOrMeta+a');
+  const font = {variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: [...text].length}]};
+  await paste(page, {
+    'application/vnd.itulau-document-slice': JSON.stringify([{
+      nodeType: 'paragraph', content: {text, styles: {font: [font]}},
+    }]),
+    'text/plain': text,
+  });
+}
+
 test.describe('the caret', () => {
   test('goes where the mouse clicks', async ({page}) => {
     await clickAt(page, 'Explain how cells', 0);
     await page.keyboard.type('Now: ');
 
     expect(await texts(page)).toContain('Now: Explain how cells are organized and how they divide.');
+  });
+
+  test('keeps either clicked edge at a Hebrew boundary and replaces only the letters selected by dragging',
+      async ({page}) => {
+        const text = 'ab אבג cd';
+        await pasteMixedLine(page, text);
+        const caret = page.locator('.itulau-caret');
+        const {x, y} = await pointAt(page, text, 6);
+        const otherEdge = await pointAt(page, text, 5);
+        // Both points are offset 3. One is after the space and the other is before the alef.
+        for (const edge of [otherEdge.x, x]) {
+          await page.mouse.click(edge - 3, y);
+          expect(Math.abs((await caret.boundingBox())!.x - (edge - 1))).toBeLessThan(1.5);
+          await page.keyboard.type('X');
+          expect((await texts(page))[0]).toBe('ab Xאבג cd');
+          const after = await pointAt(page, 'ab X', 4);
+          expect(Math.abs((await caret.boundingBox())!.x - (after.x + 1))).toBeLessThan(1.5);
+          await page.keyboard.press('ControlOrMeta+z');
+        }
+        const start = await pointAt(page, text, 1);
+        const end = await pointAt(page, text, 3);
+        await page.mouse.move(start.x, y);
+        await page.mouse.down();
+        await page.mouse.move(end.x + 2, y, {steps: 8});
+        await page.mouse.up();
+        await expect(page.locator('.itulau-selection:visible')).toHaveCount(2);
+        await page.keyboard.type('x');
+        expect((await texts(page))[0]).toBe('axבג cd');
+        await page.keyboard.press('ControlOrMeta+z');
+        expect((await texts(page))[0]).toBe(text);
+        await page.keyboard.press('ControlOrMeta+Shift+z');
+        expect((await texts(page))[0]).toBe('axבג cd');
+      });
+
+  for (const side of ['left', 'right']) {
+    test(`includes the Hebrew word when clicking or dragging past the ${side} end of a line`, async ({page}) => {
+      const left = side === 'left';
+      const text = left ? 'אבג abc' : 'abc אבג';
+      await pasteMixedLine(page, text);
+      const bounds = await page.locator('.itulau-line-content').first().evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const {left, right, top, height} = range.getBoundingClientRect();
+        return {left, right, y: top + height / 2};
+      });
+      const edge = left ? bounds.left : bounds.right;
+      const outside = edge + (left ? -10 : 10);
+      await page.mouse.click(outside, bounds.y);
+      const caret = (await page.locator('.itulau-caret').boundingBox())!;
+      expect(Math.abs(caret.x - edge)).toBeLessThan(1.5);
+      await page.keyboard.type('X');
+      expect((await texts(page))[0]).toBe(left ? 'X' + text : text + 'X');
+      await page.keyboard.press('ControlOrMeta+z');
+
+      await page.mouse.move(left ? bounds.right + 10 : bounds.left - 10, bounds.y);
+      await page.mouse.down();
+      await page.mouse.move(outside, bounds.y, {steps: 6});
+      await page.mouse.up();
+      await page.keyboard.type('X');
+      expect(await texts(page)).toEqual(['X']);
+    });
+  }
+
+  test('shows the size of the next typed letter when clicking a larger letter after smaller text', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    const font = [
+      {variation: 'DejaVu Sans:n4', size: 12, offsets: [{start: 0, end: 3}]},
+      {variation: 'DejaVu Sans:n4', size: 36, offsets: [{start: 3, end: 6}]},
+    ];
+    await paste(page, {
+      'application/vnd.itulau-document-slice':
+          JSON.stringify([{nodeType: 'paragraph', content: {text: 'aaaBBB', styles: {font}}}]),
+      'text/plain': 'aaaBBB',
+    });
+    await clickAt(page, 'aaaBBB', 3);
+    const caret = page.locator('.itulau-caret');
+    const {height} = (await caret.boundingBox())!;
+    await page.keyboard.type('x');
+    expect((await texts(page))[0]).toBe('aaaxBBB');
+    expect((await caret.boundingBox())!.height).toBe(height);
   });
 
   test('keeps the caret inside a line whose fonts reach different distances below the baseline', async ({page}) => {
@@ -409,6 +503,17 @@ test.describe('selecting', () => {
     await page.keyboard.type('5');
 
     expect(await texts(page)).toContain('5, Labs: 30%');
+  });
+
+  test('selects the Hebrew word on a double click inside either outer edge', async ({page}) => {
+    await pasteMixedLine(page, 'ab אבג cd');
+    // The first letter is on the right and the last is on the left.
+    for (const {x, y} of [await pointAt(page, 'א', 1), await pointAt(page, 'ג', 0)]) {
+      await page.mouse.dblclick(x, y);
+      await page.keyboard.type('X');
+      expect((await texts(page))[0]).toBe('ab X cd');
+      await page.keyboard.press('ControlOrMeta+z');
+    }
   });
 
   test('selects only the emoji between two words with a double click', async ({page}) => {
@@ -1023,6 +1128,22 @@ test.describe('history and the clipboard', () => {
       return {[type]: data.getData(type), 'text/plain': data.getData('text/plain')};
     }, type);
   }
+
+  test('keeps direction marks and isolates in logical order through paste, copy and undo', async ({page}) => {
+    const text = 'a\u200f 12 אב\u200e \u2067abc אבג\u2069 \u2066x\u2069 \u2068גד 3\u2069 z';
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    await paste(page, {'text/plain': text});
+    await page.keyboard.press('ControlOrMeta+a');
+    const type = 'application/vnd.itulau-document-slice';
+    const entries = await copy(page, type);
+    expect(entries['text/plain']).toBe(text);
+    expect(JSON.parse(entries[type])[0].content.text).toBe(text);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect((await texts(page))[0]).toContain('Biology');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect((await texts(page))[0]).toBe(text);
+  });
 
   test.describe('editing whole list items', () => {
     const labs = 'Labs: 30%';

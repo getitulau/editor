@@ -50,6 +50,10 @@ The editor loads its bundled fonts automatically. To supply your own, register e
 before opening a document that uses it. Give each face a TTF or OTF file as a URL or an `ArrayBuffer`. A host
 can fetch the bytes itself, for example when the request needs credentials.
 
+For Hebrew, choose a font with Hebrew letters and marks, such as the bundled DejaVu Sans or Liberation Sans.
+A missing letter appears as a box. The editor uses the same family throughout a font range, including when
+the direction changes.
+
 ```js
 import {env, registerFontFamily} from '@itulau/editor';
 

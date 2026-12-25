@@ -42,7 +42,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | `src/typing/`, `src/internal_clipboard.ts`     | The hidden input: typing, input methods, copy, cut and paste.                                                                                                                                    |
 | `src/fonts/`                                   | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them.                                                                                                           |
 | `src/events/`, `src/ui/`                       | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`).                                                                                                  |
-| `src/i18n/`                                    | Unicode helpers for code points, surrogate pairs and grapheme boundaries.                                                                                                                        |
+| `src/i18n/`                                    | Code points, grapheme boundaries and bidirectional ordering.                                                                                                                                     |
 | `src/utils/`                                   | Small helpers: arrays, objects, strings, the DOM, geometry, user agent.                                                                                                                          |
 | `src/react/`                                   | The ready-made editor for React: `EditorSession`, which connects React to the editor, the hooks, and the components. See [Integration](INTEGRATION.md#the-react-component).                      |
 | `src/styles/`                                  | The stylesheets; see [Styles](#styles).                                                                                                                                                          |
@@ -85,12 +85,38 @@ The React reader takes a snapshot when it opens. `EditorSession.readingText()` r
 and list item from the model, including those outside the virtual column. The dialog renders paragraphs and
 nested lists in reading order. Closing it releases the snapshot and returns focus to the editing selection.
 
+## Mixed text directions
+
+Paragraphs and list items have a left-to-right base direction, independent of alignment. The model, text
+styles, clipboard and history stay in logical order. The DOM keeps this order too.
+
+- `Content` resolves direction across the whole paragraph before wrapping. It skips the resolver for ordinary
+  left-to-right text. It reuses levels across formatting and wrapping and discards them when the text changes.
+  A closing bracket can change the direction of punctuation several lines earlier. Reused lines compare
+  levels as well as text and styles, including while the paragraph is outside the view.
+- Each change of level or style starts a run. HarfBuzz and the browser get the same direction. A Hebrew
+  vowel point takes the style of its base for shaping and drawing, even if a style boundary splits them.
+  The original style ranges survive copying and saving.
+- At a soft break the line resets trailing whitespace to the base level. It orders runs by reversing nested
+  ranges from the highest level down to the lowest odd level, following
+  [Unicode rules L1 and L2](https://www.unicode.org/reports/tr9/#Reordering_Resolved_Levels).
+  CSS orders the spans and keeps each run in its resolved direction. A bullet hangs from the leftmost span.
+- `LineLayout` stores the logical bounds, direction, left edge and width of each run. It uses the measured
+  advances and grapheme boundaries to map between offsets and screen positions. One logical range can
+  highlight several areas. Touching areas share one box with fractional edges.
+- An offset at a direction change can have two positions. A click keeps the edge of the letter under the
+  pointer. Typing or rebuilding a caret from an offset puts it after the preceding letter.
+- A click or drag to the left of the text goes to the start of the line. To the right it goes to the end.
+  The caret stays at the outer edge even when the nearest word runs right to left. A double click selects
+  the word under the pointer on either half of a letter.
+
 ## Input and the selection
 
 - A line uses the same text origin for clicks, caret positions and highlights. The origin accounts for
   alignment and excludes trailing spaces when centering or aligning right. The measured advances include tabs
-  and justified spaces. The last visible character before the caret sets its height and vertical position.
-  At the start, the first character sets them. Empty lines and lines of whitespace use their placeholder.
+  and justified spaces. The last visible character before the caret sets its height and vertical position,
+  even when a click lands on the letter after it. At the start, the first character sets them.
+  Empty lines and lines of whitespace use their placeholder.
 - The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag
   emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
   A click in the first half of a grapheme goes before it. A click in the second half goes after it.
@@ -237,6 +263,10 @@ comes into the DOM are what keep typing fast in long documents.
 
 ## Known limits
 
+- Left, Right and word movement follow logical text order. In a Hebrew word, moving to the next letter
+  moves the caret to the left. Paragraph direction is always left to right.
+- Formatting part of an Arabic word breaks the joins between its letters. Between lam and alef the caret stands
+  at the left edge of the pair.
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses
   the first `.itulau-editor` on the page.
 - On Linux with full font hinting, Firefox can round glyph advances and move the text away from the caret.
@@ -250,6 +280,10 @@ comes into the DOM are what keep typing fast in long documents.
 - The library build has no type declarations yet.
 
 ## Third-party code
+
+`src/i18n/bidi/embedding_levels.ts` adapts the MIT-licensed bidi-js resolver for code point offsets.
+`src/i18n/bidi/data.ts` holds the compact Unicode 18 direction and bracket tables.
+See [Testing](TESTING.md#bidirectional-text) for the data and conformance checks.
 
 Parts of `src/events/`, `src/ui/`, `src/utils/`, `src/i18n/uchar.ts` and `src/fonts/font.ts` are derived from
 Closure Library and Web Font Loader, under the Apache License 2.0. Each such file says so in its header, and
