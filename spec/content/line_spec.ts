@@ -241,7 +241,7 @@ describe('Line', () => {
     line.dispose();
   });
 
-  it('should return X for offset based on text alignment', () => {
+  it('positions the caret according to the text alignment', () => {
     const lineText = '𐐀Lorem \t𝌆iPsum DOLOR 𝌆sit amet. \t';
     const styles = {
       'font': [{
@@ -256,20 +256,74 @@ describe('Line', () => {
     line.render(document.body);
 
     // Left is the default alignment.
-    const xLeft = line.getXForOffset(0);
+    const xLeft = line.getCaretBounds(0, 0).left;
 
     content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
     line.setContent(content);
-    const xCenter = line.getXForOffset(0);
+    const xCenter = line.getCaretBounds(0, 0).left;
 
     content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.RIGHT);
     line.setContent(content);
-    const xRight = line.getXForOffset(0);
+    const xRight = line.getCaretBounds(0, 0).left;
 
     expect(xLeft).toEqual(0);
     expect(xCenter).toBeGreaterThan(xLeft);
     expect(xRight).toBeGreaterThan(xCenter);
 
+    line.dispose();
+  });
+
+  it.each([TextAlign.LEFT, TextAlign.CENTER, TextAlign.RIGHT, TextAlign.JUSTIFY])(
+      'keeps clicks, the caret and the highlight together on a %s line', (textAlign) => {
+        const text = 'b\tB e\u0301F  ';
+        const content = new Content(text, {
+          font: [{variation: 'Liberation Sans:n4', size: 14, offsets: [{start: 0, end: text.length}]}],
+        }, {textAlign});
+        if (textAlign === TextAlign.JUSTIFY) {
+          content.setJustifyOffset(12);
+        }
+        const line = new Line(content);
+        line.render(document.body);
+        const midpoint = line.getCaretBounds(0, 0).left + content.getOffsetWidth(0, 1) / 2;
+        expect(line.getOffsetByX(midpoint)).toBe(1);
+
+        // The accent and its base share a single click target after the tab and space.
+        const start = line.getCaretBounds(4, 0).left;
+        const end = line.getCaretBounds(6, 0).left;
+        expect(line.getOffsetByX(start + (end - start) * 0.4)).toBe(4);
+        expect(line.getOffsetByX(start + (end - start) * 0.6)).toBe(6);
+
+        line.select(4, 6);
+        const highlight = line.getElementStrict().querySelector<HTMLElement>('.' + SelectionOverlay.CSS_CLASS)!;
+        expect(parseFloat(highlight.style.left)).toBeCloseTo(start, 2);
+        expect(highlight.offsetWidth).toBe(Math.round(end - start));
+        line.dispose();
+      });
+
+  it('keeps the selected break inside the right edge of an empty right-aligned line', () => {
+    const line = new Line(new Content('', {}, {textAlign: TextAlign.RIGHT}));
+    line.render(document.body);
+    line.select(0, 0, true);
+
+    const element = line.getElementStrict();
+    const highlight = element.querySelector('.' + SelectionOverlay.CSS_CLASS)!.getBoundingClientRect();
+    expect(highlight.right).toBe(element.getBoundingClientRect().right);
+    expect(highlight.width).toBe(Line.EXTRA_SELECTION_WIDTH);
+    line.dispose();
+  });
+
+  it('takes the caret height and top from the raised text inside a styled run', () => {
+    const line = new Line(new Content('ab23', {
+      font: [{variation: 'Liberation Sans:n4', size: 16, offsets: [{start: 0, end: 4}]}],
+      superscript: [{offsets: [{start: 2, end: 4}]}],
+    }));
+    line.render(document.body);
+    const nodeTop = line.getElementStrict().getBoundingClientRect().top;
+    const raised = line.getContentRootElement()!.lastElementChild!.firstElementChild as HTMLElement;
+    const caret = line.getCaretBounds(3, nodeTop);
+
+    expect(caret.top).toBeCloseTo(raised.getBoundingClientRect().top - nodeTop);
+    expect(caret.height).toBe(raised.offsetHeight);
     line.dispose();
   });
 });

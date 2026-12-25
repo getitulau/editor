@@ -26,9 +26,8 @@ import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {equals, isObject, unsafeClone} from '../utils/object.ts';
-import {find} from '../utils/array.ts';
 import {assert} from '../utils/asserts.ts';
-import {Rect} from '../utils/math.ts';
+import type {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 import type {Content} from './content.ts';
 import type {TextStyle} from '../style/text/text_style.ts';
@@ -335,48 +334,14 @@ export class LeafNode extends Node {
     return this.getLineRangeOffset(loopLine!, loopIndex!, x);
   }
 
+  /** Finds a caret position in this node, choosing a side of the line break at a wrap. */
   override getRangeOffsetForOffset(offset: number, considerEndOfLineOffset?: boolean): RangeOffset | null {
-    const nodeOffsetInfo = this.getOffsetInfo(offset, considerEndOfLineOffset);
-    let rangeOffset: RangeOffset | null = null;
-
-    if (nodeOffsetInfo !== null) {
-      rangeOffset =
-          this.getLineRangeOffsetInternal(nodeOffsetInfo.getLine(), nodeOffsetInfo.getLineOffset(), nodeOffsetInfo);
+    const info = this.getOffsetInfo(offset, considerEndOfLineOffset);
+    if (!info) {
+      return null;
     }
-
-    return rangeOffset;
-  }
-
-  /**
-   * Builds the range offset for an offset in a line, with the caret's bounds there.
-   */
-  private getLineRangeOffsetInternal(line: Line, lineOffset: number, nodeOffsetInfo: NodeOffsetInfo): RangeOffset {
     this.requestAttach();
-    const lineContent = line.getContent();
-    const lineContentElement = line.getContentRootElement()!;
-    const offsetWidth = lineContent.getOffsetWidth(0, lineOffset);
-    const offsetWidthDelta = lineContent.getOffsetWidth(0, lineOffset + 1);
-    let totalWidth = 0;
-    let closestSpanForOffset =
-        find(lineContentElement.childNodes, (child) => {
-          totalWidth += (child as HTMLElement).offsetWidth;
-          return Math.floor(offsetWidth) <=
-              totalWidth + ((offsetWidthDelta - offsetWidth) / 2);
-        }) || lineContentElement.lastChild!;
-
-    // Measure the innermost element when a span wraps a single element.
-    while (closestSpanForOffset.childNodes.length === 1 &&
-           closestSpanForOffset.childNodes[0].nodeType === window.Node.ELEMENT_NODE) {
-      closestSpanForOffset = closestSpanForOffset.childNodes[0];
-    }
-
-    const closestSpanForOffsetBounds = getBounds(closestSpanForOffset as Element);
-    const nodeBounds = getBounds(this.getElement()!);
-    const offsetX = line.getXForOffset(lineOffset);
-    const offsetY = closestSpanForOffsetBounds.top - nodeBounds.top;
-    const offsetBounds = new Rect(offsetX, offsetY, 0, closestSpanForOffsetBounds.height);
-
-    return new RangeOffset(this, nodeOffsetInfo, offsetBounds);
+    return this.createRangeOffset(info);
   }
 
   override getRangeOffsetAround(offset: number, direction: DIRECTIONS, granularity: GRANULARITY): RangeOffset | null {
@@ -462,29 +427,22 @@ export class LeafNode extends Node {
     return this.getLineRangeOffset(lastLine, lastLineIndex, x);
   }
 
-  /**
-   * Gets the offset in a line nearest to x.
-   * @param x The horizontal position to align with.
-   */
+  /** Finds the caret nearest to the viewport x coordinate on the given line. */
   private getLineRangeOffset(line: Line, lineIndex: number, x: number): RangeOffset {
     this.requestAttach();
-    const loopLineContentBounds = getBounds(line.getElement()!);
-    const innerX = Math.max(x - loopLineContentBounds.left, 0);
+    const innerX = Math.max(x - getBounds(line.getElementStrict()).left, 0);
     const lineOffset = line.getOffsetByX(innerX);
-    let nodeOffset = 0;
-    let nodeOffsetInfo: NodeOffsetInfo;
-
-    for (let i = 0; i <= lineIndex; i++) {
-      if (i === lineIndex) {
-        nodeOffsetInfo = new NodeOffsetInfo(this, line, i, lineOffset, nodeOffset + lineOffset);
-        break;
-      } else {
-        let line = this.getChildAt(i)!;
-        nodeOffset += line.getContent().getLength();
-      }
+    let nodeOffset = lineOffset;
+    for (let i = 0; i < lineIndex; i++) {
+      nodeOffset += this.getChildAt(i)!.getContent().getLength();
     }
+    return this.createRangeOffset(new NodeOffsetInfo(this, line, lineIndex, lineOffset, nodeOffset));
+  }
 
-    return this.getLineRangeOffsetInternal(line, lineOffset, nodeOffsetInfo!);
+  /** Pairs an offset in the attached node with its caret rectangle. */
+  private createRangeOffset(info: NodeOffsetInfo): RangeOffset {
+    const bounds = info.getLine().getCaretBounds(info.getLineOffset(), getBounds(this.getElementStrict()).top);
+    return new RangeOffset(this, info, bounds);
   }
 
   override insertContentAt(content: Content, offset: number): void {

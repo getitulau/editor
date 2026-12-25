@@ -95,6 +95,26 @@ test.describe('the caret', () => {
     expect((await caret.boundingBox())!.x).toBe(start.x);
   });
 
+  test('highlights and replaces exactly the text between two clicks on a centered line', async ({page}) => {
+    await clickAt(page, 'Grading');
+    await page.getByRole('button', {name: 'Center', exact: true}).click();
+    const line = page.locator('.itulau-line').filter({hasText: 'Grading'});
+    await expect(line.locator('.itulau-line-content')).toHaveCSS('justify-content', 'center');
+
+    const caret = page.locator('.itulau-caret');
+    await clickAt(page, 'Grading', 5);
+    const end = (await caret.boundingBox())!.x;
+    await clickAt(page, 'Grading', 2);
+    const start = (await caret.boundingBox())!.x;
+    await clickAt(page, 'Grading', 5, {shift: true});
+    const highlight = (await line.locator('.itulau-selection').boundingBox())!;
+    expect(Math.abs(highlight.x - start)).toBeLessThan(1);
+    expect(Math.abs(highlight.x + highlight.width - end)).toBeLessThan(1);
+
+    await page.keyboard.type('X');
+    expect(await texts(page)).toContain('GrXng');
+  });
+
   test('keeps both letters after native forward movement in the input', async ({page}) => {
     await clickAt(page, 'Cells, membranes', 2);
     // Reproduce the native movement of macOS Control+F on every platform.

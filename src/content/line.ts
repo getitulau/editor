@@ -2,16 +2,16 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview One line of a leaf node's text. A leaf node creates its lines
- * when it breaks its content into lines (LeafNode#renderContent). A line renders
- * its part of the content as HTML, maps offsets to x positions and back, and
- * draws its part of the selection.
+ * @fileoverview One line of formatted text. The line draws the text and shares its horizontal
+ * positions between the caret, pointer hits and selection highlights.
  */
 import {Content} from './content.ts';
+import {Rect} from '../utils/math.ts';
 import {SelectionOverlay} from '../selection/selection_overlay.ts';
 import {TextAlign} from '../typedefs.ts';
 import {dispose} from '../utils/disposable.ts';
 import {createElement, getElementByClass, htmlToNode} from '../utils/dom.ts';
+import {getBounds} from '../utils/style.ts';
 import {Component} from '../ui/component.ts';
 
 /**
@@ -49,22 +49,15 @@ export class Line extends Component {
     this.contentPending = false;
   }
 
+  /** Creates the line and draws its content if the node is visible. */
   override createDom(): void {
-    let element = createElement('div');
+    const element = createElement('div');
 
     this.setElementInternal(element);
     element.setAttribute('id', this.getId());
     element.classList.add(Line.CSS_CLASS);
 
     this.updateTextContent();
-  }
-
-  override enterDocument(): void {
-    super.enterDocument();
-  }
-
-  override exitDocument(): void {
-    super.exitDocument();
   }
 
   /**
@@ -83,45 +76,122 @@ export class Line extends Component {
   }
 
   /**
-   * Gets the x position of an offset in the line, taking the text alignment into account.
-   * @param offset Offset in the line's text.
-   * @return The x position, relative to the line.
+   * @return The line's content.
    */
-  getXForOffset(offset: number): number {
-    return this.getContentStartX() + this.getContent().getOffsetWidth(0, offset);
+  getContent(): Content {
+    return this.content!;
   }
 
-  /**
-   * Gets the offset nearest to an x position, taking the text alignment into account.
-   * @param x Horizontal position, relative to the line.
-   */
+  /** Returns the caret rectangle relative to the leaf node, given its top in the viewport. */
+  getCaretBounds(offset: number, nodeTop: number): Rect {
+    const {x, advance} = this.getPosition(offset);
+    const bounds = getBounds(this.getCaretElement(offset, advance));
+    return new Rect(x, bounds.top - nodeTop, 0, bounds.height);
+  }
+
+  /** Returns the nearest grapheme boundary for a horizontal position relative to the line. */
   getOffsetByX(x: number): number {
+    // Subtracting the origin from x can round an exact midpoint onto the other side.
     return this.getContent().getOffsetByX(x, this.getContentStartX());
   }
 
   /**
-   * @return The x position where the text starts.
+   * Shows the content the line left unbuilt while its node was out of the DOM.
    */
+  showContent(): void {
+    if (this.contentPending) {
+      this.contentPending = false;
+      this.renderTextContent();
+    }
+  }
+
+  /**
+   * Sets the line's content, and renders it if it changed.
+   * @param content The content to set.
+   */
+  setContent(content: Content): void {
+    if (!this.content!.toEqual(content)) {
+      this.content = content;
+      this.updateTextContent();
+    }
+  }
+
+  /** Highlights a range and optionally the break after the line. */
+  select(start = 0, end = this.getContent().getLength(), addExtraWidth = false): void {
+    const content = this.getContent();
+    // The break on an empty right-aligned line extends inwards from the right edge.
+    const atRightEdge = !content.hasContent() && content.getTextAlign() === TextAlign.RIGHT;
+    const left = atRightEdge ? 'unset' : this.getPosition(start).x;
+    const right = atRightEdge ? 0 : 'unset';
+    const width = content.getOffsetWidth(start, end) + (addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0);
+
+    if (this.selectionOverlay) {
+      this.selectionOverlay.setWidth(width);
+      this.selectionOverlay.setLeftPosition(left);
+      this.selectionOverlay.setRightPosition(right);
+      this.selectionOverlay.show();
+    } else {
+      this.selectionOverlay = new SelectionOverlay(left, right, width);
+      this.addChildAt(this.selectionOverlay, 0, true);
+    }
+  }
+
+  /**
+   * Hides the line's selection.
+   */
+  unselect(): void {
+    if (this.selectionOverlay != null) {
+      this.selectionOverlay.hide();
+    }
+  }
+
+  /** Releases the line's content and selection overlay. */
+  protected override disposeInternal(): void {
+    super.disposeInternal();
+
+    dispose(this.selectionOverlay);
+
+    delete this.selectionOverlay;
+    delete this.content;
+  }
+
+  /** Returns the aligned x and the advance from the start of the text at the same offset. */
+  private getPosition(offset: number): {x: number, advance: number} {
+    const advance = this.getContent().getOffsetWidth(0, offset);
+    return {x: this.getContentStartX() + advance, advance};
+  }
+
+  /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */
   private getContentStartX(): number {
     const content = this.getContent();
-    const lineWidth = this.getWidth();
-
-    // Right and center alignment move the start of the text; it is 0 otherwise.
-    let startX = 0;
-
-    switch (content.getTextAlign()) {
-      case TextAlign.RIGHT:
-        startX = lineWidth - content.getOffsetWidth(0) + content.getLeadingWhitespaceWidth();
-        break;
-
-      case TextAlign.CENTER:
-        let contentWidth = content.getOffsetWidth(0);
-        let leadingWhitespacesWidth = content.getLeadingWhitespaceWidth();
-        startX = (lineWidth - contentWidth + leadingWhitespacesWidth) / 2;
-        break;
+    const align = content.getTextAlign();
+    if (align !== TextAlign.RIGHT && align !== TextAlign.CENTER) {
+      return 0;
     }
+    const space = this.getWidth() - content.getOffsetWidth(0) + content.getLeadingWhitespaceWidth();
+    return align === TextAlign.CENTER ? space / 2 : space;
+  }
 
-    return startX;
+  /** Finds the styled element that sets the caret's vertical position and height. */
+  private getCaretElement(offset: number, advance: number): Element {
+    let span = this.getContentRootElement()!.firstElementChild!;
+    if (span.nextElementSibling) {
+      // At a style boundary, allow half the next character for rounding in the rendered span widths.
+      const threshold = Math.floor(advance) - this.getContent().getOffsetWidth(offset, offset + 1) / 2;
+      let end = 0;
+      while (span.nextElementSibling) {
+        end += (span as HTMLElement).offsetWidth;
+        if (end >= threshold) {
+          break;
+        }
+        span = span.nextElementSibling;
+      }
+    }
+    // A single wrapper inside a run can have its own baseline, as in superscript.
+    while (span.childNodes.length === 1 && span.firstElementChild) {
+      span = span.firstElementChild;
+    }
+    return span;
   }
 
   /**
@@ -133,16 +203,6 @@ export class Line extends Component {
     if (node && !node.getElement()?.isConnected) {
       this.contentPending = true;
     } else {
-      this.contentPending = false;
-      this.renderTextContent();
-    }
-  }
-
-  /**
-   * Shows the content the line left unbuilt while its node was out of the DOM.
-   */
-  showContent(): void {
-    if (this.contentPending) {
       this.contentPending = false;
       this.renderTextContent();
     }
@@ -161,107 +221,6 @@ export class Line extends Component {
       element.replaceChild(innerHtmlNode, contentElement);
     } else {
       element.appendChild(innerHtmlNode);
-    }
-  }
-
-  /**
-   * Sets the line's content, and renders it if it changed.
-   * @param content The content to set.
-   */
-  setContent(content: Content): void {
-    if (!this.content!.toEqual(content)) {
-      this.content = content;
-      this.updateTextContent();
-    }
-  }
-
-  /** Releases the line's content and selection overlay. */
-  protected override disposeInternal(): void {
-    super.disposeInternal();
-
-    dispose(this.selectionOverlay);
-
-    delete this.selectionOverlay;
-    delete this.content;
-  }
-
-  /**
-   * @return The line's content.
-   */
-  getContent(): Content {
-    return this.content!;
-  }
-
-  /**
-   * Selects a range of the line, drawn as an overlay.
-   * @param startOffset The start of the selection; the start of the line by default.
-   * @param endOffset The end of the selection; the end of the line by default.
-   * @param addExtraWidth Whether to select extra width at the end of the line.
-   */
-  select(startOffset?: number, endOffset?: number, addExtraWidth = false): void {
-    const content = this.content!;
-    const contentEndOffset = content.getLength();
-    const start = startOffset || 0;
-    const end = endOffset != null ? endOffset : contentEndOffset;
-    const isNotEmpty = content.getLength() > 0;
-
-    let leftPosition: string | number = 'unset';
-    let rightPosition: string | number = 'unset';
-    let offsetWidth = addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0;
-
-    if (isNotEmpty) {
-      offsetWidth += content.getOffsetWidth(start, end);
-    }
-
-    // Place the overlay by the text alignment.
-    switch (content.getTextAlign()) {
-      case TextAlign.RIGHT:
-        if (isNotEmpty) {
-          let lineWidth = this.getWidth();
-          let contentWidth = content.getOffsetWidth(0, contentEndOffset);
-          let leadingWhitespacesWidth = content.getLeadingWhitespaceWidth();
-          let leadingMargin = content.getOffsetWidth(0, start);
-          leftPosition = lineWidth - contentWidth + leadingWhitespacesWidth + leadingMargin;
-        } else {
-          rightPosition = 0;
-        }
-        break;
-
-      case TextAlign.CENTER:
-        let lineWidth = this.getWidth();
-        let contentWidth = content.getOffsetWidth(0, contentEndOffset);
-        let leadingWhitespacesWidth = content.getLeadingWhitespaceWidth();
-        leftPosition = (lineWidth - contentWidth + leadingWhitespacesWidth) / 2;
-
-        if (isNotEmpty) {
-          leftPosition += content.getOffsetWidth(0, start);
-        }
-        break;
-
-      case TextAlign.LEFT:
-      case TextAlign.JUSTIFY:
-      default:
-        leftPosition =
-            isNotEmpty ? content.getOffsetWidth(0, start) : 0;
-    }
-
-    if (this.selectionOverlay) {
-      this.selectionOverlay.setWidth(offsetWidth);
-      this.selectionOverlay.setLeftPosition(leftPosition);
-      this.selectionOverlay.setRightPosition(rightPosition);
-      this.selectionOverlay.show();
-    } else {
-      this.selectionOverlay = new SelectionOverlay(leftPosition, rightPosition, offsetWidth);
-      this.addChildAt(this.selectionOverlay, 0, true);
-    }
-  }
-
-  /**
-   * Hides the line's selection.
-   */
-  unselect(): void {
-    if (this.selectionOverlay != null) {
-      this.selectionOverlay.hide();
     }
   }
 }
