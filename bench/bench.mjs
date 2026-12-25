@@ -58,12 +58,25 @@ async function measure(page, cdp, action) {
  * of the paragraph's last line. The paragraph's element becomes `window.benchParagraph`.
  */
 async function clickMiddle(page, atEnd = false) {
-  await page.evaluate(() => {
-    const viewport = document.getElementById('itulau-viewport');
-    viewport.scrollTop = viewport.scrollHeight / 2;
-  });
-  await settle(page);
-  const point = await page.evaluate((end) => {
+  // A page break or the blank lines from Enter can leave no suitable target at the midpoint.
+  for (let step = 0; step <= 4; step++) {
+    await page.evaluate((offset) => {
+      const viewport = document.getElementById('itulau-viewport');
+      viewport.scrollTop = viewport.scrollHeight / 2 + offset;
+    }, step * 400);
+    await settle(page);
+    const point = await paragraphPoint(page, atEnd);
+    if (point) {
+      await page.mouse.click(point.x, point.y);
+      return;
+    }
+  }
+  throw new Error('No suitable paragraph near the middle of the document');
+}
+
+/** Finds a visible line long enough to edit and remembers its paragraph for the wrapping check. */
+function paragraphPoint(page, atEnd) {
+  return page.evaluate((end) => {
     const view = document.getElementById('itulau-viewport').getBoundingClientRect();
     const line = [...document.querySelectorAll('.itulau-paragraph')]
         .map((paragraph) => [...paragraph.querySelectorAll('.itulau-line')])
@@ -72,11 +85,13 @@ async function clickMiddle(page, atEnd = false) {
           const box = element.getBoundingClientRect();
           return box.top > view.top + 100 && box.bottom < view.bottom - 100 && element.textContent.length > 30;
         });
+    if (!line) {
+      return null;
+    }
     window.benchParagraph = line.closest('.itulau-paragraph');
     const box = line.getBoundingClientRect();
     return {x: end ? box.right - 1 : box.left + 40, y: box.top + box.height / 2};
   }, atEnd);
-  await page.mouse.click(point.x, point.y);
 }
 
 /** @return {Promise<!Object<string, number>>} The time of each action, for one run on one document. */
