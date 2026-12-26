@@ -15,6 +15,8 @@ import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {Node} from '../content/node.ts';
 import {Range} from '../range/range.ts';
+import {RangeOffset} from '../range/range_offset.ts';
+import {Rect} from '../utils/math.ts';
 import {SelectionChangedEvent, SelectionSource} from './selection_changed_event.ts';
 import {env} from '../env.ts';
 import {setFocusToEditor, isObjectEquals, DIRECTIONS, GRANULARITY} from '../base.ts';
@@ -39,7 +41,6 @@ import type {ShortcutHandler} from '../events/shortcut_handler.ts';
 import type {StylePreprocessor} from '../content/node.ts';
 import type {Document} from '../document/document.ts';
 import type {Line} from '../content/line.ts';
-import type {RangeOffset} from '../range/range_offset.ts';
 
 interface RangeOffsetsInfo {
   topOffset: RangeOffset;
@@ -436,68 +437,6 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * Finds where the caret goes when it moves left from an offset, by a character or a word.
-   * @param granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
-   * @return A collapsed range there, or null at the start of the document.
-   */
-  getClosestPointLeftToOffset(offset: RangeOffset, granularity: GRANULARITY): Range | null {
-    const range = this.range!;
-    const doc = this.document;
-    const offsetInfo = offset.getNodeOffsetInfo();
-    const leftNodeOffset = offsetInfo.getRootNodeOffset();
-    const leftNode = offsetInfo.getRootNode();
-    let newOffset: RangeOffset | null | undefined;
-
-    if (leftNodeOffset > 0) {
-      newOffset = leftNode.getRangeOffsetAround(leftNodeOffset, DIRECTIONS.BACKWARD, granularity);
-    }
-
-    if (!newOffset || newOffset.getNodeOffsetInfo().getRootNodeOffset() === 0 &&
-        !range.isCollapsed() && !this.getRangeOffsetsInfo()!.isReversed) {
-      const neighborNodeIndex = doc.indexOfNode(leftNode) - 1;
-
-      if (neighborNodeIndex >= 0) {
-        let nodeAbove = doc.getNodeAt(neighborNodeIndex)!;
-        newOffset = nodeAbove.getRangeOffsetForOffset(nodeAbove.getLength());
-      }
-    }
-
-    return newOffset != null ? new Range(newOffset, newOffset) : null;
-  }
-
-  /**
-   * Finds where the caret goes when it moves right from an offset, by a character or a word.
-   * @param granularity How far to move: GRANULARITY.CHAR or GRANULARITY.WORD.
-   * @return A collapsed range there, or null at the end of the document.
-   */
-  getClosestPointRightToOffset(offset: RangeOffset, granularity: GRANULARITY): Range | null {
-    const range = this.range!;
-    const doc = this.document;
-    const offsetInfo = offset.getNodeOffsetInfo();
-    const rightNodeOffset = offsetInfo.getRootNodeOffset();
-    const rightNode = offsetInfo.getRootNode();
-    let newOffset: RangeOffset | null | undefined;
-
-    if (rightNodeOffset < rightNode.getLength()) {
-      newOffset = rightNode.getRangeOffsetAround(rightNodeOffset, DIRECTIONS.FORWARD, granularity);
-    } else {
-      const neighborNodeIndex = doc.indexOfNode(rightNode) + 1;
-      if (neighborNodeIndex !== doc.getNodeCount()) {
-        let node = doc.getNodeAt(neighborNodeIndex)!;
-        // For Ctrl+Shift+Right on Windows, the paragraph start is already the next stop.
-        if (range.isCollapsed() || this.getRangeOffsetsInfo()!.isReversed ||
-            (granularity === GRANULARITY.WORD && platform.isWindows)) {
-          newOffset = node.getRangeOffsetForOffset(0);
-        } else {
-          newOffset = node.getRangeOffsetAround(0, DIRECTIONS.FORWARD, granularity);
-        }
-      }
-    }
-
-    return newOffset != null ? new Range(newOffset, newOffset) : null;
-  }
-
-  /**
    * Puts the caret in the document content.
    */
   private initializeDom(): void {
@@ -568,106 +507,101 @@ export class Selection extends EventTarget {
    * @return Whether the key event has been handled.
    */
   private handleKeyEvent(e: KeyEvent): boolean {
-    return this.upKeyHandler(e) || this.downKeyHandler(e) ||
-        this.leftKeyHandler(e) || this.rightKeyHandler(e) ||
-        this.homeKeyHandler(e) || this.endKeyHandler(e);
+    return this.upKeyHandler(e) || this.downKeyHandler(e) || this.horizontalKeyHandler(e);
   }
 
-  /**
-   * Right arrow: moves the caret right, by a word with Option (macOS) or Ctrl; Shift extends the selection.
-   * @param e The key event.
-   * @return Whether the key event has been handled.
-   */
-  private rightKeyHandler(e: KeyEvent): boolean {
+  /** Plain arrows follow the screen. Shift moves the focus through the text while keeping its anchor. */
+  private horizontalKeyHandler(e: KeyEvent): boolean {
     const range = this.range;
-
-    if (range && e.keyCode === KeyCodes.RIGHT) {
-      // On macOS, Cmd+Right goes to the end of the line, as End does.
-      if (platform.isMac && e.metaKey) {
-        e.keyCode = KeyCodes.END;
-        return this.endKeyHandler(e);
-      }
-
-      const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
-      const granularity = isAltCtrlKeyPressed ? GRANULARITY.WORD : GRANULARITY.CHAR;
-
-      let newRange: Range | null | undefined;
-
-      if (e.shiftKey) {
-        // Shift moves only the end of the selection.
-        const rangeRight = this.getClosestPointRightToOffset(range.getEndRangeOffset(), granularity);
-        if (rangeRight) {
-          newRange = new Range(range.getStartRangeOffset(), rangeRight.getStartRangeOffset());
-        }
-      } else {
-        // A selection collapses to its bottom. A collapsed one moves right.
-        const {bottomOffset} = this.getRangeOffsetsInfo()!;
-        if (range.isCollapsed()) {
-          newRange = this.getClosestPointRightToOffset(bottomOffset, granularity);
-        } else {
-          newRange = new Range(bottomOffset, bottomOffset);
-        }
-      }
-
-      if (newRange) {
-        this.setAndUpdateSelection(newRange, true);
-
-        e.stopPropagation();
-        e.preventDefault();
-        return true;
-      }
+    const arrow = e.keyCode === KeyCodes.RIGHT || e.keyCode === KeyCodes.LEFT;
+    if (!range || (!arrow && e.keyCode !== KeyCodes.HOME && e.keyCode !== KeyCodes.END)) {
+      return false;
     }
 
-    return false;
+    const right = e.keyCode === KeyCodes.RIGHT || e.keyCode === KeyCodes.END;
+    const byWord = platform.isMac ? e.altKey : e.ctrlKey;
+    const from = range.getEndRangeOffset();
+    let to: RangeOffset | null;
+    if (!arrow || (platform.isMac && e.metaKey)) {
+      to = lineEdge(from, right);
+    } else if (e.shiftKey) {
+      to = this.extendHorizontally(range, right, byWord);
+    } else if (range.isCollapsed()) {
+      to = this.moveHorizontally(from, right, byWord);
+    } else {
+      to = this.collapseHorizontally(right);
+    }
+    if (!to) {
+      return false;
+    }
+
+    const anchor = e.shiftKey ? range.getStartRangeOffset() : to;
+    if (e.shiftKey && to.equalTo(anchor)) {
+      // Shrinking back to the anchor restores its side of a direction change or wrap.
+      to = anchor;
+    }
+    this.setAndUpdateSelection(new Range(anchor, to), true);
+    e.stopPropagation();
+    e.preventDefault();
+    return true;
   }
 
-  /**
-   * Left arrow: moves the caret left, by a word with Option (macOS) or Ctrl; Shift extends the selection.
-   * @param e The key event.
-   * @return Whether the key event has been handled.
-   */
-  private leftKeyHandler(e: KeyEvent): boolean {
-    const range = this.range;
-
-    if (range && e.keyCode === KeyCodes.LEFT) {
-      // On macOS, Cmd+Left goes to the start of the line, as Home does.
-      if (platform.isMac && e.metaKey) {
-        e.keyCode = KeyCodes.HOME;
-        return this.homeKeyHandler(e);
-      }
-
-      const isAltCtrlKeyPressed = (platform.isMac && e.altKey) || (!platform.isMac && e.ctrlKey);
-      const granularity = isAltCtrlKeyPressed ? GRANULARITY.WORD : GRANULARITY.CHAR;
-
-      let newRange: Range | null | undefined;
-
-      if (e.shiftKey) {
-        // Shift moves only the end of the selection.
-        const rangeLeft = this.getClosestPointLeftToOffset(range.getEndRangeOffset(), granularity);
-
-        if (rangeLeft) {
-          newRange = new Range(range.getStartRangeOffset(), rangeLeft.getStartRangeOffset());
-        }
-      } else {
-        // A selection collapses to its top; a collapsed one moves left.
-        const {topOffset} = this.getRangeOffsetsInfo()!;
-        if (range.isCollapsed()) {
-          newRange = this.getClosestPointLeftToOffset(topOffset, granularity);
-        } else {
-          newRange = new Range(topOffset, topOffset);
-        }
-      }
-
-      if (newRange) {
-        this.setAndUpdateSelection(newRange, true);
-
-        e.stopPropagation();
-        e.preventDefault();
-        return true;
-      }
+  /** Moves within a leaf or crosses its break to the facing edge of the adjacent item or paragraph. */
+  private moveHorizontally(from: RangeOffset, right: boolean, byWord: boolean): RangeOffset | null {
+    const info = from.getNodeOffsetInfo();
+    const leaf = info.getNode() as LeafNode;
+    const next = leaf.moveHorizontally(from, right, byWord);
+    const root = info.getRootNode();
+    if (next) {
+      return root instanceof BranchNode ? root.getRangeOffsetForChildRangeOffset(next) : next;
     }
 
-    return false;
+    const start = info.getRootNodeOffset() - info.getNodeOffset();
+    const across = start + (right ? leaf.getLength() + 1 : -1);
+    if (across >= 0 && across <= root.getLength()) {
+      return keyboardEdge(root.getRangeOffsetForOffset(across)!);
+    }
+    const neighbor = this.document.getNodeAt(this.document.indexOfNode(root) + (right ? 1 : -1));
+    return neighbor ? keyboardEdge(neighbor.getRangeOffsetForOffset(right ? 0 : neighbor.getLength())!) : null;
+  }
+
+  /** Shrinks to the endpoint on the chosen side, even inside a right-to-left word. */
+  private collapseHorizontally(right: boolean): RangeOffset {
+    const {topOffset, bottomOffset} = this.getRangeOffsetsInfo()!;
+    const first = topOffset.getNodeOffsetInfo();
+    const last = bottomOffset.getNodeOffsetInfo();
+    if (first.getLine() !== last.getLine()) {
+      return keyboardEdge(right ? bottomOffset : topOffset);
+    }
+    const layout = first.getLine().getContent().getLineLayout();
+    const target = layout.collapse(first.getLineOffset(), last.getLineOffset(), right);
+    return keyboardEdge(target.offset === first.getLineOffset() ? topOffset : bottomOffset, target.x);
+  }
+
+  /** Extends by a grapheme or a word in document order, including breaks crossed between nodes. */
+  private extendHorizontally(range: Range, right: boolean, byWord: boolean): RangeOffset | null {
+    const info = range.getEndRangeOffset().getNodeOffsetInfo();
+    const root = info.getRootNode();
+    const offset = info.getRootNodeOffset();
+    const unit = byWord ? GRANULARITY.WORD : GRANULARITY.CHAR;
+    if (right) {
+      if (offset < root.getLength()) {
+        return root.getRangeOffsetAround(offset, DIRECTIONS.FORWARD, unit);
+      }
+      const below = this.document.getNodeAt(this.document.indexOfNode(root) + 1);
+      if (!below) {
+        return null;
+      }
+      // A break is one character. On Windows the paragraph start is also the next word stop.
+      return byWord && !platform.isWindows && !range.isCollapsed() && !this.getRangeOffsetsInfo()!.isReversed ?
+          below.getRangeOffsetAround(0, DIRECTIONS.FORWARD, unit) : below.getRangeOffsetForOffset(0);
+    }
+
+    if (offset > 0) {
+      return root.getRangeOffsetAround(offset, DIRECTIONS.BACKWARD, unit);
+    }
+    const above = this.document.getNodeAt(this.document.indexOfNode(root) - 1);
+    return above ? above.getRangeOffsetForOffset(above.getLength()) : null;
   }
 
   /**
@@ -788,66 +722,6 @@ export class Selection extends EventTarget {
         e.preventDefault();
         return true;
       }
-    }
-
-    return false;
-  }
-
-  /**
-   * Home: moves the caret to the start of the line the selection ends on; Shift extends the selection
-   * there.
-   * @param e The key event.
-   * @return Whether the key event has been handled.
-   */
-  private homeKeyHandler(e: KeyEvent): boolean {
-    const range = this.range;
-
-    if (range && e.keyCode === KeyCodes.HOME) {
-      const currentOffsetInfo = range.getEndRangeOffset().getNodeOffsetInfo();
-      const node = currentOffsetInfo.getRootNode();
-      const nodeOffset = currentOffsetInfo.getRootNodeOffset();
-      const endOffset = nodeOffset - currentOffsetInfo.getLineOffset();
-      const endRangeOffset = node.getRangeOffsetForOffset(endOffset)!;
-      let startRangeOffset = e.shiftKey ? range.getStartRangeOffset() : endRangeOffset;
-
-      this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset), true);
-      e.stopPropagation();
-      e.preventDefault();
-      return true;
-    }
-
-    return false;
-  }
-
-  /**
-   * End: moves the caret to the end of the line the selection ends on; Shift extends the selection there.
-   * @param e The key event.
-   * @return Whether the key event has been handled.
-   */
-  private endKeyHandler(e: KeyEvent): boolean {
-    const range = this.range;
-
-    if (range && e.keyCode === KeyCodes.END) {
-      const currentOffsetInfo = range.getEndRangeOffset().getNodeOffsetInfo();
-      const endRangeNode = currentOffsetInfo.getNode();
-      const documentNode = currentOffsetInfo.getRootNode();
-      const documentNodeOffset = currentOffsetInfo.getRootNodeOffset();
-      const line = currentOffsetInfo.getLine().getContent();
-      let endOffset = documentNodeOffset + line.getLength() - currentOffsetInfo.getLineOffset();
-
-      // Stop before a wrapping space. Inside a long word the break itself belongs to both lines.
-      if (endRangeNode.getChildCount() - 1 !== currentOffsetInfo.getLineIndex() && /\s$/.test(line.getText())) {
-        endOffset -= 1;
-      }
-
-      const endRangeOffset = documentNode.getRangeOffsetForOffset(endOffset, true)!;
-      let startRangeOffset = e.shiftKey ? range.getStartRangeOffset() : endRangeOffset;
-
-      this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset), true);
-      e.stopPropagation();
-      e.preventDefault();
-
-      return true;
     }
 
     return false;
@@ -1097,8 +971,6 @@ export class Selection extends EventTarget {
     const doc = this.document;
     const isCollapsed = range.isCollapsed();
 
-    this.verticalCaretX = null;
-
     // An edit can join text on either side of the caret. Place it after the new grapheme.
     // A visible selection includes both end graphemes, even when made backwards.
     const info = this.getRangeOffsetsInfo(range)!;
@@ -1256,9 +1128,8 @@ export class Selection extends EventTarget {
         loopNode.applyNodeStyle(nodeStyle, configuration);
       });
 
-      if (range.isCollapsed()) {
-        this.refreshSelectionRange(true);
-      }
+      // The nodes are laid out again, so the range's offsets are measured again.
+      this.refreshSelectionRange(range.isCollapsed());
     }
   }
 
@@ -1331,6 +1202,7 @@ export class Selection extends EventTarget {
    */
   setSelectionRange(range: Range, scrollToSelection?: boolean | SelectionScroll): void {
     this.range = range;
+    this.verticalCaretX = null;
 
     if (scrollToSelection && !this.isSelectionUsingMouseInProgress) {
       const restored = scrollToSelection === SelectionScroll.RESTORE;
@@ -1729,4 +1601,29 @@ function graphemeBoundary(offset: RangeOffset, direction: DIRECTIONS): RangeOffs
     return offset;
   }
   return info.getRootNode().getRangeOffsetForOffset(info.getRootNodeOffset() + boundary - info.getNodeOffset())!;
+}
+
+/** Places Home and End at the outer edges, stopping before a space that wraps the line. */
+function lineEdge(from: RangeOffset, right: boolean): RangeOffset {
+  const info = from.getNodeOffsetInfo();
+  const content = info.getLine().getContent();
+  let offset = info.getRootNodeOffset() - info.getLineOffset();
+  if (right) {
+    offset += content.getLength();
+    if (info.getLineIndex() + 1 < info.getNode().getChildCount() && /\s$/.test(content.getText())) {
+      --offset;
+    }
+  }
+  return keyboardEdge(info.getRootNode().getRangeOffsetForOffset(offset, right)!);
+}
+
+/** Chooses the keyboard side of a direction boundary without changing the insertion style. */
+function keyboardEdge(offset: RangeOffset, position?: number): RangeOffset {
+  const info = offset.getNodeOffsetInfo();
+  info.getNode().requestAttach();
+  const line = info.getLine();
+  const x = line.getContentStartX() + (position ?? line.getContent().getLineLayout().keyboardX(info.getLineOffset()));
+  const bounds = offset.getNodeBounds();
+  return x === bounds.left ? offset :
+      new RangeOffset(info.getNode(), info, new Rect(x, bounds.top, bounds.width, bounds.height));
 }

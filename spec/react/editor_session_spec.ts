@@ -98,6 +98,11 @@ describe('EditorSession', () => {
     expect(session.getOutline().words).toBe(3);
   });
 
+  it('counts a number followed by a direction mark as a word', async () => {
+    await open('Letter', [paragraph('x 123\u200f y')]);
+    expect(session.getOutline().words).toBe(3);
+  });
+
   it('counts whole letters, emoji and every typed space before collapsing the outline text', async () => {
     await open('Letter', [paragraph('Киі\u0308в  🇺🇦 👩‍💻')]);
     const outline = session.getOutline();

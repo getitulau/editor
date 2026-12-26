@@ -85,6 +85,65 @@ test.describe('the caret', () => {
         expect((await texts(page))[0]).toBe('axבג cd');
       });
 
+  test('walks a centered Hebrew line from Home to End and back in screen order', async ({page}) => {
+    await pasteMixedLine(page, 'אבג');
+    await page.getByRole('button', {name: 'Center', exact: true}).click();
+    const caret = page.locator('.itulau-caret');
+    const x = async () => (await caret.boundingBox())!.x;
+    const left = (await pointAt(page, 'ג', 0)).x - 1;
+    const right = (await pointAt(page, 'א', 1)).x + 1;
+    await page.keyboard.press('Home');
+    const positions = [await x()];
+    expect(Math.abs(positions[0] - left)).toBeLessThan(1.5);
+    for (let i = 0; i < 3; ++i) {
+      await page.keyboard.press('ArrowRight');
+      positions.push(await x());
+      expect(positions[i + 1]).toBeGreaterThan(positions[i]);
+    }
+    expect(Math.abs(positions[3] - right)).toBeLessThan(1.5);
+    await page.keyboard.press('Home');
+    await page.keyboard.press('End');
+    expect(await x()).toBe(positions[3]);
+    for (let i = 2; i >= 0; --i) {
+      await page.keyboard.press('ArrowLeft');
+      expect(await x()).toBe(positions[i]);
+    }
+  });
+
+  test('moves from either clicked edge of a Hebrew word and replaces the Shift selection', async ({page}) => {
+    const text = 'ab אבג cd';
+    await pasteMixedLine(page, text);
+    const left = await pointAt(page, 'ג', 0);
+    const right = await pointAt(page, 'א', 1);
+    // Both clicks are offset 3, on opposite sides of the word.
+    await page.mouse.click(right.x, right.y);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['ab אבג Xcd']);
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.mouse.click(left.x - 3, left.y);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.type('Y');
+    expect(await texts(page)).toEqual(['ab אYג cd']);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual([text]);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(['ab אYג cd']);
+  });
+
+  test('moves by Hebrew word in screen order and extends by word in document order', async ({page}) => {
+    const agent = await page.evaluate(() => navigator.userAgent);
+    const modifier = agent.includes('Macintosh') ? 'Alt' : 'Control';
+    await pasteMixedLine(page, 'ab אבג דהו cd');
+    await page.keyboard.press('Home');
+    await page.keyboard.press(modifier + '+ArrowRight');
+    await page.keyboard.press(modifier + '+ArrowRight');
+    await page.keyboard.press(modifier + '+Shift+ArrowRight');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual([agent.includes('Windows NT') ? 'ab אבגXדהו cd' : 'ab אבג X cd']);
+  });
+
   for (const side of ['left', 'right']) {
     test(`includes the Hebrew word when clicking or dragging past the ${side} end of a line`, async ({page}) => {
       const left = side === 'left';
@@ -503,6 +562,50 @@ test.describe('selecting', () => {
     await page.keyboard.type('5');
 
     expect(await texts(page)).toContain('5, Labs: 30%');
+  });
+
+  test('returns the caret to its letter when a selection shrinks back after a change of alignment', async ({page}) => {
+    await pasteMixedLine(page, 'The quick brown fox');
+    const {x, y} = await pointAt(page, 'brown', 0);
+    await page.mouse.click(x, y);
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.getByRole('button', {name: 'Align right', exact: true}).click();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['The quick bXrown fox']);
+  });
+
+  test('uses the new column after aligning a selection made with Shift+Up', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    await paste(page, {'text/plain': '1 brown fox\n2 brown fox\n3 brown fox'});
+    await clickAt(page, '1 brown fox');
+    const right = page.getByRole('button', {name: 'Align right', exact: true});
+    await right.click();
+    await clickAt(page, '3 brown fox', 2);
+    await page.keyboard.press('Shift+ArrowUp');
+    await right.click();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['1 Xbrown fox', '2 brown fox', '3 brown fox']);
+  });
+
+  test('uses the new column after resizing a selection made with Shift+Down', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    await paste(page, {'text/plain': '1 brown fox\n2 brown fox\n3 brown fox'});
+    await clickAt(page, '1 brown fox', 8);
+    // The first press stops at the end of the paragraph.
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    const field = page.getByRole('combobox', {name: 'Font size'});
+    await field.fill('36');
+    await field.press('Enter');
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['1 brown fox', '2 brown fox', '3 brown foxX']);
   });
 
   test('selects the Hebrew word on a double click inside either outer edge', async ({page}) => {

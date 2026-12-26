@@ -27,12 +27,11 @@ import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {equals, isObject, unsafeClone} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
+import {platform} from '../utils/user_agent.ts';
 import type {Rect} from '../utils/math.ts';
 import {createElement} from '../utils/dom.ts';
 import type {Content} from './content.ts';
 import type {TextStyle} from '../style/text/text_style.ts';
-
-// TODO: Support right-to-left text. Lines, caret and selection assume left-to-right text.
 
 /**
  * A node of formatted text, drawn as lines.
@@ -350,6 +349,7 @@ export class LeafNode extends Node {
     return this.createRangeOffset(info);
   }
 
+  /** Moves through the stored text, keeping the selected range contiguous. */
   override getRangeOffsetAround(offset: number, direction: DIRECTIONS, granularity: GRANULARITY): RangeOffset | null {
     const length = this.getLength();
 
@@ -375,6 +375,53 @@ export class LeafNode extends Node {
     }
 
     return this.getRangeOffsetForOffset(offset);
+  }
+
+  /** Steps across the drawn lines of this leaf. A null result crosses a paragraph or item break. */
+  moveHorizontally(from: RangeOffset, right: boolean, byWord: boolean): RangeOffset | null {
+    this.requestAttach();
+    const info = from.getNodeOffsetInfo();
+    const near = right && platform.isWindows;
+    let index = info.getLineIndex();
+    let start = info.getNodeOffset() - info.getLineOffset();
+    let line = info.getLine();
+    while (true) {
+      const length = line.getContent().getLength();
+      const end = right ? length : 0;
+      const origin = line.getContentStartX();
+      const layout = line.getContent().getLineLayout();
+      // Enter a new line from outside so a word stop at its very first edge counts.
+      const x = line === info.getLine() ? from.getNodeBounds().left - origin : right ? -Infinity : Infinity;
+      const word = byWord ? {content: this.content, lineStart: start, near} : undefined;
+      const position = layout.move(info.getLineOffset(), x, right, word);
+      const next = this.getChildAt(index + (right ? 1 : -1));
+      if (next && word && !near && (!position || position.offset === end)) {
+        const across = this.wrappedWordEdge(start + end, right);
+        if (across) {
+          return across;
+        }
+      }
+      if (position) {
+        // The last boundary on a wrapped line is also the start of the next one.
+        if (right && next && position.offset === length) {
+          return this.createRangeOffset(new NodeOffsetInfo(this, next, index + 1, 0, start + length),
+              next.getContentStartX());
+        }
+        const target = new NodeOffsetInfo(this, line, index, position.offset, start + position.offset);
+        return this.createRangeOffset(target, origin + position.x);
+      }
+      if (!next) {
+        // A final stretch of punctuation or whitespace has no word stop.
+        const edge = origin + layout.keyboardX(end);
+        if (byWord && (line !== info.getLine() || from.getNodeBounds().left !== edge)) {
+          return this.createRangeOffset(new NodeOffsetInfo(this, line, index, end, start + end), edge);
+        }
+        return null;
+      }
+      index += right ? 1 : -1;
+      start += right ? length : -next.getContent().getLength();
+      line = next;
+    }
   }
 
   override getWordRangeOffsetFromOffset(offset: number): Range | null {
@@ -431,6 +478,18 @@ export class LeafNode extends Node {
     const lastLine = this.getChildAt(lastLineIndex)!;
 
     return this.getLineRangeOffset(lastLine, lastLineIndex, x);
+  }
+
+  /** A word split across lines has only two word stops, even when each part runs right to left. */
+  private wrappedWordEdge(boundary: number, right: boolean): RangeOffset | null {
+    const word = wordRangeAt(this.content, boundary);
+    if (!word || word.start === boundary) {
+      return null;
+    }
+    const target = this.getOffsetInfo(right ? word.end : word.start)!;
+    const line = target.getLine();
+    const x = line.getContent().getLineLayout().keyboardX(target.getLineOffset());
+    return this.createRangeOffset(target, line.getContentStartX() + x);
   }
 
   /** Finds the caret nearest to the viewport x coordinate on the given line. */

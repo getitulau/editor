@@ -109,6 +109,15 @@ styles, clipboard and history stay in logical order. The DOM keeps this order to
 - A click or drag to the left of the text goes to the start of the line. To the right it goes to the end.
   The caret stays at the outer edge even when the nearest word runs right to left. A double click selects
   the word under the pointer on either half of a letter.
+- Left and Right move in screen order from the edge where the caret stands. At a shared edge they
+  use the offset in the outer run. A number surrounded by right-to-left text keeps both of its own
+  edges. Direction marks have no width, so crossing them takes no extra key press.
+- Home and End go to the outer edges of the current line. On macOS, Command+Left and Command+Right
+  do the same. End stops before a space that wraps the line. Inside a long word the same offset can
+  be the end of one line or the start of the next.
+- Shift+Left and Shift+Right extend or shrink one contiguous range in document order. Each paragraph
+  or item break counts as one character. Shrinking back to the anchor restores the original caret edge.
+  Without Shift an arrow collapses a selection toward that side.
 
 ## Input and the selection
 
@@ -120,11 +129,13 @@ styles, clipboard and history stay in logical order. The DOM keeps this order to
 - The document counts code points. The caret moves between graphemes, such as a letter with its accents or a flag
   emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
   A click in the first half of a grapheme goes before it. A click in the second half goes after it.
-- Hold Option on macOS or Ctrl elsewhere to move by word. Left goes to a word's start. Right goes to the
-  next word's start on Windows and to a word's end elsewhere. Hold Shift to extend the selection to the same
-  stop. Both arrows skip spaces and punctuation between words and stop at emoji. A double click selects the
-  word or separator under the pointer. These actions use `Intl.Segmenter` on the paragraph or list item, so a
-  decimal such as `3.14` stays together even across a change of style.
+- Hold Option on macOS or Ctrl elsewhere to move by word. The caret crosses the word in the direction
+  of the arrow. On Windows Ctrl+Right goes to the left edge of the next word. Adding Shift selects by
+  word in document order. Both arrows skip spaces and punctuation between words and stop at emoji.
+  A double click selects the word or separator under the pointer. These actions use `Intl.Segmenter` on
+  the paragraph or list item, so a decimal such as `3.14` stays together even across a change of style.
+  When a word crosses a direction boundary, its adjoining parts take one step. A direction mark stays
+  in the selected text without turning a separator into a word or hiding a number.
 - Delete removes the next grapheme. Backspace removes one code point, so a typist can correct a vowel mark
   without retyping the letter. Flags, keycaps, emoji with skin tones and joined emoji go in one Backspace.
 - A replacement keeps the exact insertion point between removal and insertion. The two sides can briefly
@@ -263,8 +274,7 @@ comes into the DOM are what keep typing fast in long documents.
 
 ## Known limits
 
-- Left, Right and word movement follow logical text order. In a Hebrew word, moving to the next letter
-  moves the caret to the left. Paragraph direction is always left to right.
+- Paragraph direction is always left to right, including in paragraphs written entirely in Hebrew.
 - Formatting part of an Arabic word breaks the joins between its letters. Between lam and alef the caret stands
   at the left edge of the pair.
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses

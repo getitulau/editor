@@ -2,14 +2,19 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Word boundaries and counts in a paragraph or list item. Use moveByWord for the keyboard
- * and wordRangeAt for a double click. Both work in code points across changes of text style.
+ * @fileoverview Word boundaries for keyboard movement, double clicks and word counts.
+ * Offsets count code points across changes of text style in a paragraph or list item.
  */
 import {DIRECTIONS} from '../base.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {getCharsCount, getCodePointAround} from '../i18n/uchar.ts';
 import {platform} from '../utils/user_agent.ts';
 import type {Content} from './content.ts';
+
+interface WordRange {
+  start: number;
+  end: number;
+}
 
 const segmenter = new Intl.Segmenter(undefined, {granularity: 'word'});
 
@@ -18,6 +23,21 @@ const segmenter = new Intl.Segmenter(undefined, {granularity: 'word'});
  * end elsewhere. An emoji is a stop of its own.
  */
 export function moveByWord(content: Content, offset: number, direction: DIRECTIONS): number {
+  let word = nextWord(content, offset, direction);
+  if (direction === DIRECTIONS.BACKWARD) {
+    return word?.start ?? 0;
+  }
+  if (platform.isWindows) {
+    if (word && word.start <= offset) {
+      word = nextWord(content, word.end, direction);
+    }
+    return word?.start ?? content.getLength();
+  }
+  return word?.end ?? content.getLength();
+}
+
+/** Finds the first word or emoji on the requested side, including a word that straddles the offset. */
+export function nextWord(content: Content, offset: number, direction: DIRECTIONS): WordRange | null {
   const text = content.getText();
   const segments = segmenter.segment(text);
   const backward = direction === DIRECTIONS.BACKWARD;
@@ -28,42 +48,24 @@ export function moveByWord(content: Content, offset: number, direction: DIRECTIO
   while (true) {
     const part = segments.containing(segmentLookupIndex(text, backward ? index - 1 : index));
     if (!part) {
-      return backward ? 0 : content.getLength();
+      return null;
     }
-    const isStop = isWord(part) || /\p{Extended_Pictographic}/u.test(part.segment) || isEmojiSequence(part.segment);
-    const end = part.index + part.segment.length;
-    const stop = backward || platform.isWindows ? part.index : end;
-    // On Windows the current word can start at or behind the caret. Ctrl+Right must advance.
-    if (isStop && (backward || stop > from)) {
-      index = stop;
-      break;
+    if (isWord(part) || /\p{Extended_Pictographic}/u.test(part.segment) || isEmojiSequence(part.segment)) {
+      return segmentRange(content, part, offset, from);
     }
-    index = backward ? part.index : end;
+    index = backward ? part.index : part.index + part.segment.length;
   }
-
-  // Segment indexes count UTF-16 units. Count code points only in the text crossed by this step.
-  const boundary = backward ?
-      offset - getCharsCount(text.slice(index, from)) :
-      offset + getCharsCount(text.slice(from, index));
-  return content.getGraphemeBoundary(boundary, direction);
 }
 
 /** A double click can select a separator too. Keep the whole grapheme at either edge. */
-export function wordRangeAt(content: Content, offset: number): {start: number, end: number} | null {
+export function wordRangeAt(content: Content, offset: number): WordRange | null {
   if (offset < 0 || offset >= content.getLength()) {
     return null;
   }
   const text = content.getText();
   const index = content.getTextIndexForOffset(offset);
   const part = segmenter.segment(text).containing(segmentLookupIndex(text, index));
-  if (!part) {
-    return null;
-  }
-  const start = offset - getCharsCount(text.slice(part.index, index));
-  return {
-    start: content.getGraphemeBoundary(start, DIRECTIONS.BACKWARD),
-    end: content.getGraphemeBoundary(start + getCharsCount(part.segment)),
-  };
+  return part ? segmentRange(content, part, offset, index) : null;
 }
 
 /** Counts words and numbers. An emoji is a keyboard stop but does not add a word. */
@@ -80,7 +82,23 @@ export function countWords(text: string): number {
   return count;
 }
 
+/** Converts UTF-16 indexes near a known offset to code point offsets, keeping whole graphemes. */
+function segmentRange(content: Content, part: Intl.SegmentData, offset: number, index: number): WordRange {
+  const text = content.getText();
+  const start = part.index < index ? offset - getCharsCount(text.slice(part.index, index)) :
+      offset + getCharsCount(text.slice(index, part.index));
+  return {
+    start: content.getGraphemeBoundary(start, DIRECTIONS.BACKWARD),
+    end: content.getGraphemeBoundary(start + getCharsCount(part.segment)),
+  };
+}
+
+/** Classifies a segment by its visible text when it includes direction controls. */
 function isWord(part: Intl.SegmentData): boolean {
+  // Firefox can count a marked space as a word and skip a marked number.
+  if (/\p{Bidi_Control}/u.test(part.segment)) {
+    return /[\p{Letter}\p{Decimal_Number}]/u.test(part.segment);
+  }
   // Firefox can mark the last Thai or Chinese word before a space as non-word text.
   return part.isWordLike || /\p{Letter}/u.test(part.segment);
 }

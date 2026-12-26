@@ -3,7 +3,7 @@
 
 /**
  * @fileoverview One line of formatted text. The line draws the text and shares its horizontal
- * positions between the caret, pointer hits and selection highlights.
+ * positions between the caret, pointer hits, keyboard movement and selection highlights.
  */
 import {Content} from './content.ts';
 import {Rect} from '../utils/math.ts';
@@ -81,7 +81,7 @@ export class Line extends Component {
     return this.content!;
   }
 
-  /** Returns the caret rectangle relative to the leaf node, given its top in the viewport. A hit supplies its x. */
+  /** Returns the caret rectangle relative to the leaf node, keeping the chosen edge at direction changes. */
   getCaretBounds(offset: number, nodeTop: number, x?: number): Rect {
     const bounds = getBounds(this.getCaretElement(offset));
     x ??= this.getContentStartX() + this.getContent().getLineLayout().xAt(offset);
@@ -91,6 +91,17 @@ export class Line extends Component {
   /** Returns the closest grapheme edge to a horizontal position relative to the line. */
   hit(x: number): LineHit {
     return this.getContent().getLineLayout().hit(x, this.getContentStartX());
+  }
+
+  /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */
+  getContentStartX(): number {
+    const content = this.getContent();
+    const align = content.getTextAlign();
+    if (align !== TextAlign.RIGHT && align !== TextAlign.CENTER) {
+      return 0;
+    }
+    const space = this.getWidth() - content.getOffsetWidth(0) + content.getTrailingWhitespaceWidth();
+    return align === TextAlign.CENTER ? space / 2 : space;
   }
 
   /**
@@ -156,17 +167,6 @@ export class Line extends Component {
     for (let i = index; i < this.overlays.length; i++) {
       this.overlays[i].hide();
     }
-  }
-
-  /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */
-  private getContentStartX(): number {
-    const content = this.getContent();
-    const align = content.getTextAlign();
-    if (align !== TextAlign.RIGHT && align !== TextAlign.CENTER) {
-      return 0;
-    }
-    const space = this.getWidth() - content.getOffsetWidth(0) + content.getTrailingWhitespaceWidth();
-    return align === TextAlign.CENTER ? space / 2 : space;
   }
 
   /** Finds the styled element that sets the caret's vertical position and height. */

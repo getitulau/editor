@@ -96,8 +96,10 @@ the line heights, and Backspace at the start of the document.
 ## Bidirectional text
 
 `spec/i18n/bidi_order_spec.ts` checks levels and order. `spec/content/bidi_spec.ts` compares the caret
-and highlights with the positions of the letters the browser draws. The interface tests in
-`e2e/editing.spec.ts` click both sides of a direction boundary, drag across it and check clipboard order.
+and highlights with the positions of the letters the browser draws. `spec/selection/bidi_navigation_spec.ts`
+checks both the caret position and the insertion offset in mixed text, across wraps and in nested lists.
+The interface tests in `e2e/editing.spec.ts` click both sides of a direction boundary, drag across it and
+check clipboard order. They also move by letter and word and replace a keyboard selection.
 
 After changing the resolver or its tables, run the full Unicode tests as well. Keep the files outside
 the repository. From the [Unicode 18 database](https://www.unicode.org/Public/18.0.0/ucd/), download
