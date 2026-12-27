@@ -7,12 +7,20 @@
  */
 import {APPLICABLE_AREA, BaseNodeStyle} from './base_node_style.ts';
 import {NodeType} from '../../content/node_type.ts';
+import {ParagraphDirection} from '../../typedefs.ts';
 import type {NodeStyleConfiguration} from './base_node_style.ts';
 
 /**
  * Pixels that one indent or outdent adds or takes away.
  */
 export const DEFAULT_INDENT_STEP = 50;
+
+/** Word ignores margin-inline-start on paste, so name the reading side in copied HTML. */
+export function setCopiedIndent(element: HTMLElement, indent: number): void {
+  const side = element.dir === ParagraphDirection.RTL ? 'marginRight' : 'marginLeft';
+  element.style.marginInlineStart = '';
+  element.style[side] = indent + 'px';
+}
 
 export class IndentNodeStyle extends BaseNodeStyle {
   constructor() {

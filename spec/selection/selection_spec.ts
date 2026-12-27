@@ -32,7 +32,8 @@ import {KeyCodes} from '../../src/events/key_codes.ts';
 import {listenOnce} from '../../src/events/events.ts';
 import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEvent} from '../test_events.ts';
 import {MouseButton} from '../../src/events/browser_event.ts';
-import {flowDocument} from '../fixtures/editing.ts';
+import {flowDocument, sansText} from '../fixtures/editing.ts';
+import {ParagraphDirection} from '../../src/typedefs.ts';
 import type {Selection} from '../../src/selection/selection.ts';
 import type {BranchNodeModel, DocumentModel, ParagraphModel} from '../../src/typedefs.ts';
 
@@ -2441,9 +2442,35 @@ describe('Selection', () => {
   });
 
   describe('test .toHtml', () => {
+    for (const [direction, side] of [
+      [ParagraphDirection.LTR, 'marginLeft'],
+      [ParagraphDirection.RTL, 'marginRight'],
+    ] as const) {
+      it(`copies ${direction} paragraph and list indents as ${side}, counting nesting once`, () => {
+        const paragraph = doc.nodeFromModel({
+          nodeType: 'paragraph', content: {...sansText('text'), nodeStyles: {direction, indent: 50}},
+        });
+        const list = doc.nodeFromModel({nodeType: 'list', nodeStyles: {indent: 100}, childNodes: [
+          {nodeType: 'list-item', content: {...sansText('one'), nodeStyles: {direction}}},
+          {nodeType: 'list', nodeStyles: {indent: 100}, childNodes: [
+            {nodeType: 'list-item', content: {...sansText('two'), nodeStyles: {direction}}},
+          ]},
+        ]});
+        doc.insertNodeAt(paragraph, 0);
+        doc.insertNodeAt(list, 1);
+        selection.setAndUpdateSelection(new Range(
+            paragraph.getRangeOffsetForOffset(0)!, list.getRangeOffsetForOffset(list.getLength())!));
+        const copy = document.createElement('div');
+        copy.innerHTML = selection.toHtml();
+        const blocks = [...copy.querySelectorAll<HTMLElement>('p, ul')];
+        expect(blocks.map(block => block.style[side])).toEqual(['50px', '100px', '50px']);
+        expect(blocks.every(block => !block.style.marginInlineStart)).toBe(true);
+      });
+    }
+
     it('should return HTML string of selected content', () => {
       const expectedResult =
-          `<p dir="ltr" style="text-align: left; margin-inline-start: 0px; width: auto;">` +
+          `<p dir="ltr" style="text-align: left; width: auto; margin-left: 0px;">` +
             `<span class="itulau-line-content" style="justify-content: flex-start;">` +
               `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,z` +
@@ -2480,7 +2507,7 @@ describe('Selection', () => {
                   `font-style:normal">.</span>` +
             `</span>` +
           `</p>` +
-          `<ul dir="ltr" style="margin-inline-start: 0px; width: auto;">` +
+          `<ul dir="ltr" style="margin-left: 0px; width: auto;">` +
             `<li dir="ltr" style="text-align: left;">` +
               `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                 `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
@@ -2493,7 +2520,7 @@ describe('Selection', () => {
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
                 `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
-            `<ul dir="ltr" style="margin-inline-start: 50px; width: auto;">` +
+            `<ul dir="ltr" style="margin-left: 0px; width: auto;">` +
               `<li dir="ltr" style="text-align: left;">` +
                 `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                   `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +

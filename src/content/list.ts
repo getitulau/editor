@@ -9,7 +9,7 @@
 import {APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.ts';
 import {Content} from './content.ts';
-import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
+import {DEFAULT_INDENT_STEP, setCopiedIndent} from '../style/node/indent_node_style.ts';
 import {LeafNode} from './leaf_node.ts';
 import {ListItem} from './list_item.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
@@ -68,7 +68,9 @@ export class List extends BranchNode {
 
     element.innerHTML = htmlList.join('');
     element.dir = element.firstElementChild?.getAttribute('dir') ?? ParagraphDirection.LTR;
-    element.style.marginInlineStart = (this.getBranchNodeStyles().indent ?? 0) + 'px';
+    // Nesting a list in HTML already adds one indent step.
+    const nestingIndent = this.getParent() instanceof List ? DEFAULT_INDENT_STEP : 0;
+    setCopiedIndent(element, (this.getBranchNodeStyles().indent ?? 0) - nestingIndent);
     this.applyNodeStyles(element);
     return element.outerHTML;
   }

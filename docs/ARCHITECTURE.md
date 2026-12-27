@@ -89,7 +89,9 @@ nested lists in reading order. Closing it releases the snapshot and returns focu
 
 Each paragraph and list item has an explicit base direction, left to right by default. Changing it keeps
 the model, clipboard, history and DOM in logical order. The typing field follows the focus paragraph.
-Copied HTML and the reader put `dir` on each paragraph and list item.
+Copied HTML and the reader put `dir` on each paragraph and list item. Copied paragraphs and lists use
+`margin-left` or `margin-right` on the reading side because Word ignores `margin-inline-start` on paste.
+A nested list subtracts one indent step from its margin because the nesting already supplies that step.
 
 An unset alignment follows the reading side. The model and undo history distinguish an unset alignment
 from an explicit left or right alignment. Controls show the effective alignment. Justified paragraphs

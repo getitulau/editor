@@ -1394,6 +1394,26 @@ test.describe('history and the clipboard', () => {
     }, type);
   }
 
+  test('copies the extra indent after turning a twice-indented paragraph into a nested list', async ({page}) => {
+    await pasteMixedLine(page, 'אחד');
+    await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+    const indent = page.getByRole('button', {name: 'Increase indent'});
+    await indent.click();
+    await indent.click();
+    await page.getByRole('button', {name: 'Bulleted list', exact: true}).click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('שתיים');
+    await indent.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    const html = (await copy(page, 'text/html'))['text/html'];
+    const margins = await page.evaluate(html => {
+      const root = document.createElement('div');
+      root.innerHTML = html;
+      return [...root.querySelectorAll('ul')].map(list => list.style.marginRight);
+    }, html);
+    expect(margins).toEqual(['100px', '50px']);
+  });
+
   test('keeps direction marks and isolates in logical order through paste, copy and undo', async ({page}) => {
     const text = 'a\u200f 12 אב\u200e \u2067abc אבג\u2069 \u2066x\u2069 \u2068גד 3\u2069 z';
     await clickAt(page, 'Biology');
