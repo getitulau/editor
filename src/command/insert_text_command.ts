@@ -109,16 +109,18 @@ export class InsertTextCommand extends SimpleCommandBase {
     const startRangeOffset = range.getStartRangeOffset();
     const node = startRangeOffset.getNodeOffsetInfo().getRootNode();
     const nodeOffset = startRangeOffset.getNodeOffsetInfo().getRootNodeOffset();
-    const nodeModel = node.toModel();
+
+    // Continued typing shares the first insert's undo snapshot, which can include a whole list.
+    if (!isContinuous) {
+      this.undoIndex = document.indexOfNode(node);
+      this.undoStartNodeOffset = nodeOffset;
+      this.undoEndNodeOffset = nodeOffset;
+      this.modelsToUndo.push(node.toModel());
+      this.nodesToRemove = 1;
+    }
+
     const content = this.content ?? (this.content = this.getContentForText(text));
-
     node.insertContentAt(content, nodeOffset);
-
-    this.undoIndex = document.indexOfNode(node);
-    this.undoStartNodeOffset = nodeOffset;
-    this.undoEndNodeOffset = nodeOffset;
-    this.modelsToUndo.push(nodeModel);
-    this.nodesToRemove = 1;
 
     const newRangeOffset = node.getRangeOffsetForOffset(nodeOffset + textLength)!;
     selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset));

@@ -13,7 +13,7 @@ import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {waitFor} from '../helpers.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
-import {getTestParagraphModel} from '../fixtures/command_models.ts';
+import {getTestListModel, getTestParagraphModel} from '../fixtures/command_models.ts';
 import {flowDocument} from '../fixtures/editing.ts';
 import type {Paragraph} from '../../src/content/paragraph.ts';
 
@@ -139,6 +139,22 @@ describe('InsertTextCommand', () => {
       expect(undoCommand instanceof InsertTextCommand).toBe(true);
       expect(undoCommand.getTextContent()).toEqual('OK! ');
       expect(commandManager.undoStack().length).toEqual(1);
+    });
+
+    it('copies the list once per undo step when typing two words', async () => {
+      const list = doc.nodeFromModel(getTestListModel());
+      doc.insertNodeAt(list, 0);
+      const start = list.getRangeOffsetForOffset(0)!;
+      doc.getSelection().setAndUpdateSelection(new Range(start, start));
+      const snapshot = vi.spyOn(list, 'toModel');
+      const commands = doc.getCommandManager();
+      for (const key of 'one two') {
+        commands.executeCommand(new InsertTextCommand(key));
+      }
+      await waitFor(() => !commands.executionInProgress());
+
+      expect(commands.undoStack()).toHaveLength(2);
+      expect(snapshot).toHaveBeenCalledTimes(2);
     });
 
     it('should continue typing after characters outside the Basic Multilingual Plane', async () => {

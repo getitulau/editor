@@ -1109,16 +1109,23 @@ test.describe('history and the clipboard', () => {
     await expect(page.getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
   });
 
-  test('undo takes typing back and redo puts it again', async ({page}) => {
+  test('undo and redo take one word at a time in a list item', async ({page}) => {
     await clickAt(page, 'Labs: 30%', 0);
-    await page.keyboard.type('abc');
-    expect(await texts(page)).toContain('abcLabs: 30%');
+    await page.keyboard.type('First year ');
+    expect(await texts(page)).toContain('First year Labs: 30%');
 
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('First Labs: 30%');
     await page.keyboard.press('ControlOrMeta+z');
     expect(await texts(page)).toContain('Labs: 30%');
 
-    await page.getByRole('button', {name: 'Redo', exact: true}).click();
-    expect(await texts(page)).toContain('abcLabs: 30%');
+    const redo = page.getByRole('button', {name: 'Redo', exact: true});
+    await redo.click();
+    expect(await texts(page)).toContain('First Labs: 30%');
+    await redo.click();
+    expect(await texts(page)).toContain('First year Labs: 30%');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('First Labs: 30%');
   });
 
   test('undo and redo keep a cancelled composition separate from the next edit', async ({page}) => {

@@ -208,6 +208,9 @@ undo and redo history. A command that runs other commands from its `execute()` q
 manager with `getCommandManager()` on the document. A command can change the selection before it enters the
 history. The manager signals changes in undo and redo availability after updating both stacks.
 
+When typing continues directly after the last insert, the keystrokes share one undo entry until the inserted
+text ends in whitespace. The first insert saves the paragraph or list. Each following key extends the text to redo.
+
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.
 An input method removes the selection when composition starts. If the composition ends without inserting text,
@@ -293,8 +296,8 @@ comes into the DOM are what keep typing fast in long documents.
 - Browsers can choose glyphs from the language of the host page. HarfBuzz measures without that language.
   On a Serbian or Macedonian page, for example, italic Cyrillic in Liberation Serif can have different widths.
 - Paragraphs and bulleted lists are the only nodes so far.
-- Only the top-level nodes near the view are in the DOM, so a single list with thousands of items puts all of its
-  lines in the DOM.
+- The column mounts whole top-level nodes. A visible list puts all its items in the DOM, even those off screen.
+  Typing can slow down in a list with thousands of items.
 - There is no single method yet that returns a whole document as JSON; each node has `toModel()`.
 - The library build has no type declarations yet.
 
