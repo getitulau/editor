@@ -100,6 +100,9 @@ and highlights with the positions of the letters the browser draws. `spec/select
 checks both the caret position and the insertion offset in mixed text, across wraps and in nested lists.
 The interface tests in `e2e/editing.spec.ts` click both sides of a direction boundary, drag across it and
 check clipboard order. They also move by letter and word and replace a keyboard selection.
+The paragraph direction tests change direction from both toolbar layouts, drag across a centered line
+and check the direction of pasted lines, nested bullets and the text in **Read document**. The command
+and layout specs check selected paragraph breaks, undo, redo and reopening the saved model.
 
 After changing the resolver or its tables, run the full Unicode tests as well. Keep the files outside
 the repository. From the [Unicode 18 database](https://www.unicode.org/Public/18.0.0/ucd/), download
@@ -123,7 +126,7 @@ To check that a width matches what the editor draws, render a `Line` and measure
 ## The interface
 
 The interface tests in `e2e/` run on the example site, built as it ships, in a 1440×900 window. The scrolling tests
-run again in a 1076×700 window at twice the pixel density, where the toolbar and the page are tightest.
+run again in a 1076×700 window at twice the pixel density, with the toolbar folded into menus.
 `e2e/helpers.ts` opens the site, reads the text of its paragraphs and list items, and finds the screen point of a
 character to click or drag to. Its `open()` loads the syllabus (`?doc=syllabus`), whose text and layout the tests'
 expectations follow. `e2e/showcase.spec.ts` opens the showcase instead, on every paper size and in the flow layout,

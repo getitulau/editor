@@ -3,8 +3,8 @@
 
 /**
  * @fileoverview The formatting toolbar: undo and redo, the font, bold, italic, underline and strikethrough, subscript
- * and superscript, text and highlight colors, alignment (left, center, right and justified), bulleted lists and indent.
- * When it's too narrow for one row, alignment folds into one menu, and subscript, superscript and the indents into a
+ * and superscript, text and highlight colors, alignment, paragraph direction, lists and indent.
+ * When it's too narrow for one row, alignment gets a menu. Directions, scripts and indents go into a
  * More menu. It's a toolbar in the ARIA sense, so the arrow keys move between its controls. Controls keep the keyboard
  * in the document, and the session gives it back after each action.
  */
@@ -13,15 +13,15 @@ import {Button, Menu, MenuSection, MenuTrigger, Popover, Separator, ToggleButton
 import type {Key, PressEvent, Selection} from 'react-aria-components';
 import {useCallback, useMemo, useRef} from 'react';
 import type {ReactNode} from 'react';
-import {Identifiers, getReadableShortcut} from '../index.ts';
+import {Identifiers, ParagraphDirection, getReadableShortcut} from '../index.ts';
 import type {Alignment} from './editor_session.ts';
 import {ColorPicker} from './color_picker.tsx';
 import {CommandItem} from './command_item.tsx';
 import {FontFamilyPicker, FontSizeField, FontWeightPicker} from './font_controls.tsx';
 import {useEditorSession, useFormat} from './hooks.ts';
 import {AlignCenterIcon, AlignJustifyIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, BulletedListIcon, ChevronDownIcon,
-  IndentIcon, ItalicIcon, MoreIcon, OutdentIcon, RedoIcon, StrikethroughIcon, SubscriptIcon, SuperscriptIcon,
-  UnderlineIcon, UndoIcon} from './icons.tsx';
+  IndentIcon, ItalicIcon, MoreIcon, OutdentIcon, ParagraphDirectionIcon, RedoIcon, StrikethroughIcon,
+  SubscriptIcon, SuperscriptIcon, UnderlineIcon, UndoIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
 import {MENU, MENU_SEPARATOR, MENU_TOOL, POPOVER, SEPARATOR, TOOL, WIDE_MENU_TOOL} from './classes.ts';
 
@@ -32,21 +32,27 @@ const ALIGNMENTS: readonly {value: Alignment, label: string, icon: ReactNode}[] 
   {value: 'justify', label: 'Justify', icon: <AlignJustifyIcon/>},
 ];
 
-// 1044px is the width all the controls need on one row, inside the toolbar's padding. The toolbar is a size
+const DIRECTIONS: readonly {value: ParagraphDirection, label: string, icon: ReactNode}[] = [
+  {value: ParagraphDirection.LTR, label: 'Left-to-right paragraph', icon: <ParagraphDirectionIcon rtl={false}/>},
+  {value: ParagraphDirection.RTL, label: 'Right-to-left paragraph', icon: <ParagraphDirectionIcon rtl/>},
+];
+
+// 1123px is the width all the controls need on one row, inside the toolbar's padding. The toolbar is a size
 // container, so it folds by the width it's given rather than by the window's. Tailwind finds classes by their text,
 // so the width is written out in both.
 /** Hides a control when the toolbar is too narrow for all of them. */
-const WIDE_ONLY = 'iu:@max-[1044px]:hidden';
+const WIDE_ONLY = 'iu:@max-[1123px]:hidden';
 /** Hides a control when the toolbar is wide enough for all of them. */
-const NARROW_ONLY = 'iu:@min-[1044px]:hidden';
+const NARROW_ONLY = 'iu:@min-[1123px]:hidden';
 
 const POINTERS: readonly PressEvent['pointerType'][] = ['mouse', 'pen', 'touch'];
 
+/** Edits text styles, paragraph layout and list structure for the current selection. */
 export function Toolbar() {
   const session = useEditorSession();
-  const {ready, canUndo, canRedo, bold, italic, underline, strikethrough, superscript, subscript, align, list} =
-      useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough', 'superscript',
-          'subscript', 'align', 'list');
+  const {ready, canUndo, canRedo, bold, italic, underline, strikethrough, superscript, subscript, align, direction,
+    list} = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough', 'superscript',
+        'subscript', 'align', 'direction', 'list');
 
   return (
     <AriaToolbar aria-label="Formatting"
@@ -98,6 +104,13 @@ export function Toolbar() {
         </ToolToggle>
       ))}
       <AlignmentMenu/>
+      <Separator orientation="vertical" className={`${SEPARATOR} ${WIDE_ONLY}`}/>
+      {DIRECTIONS.map(({value, label, icon}) => (
+        <ToolToggle key={value} label={label} isSelected={direction === value} isDisabled={!ready} className={WIDE_ONLY}
+            onChange={() => session.setDirection(value)}>
+          {icon}
+        </ToolToggle>
+      ))}
       <Separator orientation="vertical" className={SEPARATOR}/>
       <ToolToggle label="Bulleted list" isSelected={list === true} isDisabled={!ready}
           onChange={() => session.toggleList()}>
@@ -178,10 +191,10 @@ function AlignmentMenu() {
   );
 }
 
-/** Subscript, superscript and the indents as one menu, in place of their buttons. */
+/** Offers scripts, paragraph direction and indentation in a narrow toolbar. */
 function MoreMenu() {
   const session = useEditorSession();
-  const {ready, subscript, superscript} = useFormat('ready', 'subscript', 'superscript');
+  const {ready, subscript, superscript, direction} = useFormat('ready', 'subscript', 'superscript', 'direction');
   const popoverClass = useLayerClass(POPOVER);
   const [buttonProps, onOpenChange] = useFocusAfterMenu();
   const scripts = new Set<Key>([...(subscript ? ['subscript'] : []), ...(superscript ? ['superscript'] : [])]);
@@ -206,13 +219,26 @@ function MoreMenu() {
         <ToolTip label="More formatting"/>
       </TooltipTrigger>
       <Popover className={popoverClass} placement="bottom end" offset={4}>
-        <Menu className={MENU} aria-label="More formatting"
-            onAction={(key) => key === 'indent' ? session.indent() : key === 'outdent' ? session.outdent() : undefined}>
+        <Menu className={MENU} aria-label="More formatting" onAction={key => {
+          if (key === 'indent') {
+            session.indent();
+          } else if (key === 'outdent') {
+            session.outdent();
+          } else if (key === ParagraphDirection.LTR || key === ParagraphDirection.RTL) {
+            session.setDirection(key);
+          }
+        }}>
           <MenuSection selectionMode="multiple" shouldCloseOnSelect selectedKeys={scripts}
               onSelectionChange={changeScripts}>
             <CommandItem id="subscript" label="Subscript" shortcut={Identifiers.SUBSCRIPT} icon={<SubscriptIcon/>}/>
             <CommandItem id="superscript" label="Superscript" shortcut={Identifiers.SUPERSCRIPT}
                 icon={<SuperscriptIcon/>}/>
+          </MenuSection>
+          <Separator className={MENU_SEPARATOR}/>
+          <MenuSection selectionMode="single" selectedKeys={direction ? [direction] : []}>
+            {DIRECTIONS.map(({value, label, icon}) => (
+              <CommandItem key={value} id={value} label={label} icon={icon}/>
+            ))}
           </MenuSection>
           <Separator className={MENU_SEPARATOR}/>
           <MenuSection>

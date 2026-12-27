@@ -9,6 +9,7 @@
 import {WidthNodeStyle} from './style/node/width_node_style.ts';
 import {BackgroundColorTextStyle} from './style/text/background_color_text_style.ts';
 import {ColorTextStyle} from './style/text/color_text_style.ts';
+import {DirectionNodeStyle} from './style/node/direction_node_style.ts';
 import {FontTextStyle} from './style/text/font_text_style.ts';
 import {IndentNodeStyle} from './style/node/indent_node_style.ts';
 import {NodeStyle} from './style/node/node_style.ts';
@@ -77,6 +78,7 @@ export const env: Environment = {
 
   'nodeStyles': {
     [NodeStyle.TEXT_ALIGN]: new TextAlignNodeStyle(),
+    [NodeStyle.DIRECTION]: new DirectionNodeStyle(),
     [NodeStyle.INDENT]: new IndentNodeStyle(),
     [NodeStyle.WIDTH]: new WidthNodeStyle(),
   },

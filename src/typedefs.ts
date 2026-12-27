@@ -125,8 +125,11 @@ export interface NodeContentModel {
  * several nodes can be merged key by key: a style they don't share becomes null.
  */
 export class NodeStylesModel {
-  /** Text alignment. */
+  /** Text alignment. When unset, the line starts on the paragraph's reading side. */
   textAlign: TextAlign | null = null;
+
+  /** Base direction of a paragraph or list item. */
+  direction: ParagraphDirection | null = null;
 
   /** Indent, in pixels. Indenting adds 50. */
   indent: number | null = null;
@@ -247,3 +250,11 @@ export const TextAlign = {
 } as const;
 
 export type TextAlign = typeof TextAlign[keyof typeof TextAlign];
+
+/** The reading order of a paragraph, independent of its alignment. */
+export const ParagraphDirection = {
+  LTR: 'ltr',
+  RTL: 'rtl',
+} as const;
+
+export type ParagraphDirection = typeof ParagraphDirection[keyof typeof ParagraphDirection];

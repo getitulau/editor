@@ -19,7 +19,7 @@
 import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {DIRECTIONS} from '../base.ts';
-import {ContentTextStyleConfiguration, TextAlign} from '../typedefs.ts';
+import {ContentTextStyleConfiguration, ParagraphDirection, TextAlign} from '../typedefs.ts';
 import {FontWidthCalculator} from '../fonts/font_width_calculator.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {LineLayout} from './line_layout.ts';
@@ -37,7 +37,7 @@ import type {
   ContentStylesModel, ContentTextStyleConfigurations, FontConfiguration, NodeContentModel, NodeStylesModel,
   OffsetsModel, StyleModelBase, TextStyleConfigurations,
 } from '../typedefs.ts';
-import type {NodeStyle} from '../style/node/node_style.ts';
+import {NodeStyle} from '../style/node/node_style.ts';
 import type {NodeStyleConfiguration} from '../style/node/base_node_style.ts';
 import type {CharacterSize, LineExtent} from '../fonts/font_width_calculator.ts';
 
@@ -167,19 +167,38 @@ export class Content {
     this.resetCache();
 
     this.nodeStyles[nodeStyle] = configuration;
+    if (nodeStyle === NodeStyle.DIRECTION) {
+      this.levels = undefined;
+    }
   }
 
-  /**
-   * @return The node style's configuration.
-   */
-  getNodeStyle<K extends NodeStyle>(nodeStyle: K): NodeStylesModel[K] {
-    return this.nodeStyles[nodeStyle];
+  /** Returns the paragraph direction, including for empty or neutral text. */
+  getDirection(): ParagraphDirection {
+    return this.isRightToLeft() ? ParagraphDirection.RTL : ParagraphDirection.LTR;
   }
 
-  getTextAlign(): TextAlign | null {
-    return this.nodeStyles.textAlign;
+  /** Whether the paragraph reads right to left, regardless of the direction of individual runs. */
+  isRightToLeft(): boolean {
+    return this.nodeStyles.direction === ParagraphDirection.RTL;
   }
 
+  /** The alignment of this paragraph, including the default for its reading direction. */
+  getTextAlign(): TextAlign {
+    return this.nodeStyles.textAlign ?? (this.isRightToLeft() ? TextAlign.RIGHT : TextAlign.LEFT);
+  }
+
+  /** Justification leaves a short final line against the reading edge. */
+  getLineAlignment(): TextAlign {
+    const align = this.getTextAlign();
+    return align === TextAlign.JUSTIFY && this.isRightToLeft() ? TextAlign.RIGHT : align;
+  }
+
+  /** Returns the effective styles without making the default alignment explicit. */
+  getResolvedNodeStyles(): NodeStylesModel {
+    return this.nodeStyles.textAlign == null ? {...this.nodeStyles, textAlign: this.getTextAlign()} : this.nodeStyles;
+  }
+
+  /** Returns the specified styles, preserving an unset alignment for copies and undo. */
   getNodeStyles(): NodeStylesModel {
     return this.nodeStyles;
   }
@@ -543,7 +562,8 @@ export class Content {
       let offset = contentMatrix[i];
       let content = this.getContentAt(offset.startOffset, offset.endOffset);
       content.setJustifyOffset(offset.justifyOffset);
-      content.levels = levels && lineLevels(levels, offset.startOffset, offset.endOffset, content.textCodePoints);
+      content.levels = levels && lineLevels(levels, offset.startOffset, offset.endOffset, content.textCodePoints,
+          this.getDirection());
       if (offset.endOffset > offset.startOffset) {
         content.charsSizeMapCache = charsSizeMap.slice(offset.startOffset, offset.endOffset);
       }
@@ -1257,8 +1277,9 @@ export class Content {
     // Wrap everything in a span with the node styles.
     const rootElement = createElement('span');
     rootElement.classList.add(Content.CSS_CLASS);
-    setStyle(rootElement,
-        BaseNodeStyle.getStylesheetsMapFor(env['nodeStyles'], this.nodeStyles, APPLICABLE_AREA.CONTENT));
+    const align = this.getLineAlignment();
+    const lineStyles = align === this.nodeStyles.textAlign ? this.nodeStyles : {...this.nodeStyles, textAlign: align};
+    setStyle(rootElement, BaseNodeStyle.getStylesheetsMapFor(env['nodeStyles'], lineStyles, APPLICABLE_AREA.CONTENT));
     if (forDisplay && (this.hasContent() || this.defaultStyles[TextStyle.FONT])) {
       rootElement.style.height = this.getHeight() + 'px';
     }
@@ -1272,8 +1293,8 @@ export class Content {
       visualOrder(segments).forEach((index, order) => {
         const span = children[index] as HTMLElement;
         span.style.order = String(order);
-        span.dir = segments[index] % 2 ? 'rtl' : 'ltr';
-        if (order === 0) {
+        span.dir = segments[index] % 2 ? ParagraphDirection.RTL : ParagraphDirection.LTR;
+        if (order === (this.isRightToLeft() ? segments.length - 1 : 0)) {
           span.setAttribute('data-first', '');
         }
       });
@@ -1428,7 +1449,7 @@ export class Content {
   /** Resolves the paragraph once, keeping each grapheme together at the level of its base. */
   private getLevels(): Uint8Array | null {
     if (this.levels === undefined) {
-      const levels = paragraphLevels(this.text, this.textCodePoints);
+      const levels = paragraphLevels(this.text, this.textCodePoints, this.getDirection());
       if (levels) {
         this.graphemeInteriors ??= graphemeInteriors(this.text);
         for (const offset of this.graphemeInteriors) {
@@ -1449,7 +1470,7 @@ export class Content {
     const nodeStyles = env['nodeStyles'];
 
     for (let nodeStyle in nodeStyles) {
-      if (!model.hasOwnProperty(nodeStyle)) {
+      if (styles[nodeStyle] == null) {
         styles[nodeStyle] = nodeStyles[nodeStyle].getDefaultConfiguration(APPLICABLE_AREA.CONTENT);
       }
     }

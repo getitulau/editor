@@ -15,7 +15,7 @@ interface Interval {
   width: number;
 }
 
-/** Word stops use paragraph offsets. On Windows Ctrl+Right stops on the near side of the next word. */
+/** Word stops use paragraph offsets. On Windows moving forward stops at the next word. */
 interface WordStep {
   content: Content;
   lineStart: number;
@@ -46,12 +46,14 @@ const EPSILON = 1e-6;
 export class LineLayout {
   private readonly content: Content;
   private readonly runs: Run[];
+  private readonly rtl: boolean;
   private readonly width: number;
   private readonly levels: Uint8Array | null;
 
   /** Places equal-level runs in visual order, with the origin at the left edge of the text. */
   constructor(content: Content, levels: Uint8Array | null) {
     this.content = content;
+    this.rtl = content.isRightToLeft();
     this.levels = levels;
     const starts = runStarts(levels);
     const order = levels ? visualOrder(starts.map(start => levels[start])) : [0];
@@ -77,10 +79,10 @@ export class LineLayout {
   /** Returns the keyboard position of an offset, including the two outside edges of the line. */
   keyboardX(offset: number): number {
     if (offset === 0) {
-      return 0;
+      return this.rtl ? this.width : 0;
     }
     if (offset === this.content.getLength()) {
-      return this.width;
+      return this.rtl ? 0 : this.width;
     }
     for (let i = 0; i < this.runs.length; ++i) {
       const run = this.runs[i];
@@ -97,8 +99,8 @@ export class LineLayout {
   /** Chooses the endpoint on the requested side, keeping a partial selection on its own run's edges. */
   collapse(start: number, end: number, right: boolean): LinePosition {
     const run = this.runs.find(run => run.start <= start && end <= run.end);
-    if (run?.rtl && (this.runs.length === 1 || run.start < start || end < run.end)) {
-      const offset = right ? start : end;
+    if (run && (this.runs.length === 1 || run.start < start || end < run.end)) {
+      const offset = right === run.rtl ? start : end;
       return {offset, x: this.edge(run, offset)};
     }
     const first = this.keyboardX(start);
@@ -162,13 +164,12 @@ export class LineLayout {
   /** Finds the nearer edge of the grapheme under the pointer. Beyond the text it gives the line's start or end. */
   hit(x: number, origin = 0): LineHit {
     const length = this.content.getLength();
-    if (x < origin || length === 0) {
-      return {offset: 0, x: origin, character: 0};
+    if (x < origin || x > origin + this.width || length === 0) {
+      const right = x > origin;
+      const offset = right === this.rtl ? 0 : length;
+      return {offset, x: origin + (right ? this.width : 0), character: Math.max(0, offset - 1)};
     }
-    const run = this.runs.find(run => x <= origin + run.left + run.width);
-    if (!run) {
-      return {offset: length, x: origin + this.width, character: length - 1};
-    }
+    const run = this.runs.find(run => x <= origin + run.left + run.width) ?? this.runs[this.runs.length - 1];
     // Include the origin in the sum so an exact midpoint stays on the same side after rounding.
     let edge = origin + run.left + (run.rtl ? run.width : 0);
     for (let start = run.start; start < run.end;) {
@@ -199,6 +200,9 @@ export class LineLayout {
       }
     }
 
+    if (extra && this.rtl) {
+      add(-extra, 0);
+    }
     for (const run of this.runs) {
       const from = Math.max(start, run.start);
       const to = Math.min(end, run.end);
@@ -208,7 +212,7 @@ export class LineLayout {
         add(Math.min(a, b), Math.max(a, b));
       }
     }
-    if (extra) {
+    if (extra && !this.rtl) {
       add(this.width, this.width + extra);
     }
     return bands;
@@ -237,7 +241,7 @@ export class LineLayout {
         return first < last && this.content.getOffsetWidth(first, last) > 0;
       }
     }
-    return right ? end > this.content.getLength() : start < 0;
+    return right !== this.rtl ? end > this.content.getLength() : start < 0;
   }
 
   /** Each shared edge has one keyboard stop, independent of the direction of the step. */
@@ -248,14 +252,16 @@ export class LineLayout {
     const before = this.runs[index - 1];
     const after = this.runs[index];
     if (!before || !after || !after.left) {
-      return after ? 0 : this.content.getLength();
+      const atLeft = !!after;
+      return atLeft === this.rtl ? this.content.getLength() : 0;
     }
-    // Prefer the outer run. A number enclosed on both sides by the same RTL level keeps its own edges.
+    // Prefer the outer run. A left-to-right run inside an embedded right-to-left phrase keeps its own edges.
     const levels = this.levels!;
-    if (enclosedLeftToRight(before, levels)) {
+    const base = this.rtl ? 1 : 0;
+    if (enclosedLeftToRight(before, levels, base)) {
       return before.end;
     }
-    if (enclosedLeftToRight(after, levels)) {
+    if (enclosedLeftToRight(after, levels, base)) {
       return after.start;
     }
     if (levels[before.start] < levels[after.start]) {
@@ -273,7 +279,7 @@ export class LineLayout {
 }
 
 /** Checks both logical neighbors so an embedded run at a line edge cannot claim the outer stop twice. */
-function enclosedLeftToRight(run: Run, levels: Uint8Array): boolean {
+function enclosedLeftToRight(run: Run, levels: Uint8Array, base: number): boolean {
   const outer = levels[run.start] - 1;
-  return !run.rtl && levels[run.start - 1] === outer && levels[run.end] === outer;
+  return !run.rtl && outer > base && levels[run.start - 1] === outer && levels[run.end] === outer;
 }

@@ -19,6 +19,7 @@ import {ImeEvent} from './ime_event.ts';
 import {InsertContentCommand} from '../command/insert_content_command.ts';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
+import {ParagraphDirection} from '../typedefs.ts';
 import {RemoveCommand} from '../command/remove_command.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SelectionSource} from '../selection/selection_changed_event.ts';
@@ -305,6 +306,11 @@ export class TypingHandler extends Component {
     const selection = this.selection;
     const input = this.getElement()!;
 
+    const focus = selection.getSelectionRange()?.getEndRangeOffset().getNodeOffsetInfo();
+    const direction = focus?.getLine().getContent().getDirection() ?? ParagraphDirection.LTR;
+    if (input.getAttribute('dir') !== direction) {
+      input.setAttribute('dir', direction);
+    }
     const caret = selection.getCaret().getElement()!;
     const caretLeft = caret.offsetLeft;
 

@@ -7,7 +7,7 @@
  * components are Line objects) and implements editing, measuring and selection
  * for it. Subclasses add their node type, CSS class and how they split.
  */
-import {APPLICABLE_AREA, BaseNodeStyle, type NodeStyleConfiguration} from '../style/node/base_node_style.ts';
+import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
 import {BranchNode} from './branch_node.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
@@ -25,7 +25,7 @@ import {Range} from '../range/range.ts';
 import {env} from '../env.ts';
 import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
-import {equals, isObject, unsafeClone} from '../utils/object.ts';
+import {unsafeClone} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
 import {platform} from '../utils/user_agent.ts';
 import type {Rect} from '../utils/math.ts';
@@ -94,14 +94,9 @@ export class LeafNode extends Node {
    * @param startLineIndex The edited line. Text can move back one line and direction can change even earlier.
    */
   override renderContent(startLineIndex = 0): void {
-    const selectionRange = this.selectionRange;
-    let selectionStart: number | undefined;
-    let selectionEnd: number | undefined;
-
-    // Remove the selection while the lines change, and select the same range again after.
-    if (selectionRange) {
-      selectionStart = selectionRange.getStartOffset().getNodeOffset();
-      selectionEnd = selectionRange.getEndOffset().getNodeOffset();
+    // A selected break has no text. Keep its highlight and the endpoints while the lines change.
+    const selection = this.selectionArgs;
+    if (selection) {
       this.unselect();
     }
 
@@ -144,8 +139,8 @@ export class LeafNode extends Node {
       this.addChild(new Line(content), true);
     }
 
-    if (selectionRange) {
-      this.select(selectionStart, selectionEnd);
+    if (selection) {
+      this.select(...selection);
     }
   }
 
@@ -156,6 +151,13 @@ export class LeafNode extends Node {
   protected setNodeStyles(target?: Element): void {
     // TODO: Skip the update when the element already has these styles.
     const element = target || this.getElement();
+    const direction = this.content.getDirection();
+    if (element && element.getAttribute('dir') !== direction) {
+      element.setAttribute('dir', direction);
+    }
+    if (target) {
+      setStyle(target, {textAlign: this.content.getTextAlign()});
+    }
     const nodeStyles = BaseNodeStyle.getStylesheetsMapFor(
         env['nodeStyles'], this.content.getNodeStyles(), APPLICABLE_AREA.LEAF_NODE, this.getNodeType());
     setStyle(element, nodeStyles);
@@ -174,7 +176,7 @@ export class LeafNode extends Node {
    * @param endOffset Ignored.
    */
   override getNodeStyles(startOffset?: number, endOffset?: number): NodeStylesModel {
-    return this.getContent().getNodeStyles();
+    return this.content.getResolvedNodeStyles();
   }
 
   override getContentAt(startOffset: number, endOffset?: number): Content {
@@ -381,31 +383,32 @@ export class LeafNode extends Node {
   moveHorizontally(from: RangeOffset, right: boolean, byWord: boolean): RangeOffset | null {
     this.requestAttach();
     const info = from.getNodeOffsetInfo();
-    const near = right && platform.isWindows;
+    const forward = right !== this.content.isRightToLeft();
+    const near = forward && platform.isWindows;
     let index = info.getLineIndex();
     let start = info.getNodeOffset() - info.getLineOffset();
     let line = info.getLine();
     while (true) {
       const length = line.getContent().getLength();
-      const end = right ? length : 0;
+      const end = forward ? length : 0;
       const origin = line.getContentStartX();
       const layout = line.getContent().getLineLayout();
       // Enter a new line from outside so a word stop at its very first edge counts.
       const x = line === info.getLine() ? from.getNodeBounds().left - origin : right ? -Infinity : Infinity;
       const word = byWord ? {content: this.content, lineStart: start, near} : undefined;
       const position = layout.move(info.getLineOffset(), x, right, word);
-      const next = this.getChildAt(index + (right ? 1 : -1));
+      const next = this.getChildAt(index + (forward ? 1 : -1));
       if (next && word && !near && (!position || position.offset === end)) {
-        const across = this.wrappedWordEdge(start + end, right);
+        const across = this.wrappedWordEdge(start + end, forward);
         if (across) {
           return across;
         }
       }
       if (position) {
         // The last boundary on a wrapped line is also the start of the next one.
-        if (right && next && position.offset === length) {
+        if (forward && next && position.offset === length) {
           return this.createRangeOffset(new NodeOffsetInfo(this, next, index + 1, 0, start + length),
-              next.getContentStartX());
+              next.getContentStartX() + next.getContent().getLineLayout().keyboardX(0));
         }
         const target = new NodeOffsetInfo(this, line, index, position.offset, start + position.offset);
         return this.createRangeOffset(target, origin + position.x);
@@ -418,8 +421,8 @@ export class LeafNode extends Node {
         }
         return null;
       }
-      index += right ? 1 : -1;
-      start += right ? length : -next.getContent().getLength();
+      index += forward ? 1 : -1;
+      start += forward ? length : -next.getContent().getLength();
       line = next;
     }
   }
@@ -481,12 +484,12 @@ export class LeafNode extends Node {
   }
 
   /** A word split across lines has only two word stops, even when each part runs right to left. */
-  private wrappedWordEdge(boundary: number, right: boolean): RangeOffset | null {
+  private wrappedWordEdge(boundary: number, forward: boolean): RangeOffset | null {
     const word = wordRangeAt(this.content, boundary);
     if (!word || word.start === boundary) {
       return null;
     }
-    const target = this.getOffsetInfo(right ? word.end : word.start)!;
+    const target = this.getOffsetInfo(forward ? word.end : word.start)!;
     const line = target.getLine();
     const x = line.getContent().getLineLayout().keyboardX(target.getLineOffset());
     return this.createRangeOffset(target, line.getContentStartX() + x);
@@ -593,33 +596,10 @@ export class LeafNode extends Node {
    * @param nodeStyle Node style.
    * @param configuration The style's configuration.
    */
-  override applyNodeStyle(nodeStyle: NodeStyle, configuration: NodeStyleConfiguration | null): void {
-    const content = this.content;
-    const currentConfiguration = content.getNodeStyle(nodeStyle);
-    const isConfigurationChanged =
-        isObject(currentConfiguration) ?
-            !equals(currentConfiguration, configuration as object) :
-            currentConfiguration !== configuration;
-
-    if (isConfigurationChanged) {
-      this.content.setNodeStyle(nodeStyle, configuration as NodeStylesModel[NodeStyle]);
-
-      const selectionRange = this.selectionRange;
-      let selectionStart: number | undefined;
-      let selectionEnd: number | undefined;
-
-      // Remove the selection while the lines change, and select the same range again after.
-      if (selectionRange) {
-        selectionStart = selectionRange.getStartOffset().getNodeOffset();
-        selectionEnd = selectionRange.getEndOffset().getNodeOffset();
-        this.unselect();
-      }
-
+  override applyNodeStyle<K extends NodeStyle>(nodeStyle: K, configuration: NodeStylesModel[K]): void {
+    if (this.content.getNodeStyles()[nodeStyle] !== configuration) {
+      this.content.setNodeStyle(nodeStyle, configuration);
       this.dispatchEvent(new ContentRenderingReadyEvent(this));
-
-      if (selectionRange) {
-        this.select(selectionStart, selectionEnd);
-      }
     }
   }
 
@@ -857,7 +837,7 @@ export class LeafNode extends Node {
       width += documentSettings?.getContentWidthPixel() ?? 0;
     }
 
-    width -= this.getNodeStyles().indent ?? 0;
+    width -= this.content.getNodeStyles().indent ?? 0;
 
     return width;
   }

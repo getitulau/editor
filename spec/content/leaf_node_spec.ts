@@ -2523,7 +2523,7 @@ describe('LeafNode', () => {
       const content = new Content(text, textStyles, nodeStyles);
       const leafNode = new LeafNodeWrapper(content);
       const expectedHtml =
-          `<div>`+
+          `<div dir="ltr" style="text-align: center;">`+
             `<span class="itulau-line-content" style="justify-content: center;">` +
               `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:400;font-style:normal">𐐀Lorem 𝌆iPsum DOLOR 𝌆sit amet.</span>` +

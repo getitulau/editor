@@ -518,14 +518,17 @@ export class Selection extends EventTarget {
       return false;
     }
 
-    const right = e.keyCode === KeyCodes.RIGHT || e.keyCode === KeyCodes.END;
+    const right = e.keyCode === KeyCodes.RIGHT;
     const byWord = platform.isMac ? e.altKey : e.ctrlKey;
     const from = range.getEndRangeOffset();
     let to: RangeOffset | null;
     if (!arrow || (platform.isMac && e.metaKey)) {
-      to = lineEdge(from, right);
+      const rtl = from.getNodeOffsetInfo().getLine().getContent().isRightToLeft();
+      to = lineEdge(from, arrow ? right !== rtl : e.keyCode === KeyCodes.END);
     } else if (e.shiftKey) {
-      to = this.extendHorizontally(range, right, byWord);
+      // Stay in the anchor's reading order even when the focus crosses into a different paragraph.
+      const rtl = range.getStartRangeOffset().getNodeOffsetInfo().getLine().getContent().isRightToLeft();
+      to = this.extendHorizontally(range, right !== rtl, byWord);
     } else if (range.isCollapsed()) {
       to = this.moveHorizontally(from, right, byWord);
     } else {
@@ -557,12 +560,13 @@ export class Selection extends EventTarget {
     }
 
     const start = info.getRootNodeOffset() - info.getNodeOffset();
-    const across = start + (right ? leaf.getLength() + 1 : -1);
+    const forward = right !== leaf.getContent().isRightToLeft();
+    const across = start + (forward ? leaf.getLength() + 1 : -1);
     if (across >= 0 && across <= root.getLength()) {
       return keyboardEdge(root.getRangeOffsetForOffset(across)!);
     }
-    const neighbor = this.document.getNodeAt(this.document.indexOfNode(root) + (right ? 1 : -1));
-    return neighbor ? keyboardEdge(neighbor.getRangeOffsetForOffset(right ? 0 : neighbor.getLength())!) : null;
+    const neighbor = this.document.getNodeAt(this.document.indexOfNode(root) + (forward ? 1 : -1));
+    return neighbor ? keyboardEdge(neighbor.getRangeOffsetForOffset(forward ? 0 : neighbor.getLength())!) : null;
   }
 
   /** Shrinks to the endpoint on the chosen side, even inside a right-to-left word. */
@@ -571,7 +575,8 @@ export class Selection extends EventTarget {
     const first = topOffset.getNodeOffsetInfo();
     const last = bottomOffset.getNodeOffsetInfo();
     if (first.getLine() !== last.getLine()) {
-      return keyboardEdge(right ? bottomOffset : topOffset);
+      const rtl = first.getLine().getContent().isRightToLeft();
+      return keyboardEdge(right !== rtl ? bottomOffset : topOffset);
     }
     const layout = first.getLine().getContent().getLineLayout();
     const target = layout.collapse(first.getLineOffset(), last.getLineOffset(), right);
@@ -579,12 +584,12 @@ export class Selection extends EventTarget {
   }
 
   /** Extends by a grapheme or a word in document order, including breaks crossed between nodes. */
-  private extendHorizontally(range: Range, right: boolean, byWord: boolean): RangeOffset | null {
+  private extendHorizontally(range: Range, forward: boolean, byWord: boolean): RangeOffset | null {
     const info = range.getEndRangeOffset().getNodeOffsetInfo();
     const root = info.getRootNode();
     const offset = info.getRootNodeOffset();
     const unit = byWord ? GRANULARITY.WORD : GRANULARITY.CHAR;
-    if (right) {
+    if (forward) {
       if (offset < root.getLength()) {
         return root.getRangeOffsetAround(offset, DIRECTIONS.FORWARD, unit);
       }
@@ -1604,17 +1609,17 @@ function graphemeBoundary(offset: RangeOffset, direction: DIRECTIONS): RangeOffs
 }
 
 /** Places Home and End at the outer edges, stopping before a space that wraps the line. */
-function lineEdge(from: RangeOffset, right: boolean): RangeOffset {
+function lineEdge(from: RangeOffset, end: boolean): RangeOffset {
   const info = from.getNodeOffsetInfo();
   const content = info.getLine().getContent();
   let offset = info.getRootNodeOffset() - info.getLineOffset();
-  if (right) {
+  if (end) {
     offset += content.getLength();
     if (info.getLineIndex() + 1 < info.getNode().getChildCount() && /\s$/.test(content.getText())) {
       --offset;
     }
   }
-  return keyboardEdge(info.getRootNode().getRangeOffsetForOffset(offset, right)!);
+  return keyboardEdge(info.getRootNode().getRangeOffsetForOffset(offset, end)!);
 }
 
 /** Chooses the keyboard side of a direction boundary without changing the insertion style. */

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The indent node style: a left margin on paragraphs and lists, in pixels. A list starts one indent
- * step in.
+ * @fileoverview Indentation in pixels from a paragraph's reading edge. A list's items can read in opposite
+ * directions, so each item places its own indent.
  */
 import {APPLICABLE_AREA, BaseNodeStyle} from './base_node_style.ts';
 import {NodeType} from '../../content/node_type.ts';
@@ -33,18 +33,11 @@ export class IndentNodeStyle extends BaseNodeStyle {
    * @param configuration Indent in pixels
    * @param area LEAF_NODE or BRANCH_NODE
    * @param nodeType Type of the node
-   * @return The left margin for a paragraph or a list, nothing for other nodes.
+   * @return The paragraph's margin on its reading side.
    */
   override getNodeStylesMap(configuration: NodeStyleConfiguration, area: APPLICABLE_AREA, nodeType: NodeType):
       Record<string, string> {
-    switch (nodeType) {
-      case NodeType.PARAGRAPH:
-      case NodeType.LIST:
-        return {'marginLeft': `${configuration}px`};
-
-      default:
-        return {};
-    }
+    return nodeType === NodeType.PARAGRAPH ? {marginInlineStart: configuration + 'px'} : {};
   }
 
   /**

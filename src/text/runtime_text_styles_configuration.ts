@@ -79,8 +79,10 @@ export class RuntimeTextStylesConfiguration extends EventTarget {
 
   /** Applies a node style to the nodes the selection touches. */
   setNodeStyleConfiguration<K extends NodeStyle>(nodeStyle: K, configuration: NodeStylesModel[K]): void {
-    this.nodeStyles[nodeStyle] = configuration;
-    this.selection!.updateNodeStyle(nodeStyle, configuration);
+    const selection = this.selection!;
+    selection.updateNodeStyle(nodeStyle, configuration);
+    // A change of direction can also change the default alignment.
+    this.nodeStyles = selection.getNodeStyles()!;
     this.dispatchEvent(RuntimeTextStylesConfigurationEventType.NODE_STYLE_CONFIGURATION_CHANGE);
   }
 

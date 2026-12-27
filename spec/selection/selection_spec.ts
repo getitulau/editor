@@ -2443,7 +2443,7 @@ describe('Selection', () => {
   describe('test .toHtml', () => {
     it('should return HTML string of selected content', () => {
       const expectedResult =
-          `<p style="margin-left: 0px; width: auto;">` +
+          `<p dir="ltr" style="text-align: left; margin-inline-start: 0px; width: auto;">` +
             `<span class="itulau-line-content" style="justify-content: flex-start;">` +
               `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,z` +
@@ -2480,19 +2480,22 @@ describe('Selection', () => {
                   `font-style:normal">.</span>` +
             `</span>` +
           `</p>` +
-          `<ul style="margin-left: 0px; width: auto;">` +
-            `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+          `<ul dir="ltr" style="margin-inline-start: 0px; width: auto;">` +
+            `<li dir="ltr" style="text-align: left;">` +
+              `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                 `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
                 `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
-            `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+            `<li dir="ltr" style="text-align: left;">` +
+              `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                 `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
                 `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
-            `<ul style="margin-left: 50px; width: auto;">` +
-              `<li><span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
+            `<ul dir="ltr" style="margin-inline-start: 50px; width: auto;">` +
+              `<li dir="ltr" style="text-align: left;">` +
+                `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
                   `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
                   `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
                   `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +

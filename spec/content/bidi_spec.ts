@@ -8,7 +8,8 @@ import {Content} from '../../src/content/content.ts';
 import {Line} from '../../src/content/line.ts';
 import {ListItem} from '../../src/content/list_item.ts';
 import {Paragraph} from '../../src/content/paragraph.ts';
-import {TextAlign} from '../../src/typedefs.ts';
+import {NodeStyle} from '../../src/style/node/node_style.ts';
+import {ParagraphDirection, TextAlign} from '../../src/typedefs.ts';
 
 /** Returns the painted rectangle of each character in logical order, across style boundaries. */
 function glyphs(line: Line): DOMRect[] {
@@ -58,6 +59,34 @@ describe('Bidirectional lines', () => {
   }
 
   afterEach(() => line.dispose());
+
+  it.each([TextAlign.LEFT, TextAlign.CENTER, TextAlign.RIGHT, TextAlign.JUSTIFY])(
+      'measures RTL text, trimmed spaces and the break together with %s alignment', (align) => {
+        const content = paragraph('אב abc!  ', align);
+        content.setNodeStyle(NodeStyle.DIRECTION, ParagraphDirection.RTL);
+        draw(content);
+        const box = line.getElementStrict().getBoundingClientRect();
+        const letters = glyphs(line);
+        const start = letters[0].right;
+        const end = letters[6].left;
+        if (align === TextAlign.LEFT) {
+          expectEdge(end, box.left);
+        } else if (align === TextAlign.CENTER) {
+          expectEdge((start + end) / 2, box.left + box.width / 2);
+        } else {
+          expectEdge(start, box.right);
+        }
+        expect(letters[3].left).toBeLessThan(letters[5].left);
+        expectEdge(line.getCaretBounds(0, 0).left + box.left, start);
+        expectEdge(line.getCaretBounds(7, 0).left + box.left, end);
+        expect(line.hit(letters[0].left + 2 - box.left).offset).toBe(1);
+        expect(line.hit(start + 20 - box.left).offset).toBe(0);
+        expect(line.hit(end - 50 - box.left).offset).toBe(9);
+        line.select(0, 9, true);
+        expect(highlights(line)).toHaveLength(1);
+        expectEdge(highlights(line)[0].right, start);
+        expectEdge(highlights(line)[0].left, end - content.getTrailingWhitespaceWidth() - 10);
+      });
 
   it('highlights only the selected letters, joining adjacent pieces without rounding', () => {
     draw(paragraph('ab אבג cd'));

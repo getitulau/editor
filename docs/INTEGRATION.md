@@ -120,17 +120,24 @@ again before opening the first document. A longer list costs more time and memor
 Every change is a command, run by the document's command manager, which also keeps undo and redo.
 
 ```js
-import {FontDetails, FontStylesCommand, JustifyCommand, TextAlign} from '@itulau/editor';
+import {
+  DirectionCommand, FontDetails, FontStylesCommand, JustifyCommand, ParagraphDirection, TextAlign,
+} from '@itulau/editor';
 
 const commands = editor.getDocument().getCommandManager();
 commands.executeCommand(new FontStylesCommand(new FontDetails(undefined, undefined, undefined, '700'))); // bold
+commands.executeCommand(new DirectionCommand(ParagraphDirection.RTL));
 commands.executeCommand(new JustifyCommand(TextAlign.CENTER));
 commands.undo();
 ```
 
 A command applies to the selection. The commands in the public entry point are `FontStylesCommand` (font family,
 size, weight and style), `TextStyleCommand` (color, highlight, underline, strikethrough), `SubscriptCommand`,
-`SuperscriptCommand`, `JustifyCommand`, `IndentCommand`, `OutdentCommand` and `ListCommand`.
+`SuperscriptCommand`, `DirectionCommand`, `JustifyCommand`, `IndentCommand`, `OutdentCommand` and `ListCommand`.
+
+`DirectionCommand` takes `ParagraphDirection.LTR` (`'ltr'`) or `ParagraphDirection.RTL` (`'rtl'`). It changes the
+paragraphs and list items the selection touches. With a caret it changes just the current paragraph or item.
+It preserves explicit alignment.
 
 Load a family before applying it. If a font command requests an unloaded family, the document stays
 unchanged. The command manager logs the `FontLoadError`. A `try` block around `executeCommand()` won't catch it.
@@ -163,7 +170,7 @@ next or previous control instead; tell keyboard users so, as the ready-made edit
 ## The React component
 
 `@itulau/editor/react` has a ready-made editor: a title bar with the document's title and a theme switch, a menu
-bar, a toolbar (font, weight, size, colors, alignment, lists and indent), a side panel with the layout, the paper and
+bar, a toolbar (fonts, colors, alignment, direction, lists and indent), a side panel with the layout, the paper and
 the pages as thumbnails, the pages, and a status bar, in a light or dark theme. It needs React and React DOM 19.
 
 ```tsx
@@ -190,12 +197,12 @@ export function SyllabusEditor({model}) {
 - **Reading.** The status bar includes `ReadDocumentButton`. In a layout without the status bar, render this
   button when `useFormat('ready').ready` is true. It opens a read-only dialog with the full text. Escape and
   **Back to editing** return to the original selection and scroll position.
-  To build a reader of your own, call `session.readingText()` when it opens. Each `ReadingBlock` is a string
-  for a paragraph or an array for a list. Inside a list, strings are items and arrays are nested lists.
-  The snapshot keeps the original spacing and omits formatting.
+  To build a reader of your own, call `session.readingText()` when it opens. A `ReadingBlock` is
+  `{text, direction}` for a paragraph or list item, or an array of blocks for a list. Put `direction`
+  on the element's `dir` attribute. The snapshot preserves spacing and nesting and omits visual styles.
 - **The toolbar's width.** `Toolbar` takes the width its container gives it, as a block does, and never sizes itself
   to its controls. When that width is too narrow for all of them on one row, alignment folds into one menu, and
-  subscript, superscript and the indents into a More menu.
+  subscript, superscript, paragraph direction and the indents go into **More formatting**.
 - **Styles.** The interface is styled with Tailwind CSS v4, and `styles/ui.css` is already compiled: a host needs no
   Tailwind of its own. Its utilities have an `iu:` prefix and it has no reset, so it doesn't clash with a host's
   Tailwind. Its colors are CSS variables on `.itulau-ui` (`--itulau-ui-surface`, `--itulau-ui-accent` and the rest);
@@ -207,6 +214,10 @@ export function SyllabusEditor({model}) {
   `useFormat('currentNode', 'collapsed')`, `currentNode` is the zero-based index of the item where the selection
   starts, or `-1` if there is no such item. `collapsed` is `true` for a caret and `false` for a selected range.
   The session (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setLayout(true)`.
+  Read `useFormat('direction', 'align')` to show reading direction and effective alignment. Either field
+  is `null` when the selected paragraphs disagree on that value. Call `session.setDirection(ParagraphDirection.RTL)`
+  or `session.setDirection(ParagraphDirection.LTR)` to change direction. Use `session.setAlignment('center')`
+  to center the text.
 - **Counts.** `useOutline().words` counts words and numbers with the browser's word segmenter. Punctuation on
   its own and emoji add no words. `characters` counts graphemes, including each typed space. A letter with
   combining marks or a joined emoji counts once. Neither count includes paragraph breaks or the separators

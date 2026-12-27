@@ -8,6 +8,7 @@
 
 export const NodeStyle = {
   TEXT_ALIGN: 'textAlign',
+  DIRECTION: 'direction',
   INDENT: 'indent',
   WIDTH: 'width',
 } as const;

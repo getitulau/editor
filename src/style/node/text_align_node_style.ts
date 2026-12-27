@@ -3,12 +3,11 @@
 
 /**
  * @fileoverview The text alignment node style. A line's content is a flex box, so alignment sets its
- * justify-content. TextAlign.JUSTIFY sets nothing, so justified text lines up on the left.
+ * justify-content. An unset alignment follows the paragraph's direction.
  */
 import {APPLICABLE_AREA, BaseNodeStyle} from './base_node_style.ts';
 import {TextAlign} from '../../typedefs.ts';
 import type {NodeStyleConfiguration} from './base_node_style.ts';
-import type {NodeType} from '../../content/node_type.ts';
 
 export class TextAlignNodeStyle extends BaseNodeStyle {
   constructor() {
@@ -22,13 +21,9 @@ export class TextAlignNodeStyle extends BaseNodeStyle {
     return new Set([APPLICABLE_AREA.CONTENT]);
   }
 
-  /**
-   * @param area Where the style applies
-   * @param nodeType Type of the node
-   * @return TextAlign.LEFT.
-   */
-  override getDefaultConfiguration(area?: APPLICABLE_AREA, nodeType?: NodeType): NodeStyleConfiguration {
-    return TextAlign.LEFT;
+  /** Preserve an explicit left or right alignment when the direction changes. */
+  override getDefaultConfiguration(): null {
+    return null;
   }
 
   /**

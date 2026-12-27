@@ -15,7 +15,7 @@ import {FontStylesCommand} from '../../src/command/font_styles_command.ts';
 import {IndentCommand} from '../../src/command/indent_command.ts';
 import {InsertContentCommand} from '../../src/command/insert_content_command.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
-import {JustifyCommand} from '../../src/command/justify_command.ts';
+import {DirectionCommand, JustifyCommand} from '../../src/command/paragraph_style_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {ListCommand} from '../../src/command/list_command.ts';
 import {OutdentCommand} from '../../src/command/outdent_command.ts';
@@ -24,7 +24,7 @@ import {setActiveDocumentSettings} from '../../src/document/document_settings.ts
 import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {ReturnCommand} from '../../src/command/return_command.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
-import {TextAlign} from '../../src/typedefs.ts';
+import {ParagraphDirection, TextAlign} from '../../src/typedefs.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import {randomFrom, sansText} from '../fixtures/editing.ts';
 import type {BranchNodeModel, LeafNodeModel, DocumentModel, DocumentSettingsModel} from '../../src/typedefs.ts';
@@ -36,6 +36,7 @@ type Edit = {at?: Position, from?: Position, to?: Position} & (
   {do: 'enter' | 'backspace' | 'delete' | 'list' | 'indent' | 'outdent' | 'undo' | 'redo' | 'leave list'} |
   {do: 'size', size: number} |
   {do: 'align', align: TextAlign} |
+  {do: 'rtl'} |
   {do: 'paste', models: string} |
   {do: 'empty size', size: number, text?: undefined} |
   {do: 'empty size', size: number, text: string, then: number}
@@ -110,7 +111,7 @@ describe('Layout after editing', () => {
           lines.push(`unplaced ${text}`);
           continue;
         }
-        lines.push(`${Math.round(top * 2) / 2} p${placed.page} ${text}`);
+        lines.push(`${Math.round(top * 2) / 2} ${line.getContent().getDirection()} p${placed.page} ${text}`);
         const element = line.getElementStrict();
         if (element.isConnected) {
           const rendered = element.getBoundingClientRect().top - columnTop;
@@ -176,6 +177,7 @@ describe('Layout after editing', () => {
       case 'outdent': return commands.executeCommand(new OutdentCommand());
       case 'size': return commands.executeCommand(size(edit.size));
       case 'align': return commands.executeCommand(new JustifyCommand(edit.align));
+      case 'rtl': return commands.executeCommand(new DirectionCommand(ParagraphDirection.RTL));
       case 'paste': return commands.executeCommand(new InsertContentCommand(JSON.parse(edit.models)));
       case 'undo': return commands.undo();
       case 'redo': return commands.redo();
@@ -319,6 +321,18 @@ describe('Layout after editing', () => {
     let next: (() => Edit) | undefined;
     await check(settings, content, () => (next ??= randomEdits(seed, content))(), STEPS);
   }
+
+  it('keeps the direction of wrapped and offscreen lines through edits and history', async () => {
+    const content = randomDocument(1);
+    const edits: Edit[] = [
+      {do: 'rtl', from: [0, 1], to: [22, 2]},
+      {do: 'type', at: [3, 2], text: 'אב 12!'},
+      {do: 'enter', at: [16, 1]},
+      {do: 'undo'}, {do: 'undo'}, {do: 'undo'},
+      {do: 'redo'}, {do: 'redo'}, {do: 'redo'},
+    ];
+    await check({type: 'pages', paperSize: 'Pocket Book'}, content, () => edits.shift()!, edits.length);
+  });
 
   for (const paperSize of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
     for (const seed of SEEDS) {

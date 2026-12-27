@@ -15,6 +15,7 @@ import {ListItem} from './list_item.ts';
 import {NodeStyle} from '../style/node/node_style.ts';
 import {NodeType} from './node_type.ts';
 import {Paragraph} from './paragraph.ts';
+import {ParagraphDirection} from '../typedefs.ts';
 import {env} from '../env.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange} from '../utils/math.ts';
@@ -66,6 +67,8 @@ export class List extends BranchNode {
     }, true, startOffset, endOffset);
 
     element.innerHTML = htmlList.join('');
+    element.dir = element.firstElementChild?.getAttribute('dir') ?? ParagraphDirection.LTR;
+    element.style.marginInlineStart = (this.getBranchNodeStyles().indent ?? 0) + 'px';
     this.applyNodeStyles(element);
     return element.outerHTML;
   }

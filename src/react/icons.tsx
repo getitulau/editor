@@ -42,6 +42,16 @@ export function ItalicIcon() {
   );
 }
 
+/** A paragraph mark with an arrow pointing in the reading direction. */
+export function ParagraphDirectionIcon({rtl}: {rtl: boolean}) {
+  return (
+    <Icon>
+      <path d="M19 3H9a5 5 0 0 0 0 10h2M11 3v11M16 3v11"/>
+      <path d={rtl ? 'M20 19H4m3-3-3 3 3 3' : 'M4 19h16m-3-3 3 3-3 3'}/>
+    </Icon>
+  );
+}
+
 export function BulletedListIcon() {
   return (
     <Icon>

@@ -60,7 +60,7 @@ export abstract class BaseNodeStyle {
    * @param nodeType Type of the node, for styles whose default depends on it
    * @return The configuration the style has when a node doesn't set it.
    */
-  abstract getDefaultConfiguration(area?: APPLICABLE_AREA, nodeType?: NodeType): NodeStyleConfiguration;
+  abstract getDefaultConfiguration(area?: APPLICABLE_AREA, nodeType?: NodeType): NodeStyleConfiguration | null;
 
   /**
    * Turns the styles in a node styles model that apply to an area into CSS properties.
@@ -80,6 +80,9 @@ export abstract class BaseNodeStyle {
       if (nodeStyle.applicableFor().has(area)) {
         let stylesMap: Record<string, string> | undefined;
         configuration = configuration != null ? configuration : nodeStyle.getDefaultConfiguration(area, nodeType);
+        if (configuration == null) {
+          return;
+        }
 
         switch (area) {
           case APPLICABLE_AREA.BRANCH_NODE:

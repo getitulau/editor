@@ -87,11 +87,17 @@ nested lists in reading order. Closing it releases the snapshot and returns focu
 
 ## Mixed text directions
 
-Paragraphs and list items have a left-to-right base direction, independent of alignment. The model, text
-styles, clipboard and history stay in logical order. The DOM keeps this order too.
+Each paragraph and list item has an explicit base direction, left to right by default. Changing it keeps
+the model, clipboard, history and DOM in logical order. The typing field follows the focus paragraph.
+Copied HTML and the reader put `dir` on each paragraph and list item.
+
+An unset alignment follows the reading side. The model and undo history distinguish an unset alignment
+from an explicit left or right alignment. Controls show the effective alignment. Justified paragraphs
+align the last line to the reading side.
 
 - `Content` resolves direction across the whole paragraph before wrapping. It skips the resolver for ordinary
-  left-to-right text. It reuses levels across formatting and wrapping and discards them when the text changes.
+  left-to-right text. It reuses levels across formatting and wrapping and discards them when the text
+  or base direction changes.
   A closing bracket can change the direction of punctuation several lines earlier. Reused lines compare
   levels as well as text and styles, including while the paragraph is outside the view.
 - Each change of level or style starts a run. HarfBuzz and the browser get the same direction. A Hebrew
@@ -100,23 +106,27 @@ styles, clipboard and history stay in logical order. The DOM keeps this order to
 - At a soft break the line resets trailing whitespace to the base level. It orders runs by reversing nested
   ranges from the highest level down to the lowest odd level, following
   [Unicode rules L1 and L2](https://www.unicode.org/reports/tr9/#Reordering_Resolved_Levels).
-  CSS orders the spans and keeps each run in its resolved direction. A bullet hangs from the leftmost span.
+  CSS keeps the flex row in physical order and gives each span its resolved direction. Each item takes
+  the combined indent of its enclosing lists on its own reading side. Its bullet hangs from the first
+  span on that side.
 - `LineLayout` stores the logical bounds, direction, left edge and width of each run. It uses the measured
   advances and grapheme boundaries to map between offsets and screen positions. One logical range can
   highlight several areas. Touching areas share one box with fractional edges.
 - An offset at a direction change can have two positions. A click keeps the edge of the letter under the
   pointer. Typing or rebuilding a caret from an offset puts it after the preceding letter.
-- A click or drag to the left of the text goes to the start of the line. To the right it goes to the end.
-  The caret stays at the outer edge even when the nearest word runs right to left. A double click selects
+- A click or drag outside the text goes to the start on the reading side and the end on the opposite side.
+  The caret stays at the outer edge even when the nearest word runs the other way. A double click selects
   the word under the pointer on either half of a letter.
 - Left and Right move in screen order from the edge where the caret stands. At a shared edge they
-  use the offset in the outer run. A number surrounded by right-to-left text keeps both of its own
-  edges. Direction marks have no width, so crossing them takes no extra key press.
-- Home and End go to the outer edges of the current line. On macOS, Command+Left and Command+Right
-  do the same. End stops before a space that wraps the line. Inside a long word the same offset can
-  be the end of one line or the start of the next.
+  use the offset in the outer run, so text typed in the paragraph's own direction appears at the caret.
+  A number inside a Hebrew phrase of a left-to-right paragraph keeps its own edges. Direction marks have
+  no width, so crossing them takes no extra key press.
+- Home goes to the start of the line and End to its end. In a right-to-left paragraph these are the
+  right and left edges. On macOS, Command+Left always goes left and Command+Right always goes right.
+  End stops before a wrapping space. A word can wrap with one offset shared by the two lines.
 - Shift+Left and Shift+Right extend or shrink one contiguous range in document order. Each paragraph
   or item break counts as one character. Shrinking back to the anchor restores the original caret edge.
+  Shift+Left extends forward from a right-to-left anchor, even into a left-to-right paragraph.
   Without Shift an arrow collapses a selection toward that side.
 
 ## Input and the selection
@@ -130,7 +140,7 @@ styles, clipboard and history stay in logical order. The DOM keeps this order to
   emoji. Arrow keys, word movement, clicks and dragging respect those boundaries even across changes of style.
   A click in the first half of a grapheme goes before it. A click in the second half goes after it.
 - Hold Option on macOS or Ctrl elsewhere to move by word. The caret crosses the word in the direction
-  of the arrow. On Windows Ctrl+Right goes to the left edge of the next word. Adding Shift selects by
+  of the arrow. On Windows moving forward stops at the start of the next word. Adding Shift selects by
   word in document order. Both arrows skip spaces and punctuation between words and stop at emoji.
   A double click selects the word or separator under the pointer. These actions use `Intl.Segmenter` on
   the paragraph or list item, so a decimal such as `3.14` stays together even across a change of style.
@@ -183,10 +193,10 @@ styles, clipboard and history stay in logical order. The DOM keeps this order to
   editor pastes plain text, one paragraph per line. With no usable text, the selection stays intact.
 - Pasting several paragraphs splits the destination paragraph or list item at each pasted break.
   The last pasted line joins the text after the caret. A final newline puts that text on a new line.
-  The paragraphs keep the destination's alignment and indentation. Each part keeps its own text styles.
+  Paragraphs take the destination's direction, alignment and indent. Each part keeps its own text styles.
   The editor splits the content before attaching the new nodes so each lays out once.
 - A copied list with a single item inserts the item's text. A list with several items stays a list
-  between the two parts of the destination. The paste continues at the start of the second part.
+  between the two parts of the destination. Its items keep their directions. The paste continues in the second part.
   When a paste ends with a list and there is no text left in the destination paragraph or item,
   the caret stays at the end of the last pasted item. Pasting after the text of a list item
   uses the existing break before the next item and preserves any empty items that follow.
@@ -274,7 +284,6 @@ comes into the DOM are what keep typing fast in long documents.
 
 ## Known limits
 
-- Paragraph direction is always left to right, including in paragraphs written entirely in Hebrew.
 - Formatting part of an Arabic word breaks the joins between its letters. Between lam and alef the caret stands
   at the left edge of the pair.
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses

@@ -495,7 +495,7 @@ describe('Content', () => {
       const content = new Content(text, contentStyles);
       content.setNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
 
-      expect(content.getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.CENTER);
+      expect(content.getTextAlign()).toEqual(TextAlign.CENTER);
     });
   });
 

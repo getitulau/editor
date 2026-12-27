@@ -6,17 +6,15 @@
  * bullet. A List holds list items; in the JSON model they are nodes with
  * `nodeType: 'list-item'`.
  */
+import {BranchNode} from './branch_node.ts';
 import {LeafNode} from './leaf_node.ts';
 import {NodeType} from './node_type.ts';
 import {createElement} from '../utils/dom.ts';
-import type {Content} from './content.ts';
+import {setStyle} from '../utils/style.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 
-/**
- * The width a bullet takes before an item's text, in pixels. styles/content.css indents list items by as much.
- * @todo Take it from the list's styles once lists have styles.
- */
-const DEFAULT_BULLET_WIDTH_PIXELS = 30;
+/** Space before the text for the list marker. */
+const BULLET_WIDTH = 30;
 
 /**
  * A list item.
@@ -25,27 +23,11 @@ export class ListItem extends LeafNode {
   /** CSS class of a list item's element. */
   static override readonly CSS_CLASS = 'itulau-list-item';
 
-  /** The bullet's width in pixels. */
-  private readonly bulletWidth: number;
-
-  /**
-   * @param content The item's text.
-   */
-  constructor(content: Content) {
-    super(content);
-
-    this.bulletWidth = DEFAULT_BULLET_WIDTH_PIXELS;
-  }
-
-  override createDom(): void {
-    super.createDom();
-  }
-
   /**
    * The width the text has, less the room for the bullet.
    */
   override getWidth(): number {
-    return super.getWidth() - this.bulletWidth;
+    return super.getWidth() - BULLET_WIDTH;
   }
 
   override getCssClass(): string {
@@ -75,5 +57,19 @@ export class ListItem extends LeafNode {
    */
   override split(nodeOffsetInfo: NodeOffsetInfo): ListItem {
     return new ListItem(this.cut(nodeOffsetInfo.getNodeOffset()));
+  }
+
+  /** Indents the item from its reading side, including the space taken by enclosing lists. */
+  protected override setNodeStyles(target?: Element): void {
+    super.setNodeStyles(target);
+    if (!target) {
+      let indent = BULLET_WIDTH;
+      let parent = this.getParent();
+      while (parent instanceof BranchNode) {
+        indent += parent.getBranchNodeStyles().indent ?? 0;
+        parent = parent.getParent();
+      }
+      setStyle(this.getElementStrict(), {marginInlineStart: indent + 'px'});
+    }
   }
 }

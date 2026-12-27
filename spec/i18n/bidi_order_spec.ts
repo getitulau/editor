@@ -6,11 +6,21 @@
  */
 import {lineLevels, paragraphLevels, runStarts, visualOrder} from '../../src/i18n/bidi/order.ts';
 import {stringToCodePoints} from '../../src/i18n/uchar.ts';
+import {ParagraphDirection} from '../../src/typedefs.ts';
 
 describe('Bidirectional order', () => {
   it('skips the resolver for ordinary left-to-right text, including non-Latin letters and emoji', () => {
     const text = 'Kyiv Київ 京都 123 🙂';
     expect(paragraphLevels(text, stringToCodePoints(text))).toBeNull();
+  });
+
+  it('resolves neutral punctuation and resets a wrapped Latin space at the RTL paragraph level', () => {
+    const text = 'abc def!';
+    const points = stringToCodePoints(text);
+    const levels = paragraphLevels(text, points, ParagraphDirection.RTL)!;
+    expect(levels).toEqual(Uint8Array.of(2, 2, 2, 2, 2, 2, 2, 1));
+    expect(lineLevels(levels, 0, 4, points.slice(0, 4), ParagraphDirection.RTL)).toEqual(Uint8Array.of(2, 2, 2, 1));
+    expect(levels[3]).toBe(2);
   });
 
   it('assigns a single level to a supplementary right-to-left letter', () => {

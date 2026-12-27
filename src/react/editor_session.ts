@@ -10,6 +10,7 @@
  * container, read its snapshots with the hooks in hooks.ts, and `dispose()` it when the document goes away.
  */
 import {
+  DirectionCommand,
   DocumentType,
   Editor,
   EditorEventType,
@@ -35,7 +36,7 @@ import {
   setFocusToEditor,
   unlisten,
 } from '../index.ts';
-import type {Command, Component, DocumentModel, Node as ContentNode} from '../index.ts';
+import type {Command, Component, DocumentModel, Node as ContentNode, ParagraphDirection} from '../index.ts';
 import {CommandManager} from '../command/command_manager.ts';
 import {countWords} from '../content/word_boundaries.ts';
 import type {Event} from '../events/event.ts';
@@ -78,6 +79,8 @@ export interface Format {
   /** Lowercase hex, or null for no highlight. */
   readonly highlight: string | null;
   readonly align: Alignment | null;
+  /** The paragraph direction, or null when the selection includes both directions. */
+  readonly direction: ParagraphDirection | null;
   readonly list: Mixed;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -88,7 +91,7 @@ export interface Format {
 }
 
 /** A paragraph or a list in reading order. A list contains item text and nested lists. */
-export type ReadingBlock = string | ReadingBlock[];
+export type ReadingBlock = {text: string, direction: ParagraphDirection} | ReadingBlock[];
 
 /** A top-level node of the document. */
 export interface OutlineItem {
@@ -157,6 +160,7 @@ const INITIAL_FORMAT: Format = {
   color: null,
   highlight: null,
   align: null,
+  direction: null,
   list: false,
   canUndo: false,
   canRedo: false,
@@ -338,8 +342,14 @@ export class EditorSession {
     this.execute(new TextStyleCommand(TextStyle.BACKGROUND_COLOR, color ? {'color': color} : null));
   }
 
+  /** Aligns the selected paragraphs and list items without changing reading direction. */
   setAlignment(alignment: Alignment): void {
     this.execute(new JustifyCommand(alignment));
+  }
+
+  /** Sets reading direction on the paragraphs and list items touched by the selection. */
+  setDirection(direction: ParagraphDirection): void {
+    this.execute(new DirectionCommand(direction));
   }
 
   toggleList(): void {
@@ -583,6 +593,7 @@ export class EditorSession {
       color: colorOf(TextStyle.COLOR),
       highlight: colorOf(TextStyle.BACKGROUND_COLOR),
       align: isAlignment(alignment) ? alignment : null,
+      direction: configuration.getNodeStyleConfiguration(NodeStyle.DIRECTION) ?? null,
       list,
       canUndo: this.format.canUndo,
       canRedo: this.format.canRedo,
@@ -671,12 +682,13 @@ export class EditorSession {
   }
 }
 
-/** Preserves each item's text and level without copying its formatting. */
+/** Preserves text, direction and nesting without copying the visual formatting. */
 function readingBlock(node: ContentNode): ReadingBlock {
   if (node instanceof List) {
     return Array.from({length: node.getChildCount()}, (_, index) => readingBlock(node.getChildNodeAt(index)!));
   }
-  return node.getContent().getText();
+  const content = node.getContent();
+  return {text: content.getText(), direction: content.getDirection()};
 }
 
 function isAlignment(value: unknown): value is Alignment {

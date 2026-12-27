@@ -6,6 +6,7 @@
  * letters with marks, mixed text directions, colors, highlights, the four alignments, indents and nested lists.
  * A short story follows over several pages. Build each paragraph from runs of styled text with `paragraph()`.
  */
+import {ParagraphDirection} from '../src/index.ts';
 import type {ExampleDocument} from './example_document.ts';
 
 /** A piece of text and how it differs from the paragraph's base style. */
@@ -34,6 +35,7 @@ interface Base {
 }
 
 interface ParagraphOptions {
+  readonly direction?: ParagraphDirection;
   readonly align?: 'left' | 'center' | 'right' | 'justify';
   /** In pixels, in steps of 50. */
   readonly indent?: number;
@@ -93,11 +95,19 @@ const SHOWCASE = [
   paragraph({...MIXED, size: 16}, ['Hello (', {text: 'שָׁלוֹם', color: NAVY}, ') and welcome (',
     {text: 'مَرْحَبًا', color: FOREST}, ')!']),
   paragraph(MIXED, ['The lighthouse tour starts in Room\u00a012 (', {text: 'חדר\u00a012', weight: 7}, ') at 09:30.']),
-  // A right-to-left mark keeps the final period with the sentence in a left-to-right paragraph.
   paragraph(MIXED, ['ניפגש בחדר\u00a012 בשעה ', {text: '09:30', weight: 7},
-    '. משם נצא לסיור בנמל הישן ונעלה לראש המגדלור כדי לצפות בסירות החוזרות מהים.\u200f'], {align: 'right'}),
+    '. משם נצא לסיור בנמל הישן ונעלה לראש המגדלור כדי לצפות בסירות החוזרות מהים.'],
+    {direction: ParagraphDirection.RTL}),
   paragraph(MIXED, ['نلتقي في الغرفة\u00a012 الساعة ', {text: '09:30', weight: 7},
-    '. ثم نتجول في الميناء القديم ونصعد إلى قمة المنارة لنشاهد القوارب العائدة من البحر.\u200f'], {align: 'right'}),
+    '. ثم نتجول في الميناء القديم ونصعد إلى قمة المنارة لنشاهد القوارب العائدة من البحر.'],
+    {direction: ParagraphDirection.RTL}),
+
+  paragraph(TOUR, ['Each stop on the tour has its own reading direction. Notice which side the bullet is on.']),
+  list([
+    {nodeType: 'list-item', content: content(MIXED, ['09:30 – חדר 12'], {direction: ParagraphDirection.RTL})},
+    '10:00 – The old harbor',
+    {nodeType: 'list-item', content: content(MIXED, ['11:00 – المنارة'], {direction: ParagraphDirection.RTL})},
+  ]),
 
   paragraph(SECTION, ['Fonts']),
   paragraph(TOUR, ['The editor bundles seven open font families and measures every character in the font it is ' +
@@ -206,7 +216,7 @@ function paragraph(base: Base, runs: readonly (string | Run)[], options?: Paragr
   return {nodeType: 'paragraph', content: content(base, runs, options)};
 }
 
-/** @return A bulleted list of items, each a string in the tour's font or a nested list. */
+/** @return A bulleted list of items, each a string in the tour's font, a styled item or a nested list. */
 function list(items: readonly (string | object)[]): object {
   return {
     nodeType: 'list',
@@ -219,7 +229,7 @@ function list(items: readonly (string | object)[]): object {
  * @return A paragraph's or list item's content: the runs' text, with each style's ranges grouped by configuration.
  *     Offsets count code points, and ranges next to each other with the same configuration join into one.
  */
-function content(base: Base, runs: readonly (string | Run)[], {align = 'left', indent}: ParagraphOptions = {}) {
+function content(base: Base, runs: readonly (string | Run)[], {align, direction, indent}: ParagraphOptions = {}) {
   const styles = new Map<string, Map<string, {configuration: object, offsets: Range[]}>>();
   const add = (name: string, configuration: object, start: number, end: number) => {
     const byConfiguration = styles.get(name) ?? new Map();
@@ -258,7 +268,7 @@ function content(base: Base, runs: readonly (string | Run)[], {align = 'left', i
 
   return {
     text,
-    nodeStyles: indent ? {textAlign: align, indent} : {textAlign: align},
+    nodeStyles: {textAlign: align, direction, indent},
     styles: Object.fromEntries([...styles].map(([name, byConfiguration]) => [name,
       [...byConfiguration.values()].map(({configuration, offsets}) => ({...configuration, offsets}))])),
     defaultStyles: {font: font(base)},

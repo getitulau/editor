@@ -9,6 +9,8 @@
 
 /* A line's runs of text, side by side on one baseline. */
 .itulau-line .itulau-line-content {
+  /* Run order is already physical. Do not reverse the flex row a second time. */
+  direction: ltr;
   display: flex;
   align-items: baseline;
   line-height: normal;
@@ -85,25 +87,21 @@
   margin-bottom: 0;
 }
 
-/*
- * The list item's indent leaves room for its bullet. It's the bullet width in list_item.ts
- * (DEFAULT_BULLET_WIDTH_PIXELS), which the item's lines are narrower by: the two must match.
- */
-.itulau-list-item {
-  margin-left: 30px;
-}
-
-/* Anchor the bullet to the first visual run even if a Hebrew word spans several styles. */
+/* The bullet sits beside the first run in reading order, even when a word spans several styles. */
 .itulau-list-item .itulau-line:first-child .itulau-line-content > span:is(:first-child:not([dir]), [data-first]) {
   position: relative;
 
   &::before {
     content: "";
     position: absolute;
-    left: -20px;
+    left: var(--itulau-bullet-left, -20px);
     top: 0;
     width: 20px;
     height: 100%;
     background: radial-gradient(circle, currentColor 2.5px, transparent 3px) center / 6px 6px no-repeat;
   }
+}
+
+.itulau-list-item[dir="rtl"] {
+  --itulau-bullet-left: 100%;
 }

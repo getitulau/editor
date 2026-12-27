@@ -32,17 +32,17 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 ### Documents
 - **Own document model**: paragraphs and lists, stored as JSON
 - **Text styles**: font, weight, size, bold, italic, underline, strikethrough, subscript, superscript, color and highlight
-- **Paragraphs**: alignment, lists, indent and outdent
+- **Paragraphs and list items** can read left to right or right to left. Set their alignment and indent separately.
 - **Undo and redo** for every change
 
 ### Layout
 - **Line breaking** uses text widths and line heights measured by HarfBuzz from the document's fonts
-- **Mixed text** keeps Hebrew words, English and numbers in reading order within left-to-right paragraphs
+- **Mixed text** keeps Hebrew words, English and numbers in reading order in either paragraph direction
 - **Real pages**: Letter, A4, Legal or Pocket Book paper with margins, or one continuous page
 - **Pure pagination**: lines are placed on pages from their heights alone, without the DOM, so the screen and print can share it
 
 ### Interface
-- **A ready-made editor for React**: title bar, menu bar, toolbar with font, weight, size, colors, alignment, lists and indent that folds into menus when narrow, a side panel with the layout, paper and page thumbnails, and a status bar, in light and dark themes, built on React Aria Components
+- **A ready-made editor for React**: title bar, menu bar, toolbar with font, weight, size, colors, alignment, direction, lists and indent that folds into menus when narrow, a side panel with the layout, paper and page thumbnails, and a status bar, in light and dark themes, built on React Aria Components
 - **Read document** opens the full text and nested lists in a dialog. Close it to return to your editing position.
 - **Parts and hooks** for a layout of your own
 

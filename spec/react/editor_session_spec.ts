@@ -6,6 +6,7 @@
  * A host can replace the font list or set a paper size the paper pickers don't offer.
  */
 import {EditorRenderer} from '../../src/editor_renderer.ts';
+import {ParagraphDirection} from '../../src/index.ts';
 import {EditorSession} from '../../src/react/editor_session.ts';
 import {env} from '../../src/env.ts';
 import {waitFor} from '../helpers.ts';
@@ -119,8 +120,38 @@ describe('EditorSession', () => {
   });
 
   it('reads the original spacing and nested items without the outline separators', async () => {
-    await open('Letter', [paragraph('A  title'), list(item('one'), list(item('two')), item('three'))]);
-    expect(session.readingText()).toEqual(['A  title', ['one', ['two'], 'three']]);
+    const nested = {
+      nodeType: 'list-item' as const,
+      content: {...item('שתיים').content, nodeStyles: {direction: ParagraphDirection.RTL}},
+    };
+    await open('Letter', [paragraph('A  title'), list(item('one'), list(nested), item('three'))]);
+    expect(session.readingText()).toEqual([
+      {text: 'A  title', direction: 'ltr'},
+      [{text: 'one', direction: 'ltr'}, [{text: 'שתיים', direction: 'rtl'}], {text: 'three', direction: 'ltr'}],
+    ]);
+  });
+
+  it('follows direction until an alignment is set, including across a layout switch', async () => {
+    await open('Letter', [{nodeType: 'paragraph', content: {...paragraph('אב').content, nodeStyles: {}}}]);
+    session.goToPage(0);
+    expect(session.getFormat()).toMatchObject({direction: 'ltr', align: 'left'});
+    session.setDirection(ParagraphDirection.RTL);
+    await waitFor(() => session.getFormat().direction === 'rtl');
+    expect(session.getFormat().align).toBe('right');
+    session.setAlignment('left');
+    await waitFor(() => session.getFormat().align === 'left');
+    session.undo();
+    await waitFor(() => session.getFormat().align === 'right');
+    session.redo();
+    await waitFor(() => session.getFormat().align === 'left');
+    session.setLayout(true);
+    await waitFor(() => session.getFormat().ready);
+    expect(session.getFormat()).toMatchObject({direction: 'rtl', align: 'left'});
+    session.setDirection(ParagraphDirection.LTR);
+    await waitFor(() => session.getFormat().direction === 'ltr');
+    session.setDirection(ParagraphDirection.RTL);
+    await waitFor(() => session.getFormat().direction === 'rtl');
+    expect(session.getFormat().align).toBe('left');
   });
 
   it('sets the pages on Letter when set on a paper size it does not know', async () => {

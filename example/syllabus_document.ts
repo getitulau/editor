@@ -21,7 +21,6 @@ function content(text: string, {size = 12, bold = false}: TextOptions = {}) {
   const offsets = [{start: 0, end: [...text].length}];
   return {
     text,
-    nodeStyles: {textAlign: 'left'},
     styles: {
       font: [{variation: `Atkinson Hyperlegible Next:${bold ? 'n7' : 'n4'}`, size, offsets}],
     },

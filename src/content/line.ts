@@ -96,12 +96,17 @@ export class Line extends Component {
   /** Aligns the visible text, leaving the width of trimmed spaces out of the alignment. */
   getContentStartX(): number {
     const content = this.getContent();
-    const align = content.getTextAlign();
+    const align = content.getLineAlignment();
+    const rtl = content.isRightToLeft();
+    const trailing = rtl || align === TextAlign.RIGHT || align === TextAlign.CENTER ?
+        content.getTrailingWhitespaceWidth() : 0;
+    // Trimmed spaces still have caret stops. In an RTL line they lie to the left of the ink.
+    const origin = rtl ? -trailing : 0;
     if (align !== TextAlign.RIGHT && align !== TextAlign.CENTER) {
-      return 0;
+      return origin;
     }
-    const space = this.getWidth() - content.getOffsetWidth(0) + content.getTrailingWhitespaceWidth();
-    return align === TextAlign.CENTER ? space / 2 : space;
+    const space = this.getWidth() - content.getOffsetWidth(0) + trailing;
+    return origin + (align === TextAlign.CENTER ? space / 2 : space);
   }
 
   /**
@@ -128,12 +133,13 @@ export class Line extends Component {
   /** Highlights a range and optionally the break after the line. */
   select(start = 0, end = this.getContent().getLength(), addExtraWidth = false): void {
     const content = this.getContent();
-    // The break on an empty right-aligned line extends inwards from the right edge.
-    const atRightEdge = !content.hasContent() && content.getTextAlign() === TextAlign.RIGHT;
+    // At either outer edge, draw an empty line's selected break inside the line.
+    const atRightEdge = !content.hasContent() && content.getLineAlignment() === TextAlign.RIGHT;
+    const atLeftEdge = !content.hasContent() && content.getLineAlignment() === TextAlign.LEFT;
     const origin = atRightEdge ? 0 : this.getContentStartX();
     const bands = content.getLineLayout().selection(start, end, addExtraWidth ? Line.EXTRA_SELECTION_WIDTH : 0);
     bands.forEach((band, index) => {
-      const left = atRightEdge ? 'unset' : origin + band.left;
+      const left = atRightEdge ? 'unset' : atLeftEdge ? 0 : origin + band.left;
       const right = atRightEdge ? 0 : 'unset';
       const overlay = this.overlays[index];
       if (overlay) {

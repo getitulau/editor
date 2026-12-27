@@ -45,6 +45,104 @@ async function pasteMixedLine(page: Page, text: string) {
   });
 }
 
+test.describe('paragraph direction', () => {
+  test('changes reading order, keeps the caret with the text and restores the default on undo', async ({page}) => {
+    await pasteMixedLine(page, 'אב 12!');
+    const rtl = page.getByRole('button', {name: 'Right-to-left paragraph'});
+    const paragraph = page.locator('.itulau-paragraph').first();
+    await rtl.click();
+    await expect(rtl).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', {name: 'Align right'})).toHaveAttribute('aria-pressed', 'true');
+    await expect(paragraph).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('.itulau-input')).toHaveAttribute('dir', 'rtl');
+    const first = await pointAt(page, 'אב 12!', 0);
+    const last = await pointAt(page, 'אב 12!', 5);
+    expect(first.x).toBeGreaterThan(last.x);
+    await page.getByRole('button', {name: 'Undo', exact: true}).click();
+    await expect(paragraph).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('button', {name: 'Align left'})).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', {name: 'Redo', exact: true}).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['אXב 12!']);
+  });
+
+  test('drags past both edges of a centered RTL line and replaces exactly the highlighted text', async ({page}) => {
+    const text = 'אב 123 cd';
+    await pasteMixedLine(page, text);
+    await page.getByRole('button', {name: 'Center', exact: true}).click();
+    await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+    await expect(page.getByRole('button', {name: 'Center', exact: true})).toHaveAttribute('aria-pressed', 'true');
+    const line = (await page.locator('.itulau-line').first().boundingBox())!;
+    const y = line.y + line.height / 2;
+    await page.mouse.move(line.x + line.width - 4, y);
+    await page.mouse.down();
+    await page.mouse.move(line.x + 4, y, {steps: 4});
+    await page.mouse.up();
+    await page.keyboard.type('Z');
+    expect(await texts(page)).toEqual(['Z']);
+    await page.getByRole('button', {name: 'Undo', exact: true}).click();
+    expect(await texts(page)).toEqual([text]);
+    await expect(page.locator('.itulau-paragraph').first()).toHaveAttribute('dir', 'rtl');
+  });
+
+  test('carries direction through Enter and multiline paste, and reads each paragraph in its own direction',
+      async ({page}) => {
+        await pasteMixedLine(page, 'שלום');
+        await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+        await page.keyboard.press('End');
+        await page.keyboard.press('Enter');
+        await paste(page, {'text/plain': 'אב\nגד'});
+        const paragraphs = page.locator('.itulau-paragraph');
+        await expect(paragraphs).toHaveCount(3);
+        await expect(page.locator('.itulau-paragraph[dir="rtl"]')).toHaveCount(3);
+        await page.getByRole('button', {name: 'Left-to-right paragraph'}).click();
+        expect(await texts(page)).toEqual(['שלום', 'אב', 'גד']);
+        await page.getByRole('button', {name: 'Read document'}).click();
+        const rows = page.getByRole('article').locator('p');
+        await expect(rows).toHaveCount(3);
+        expect(await rows.evaluateAll(ps => ps.map(p => p.getAttribute('dir')))).toEqual(['rtl', 'rtl', 'ltr']);
+      });
+
+  test('puts the indent and bullet on the reading side of just the chosen list item', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 2);
+    await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+    const item = page.locator('.itulau-list-item').filter({hasText: 'Labs: 30%'});
+    await expect(item).toHaveCSS('direction', 'rtl');
+    await expect(page.locator('.itulau-list-item[dir="rtl"]')).toHaveCount(1);
+    await expect(item).toHaveCSS('margin-right', '30px');
+    await expect(item).toHaveCSS('margin-left', '0px');
+    const marker = item.locator('[data-first]').first();
+    const edge = await marker.evaluate(span => {
+      const bullet = getComputedStyle(span, '::before');
+      return {content: bullet.content, x: parseFloat(bullet.left), width: span.getBoundingClientRect().width};
+    });
+    expect(edge.content).toBe('""');
+    expect(Math.abs(edge.x - edge.width)).toBeLessThan(1);
+    await page.getByRole('button', {name: 'Increase indent'}).click();
+    await expect(item).toHaveCSS('margin-right', '80px');
+    await page.getByRole('button', {name: 'Read document'}).click();
+    await expect(page.getByRole('article').locator('li[dir="rtl"]')).toHaveText('Labs: 30%');
+  });
+
+  test('keeps the selected text when changing a mixed range and restores it on undo', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    const rtl = page.getByRole('button', {name: 'Right-to-left paragraph'});
+    const ltr = page.getByRole('button', {name: 'Left-to-right paragraph'});
+    await rtl.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await expect(rtl).toHaveAttribute('aria-pressed', 'false');
+    await expect(ltr).toHaveAttribute('aria-pressed', 'false');
+    await rtl.click();
+    await expect(page.locator('.itulau-paragraph[dir="ltr"], .itulau-list-item[dir="ltr"]')).toHaveCount(0);
+    await page.getByRole('button', {name: 'Undo', exact: true}).click();
+    await expect(page.locator('.itulau-list-item[dir="rtl"]')).toHaveCount(1);
+    await page.keyboard.type('Z');
+    expect(await texts(page)).toEqual(['Z']);
+  });
+});
+
 test.describe('the caret', () => {
   test('goes where the mouse clicks', async ({page}) => {
     await clickAt(page, 'Explain how cells', 0);
@@ -844,8 +942,8 @@ test.describe('the toolbar', () => {
     };
   });
 
-  test('keeps all its controls on one row in a 1076 px window', async ({page}) => {
-    await page.setViewportSize({width: 1076, height: 700});
+  test('keeps all its controls on one row in a 1147 px window', async ({page}) => {
+    await page.setViewportSize({width: 1147, height: 700});
     const {offsets, folded} = await toolbarRow(page);
 
     expect(folded).toBe(false);
@@ -862,12 +960,27 @@ test.describe('the toolbar', () => {
 
     for (const {width, offsets, folded} of rows) {
       expect(Math.max(...offsets), `${width} px`).toBeLessThan(4);
-      expect(folded, `${width} px`).toBe(width < 1068);
+      expect(folded, `${width} px`).toBe(width < 1147);
     }
   });
 
   test.describe('folded', () => {
     test.use({viewport: {width: 1000, height: 700}});
+
+    test('sets paragraph direction with the keyboard and returns focus even on the current choice', async ({page}) => {
+      await clickAt(page, 'Labs: 30%', 0);
+      const more = page.getByRole('button', {name: 'More formatting'});
+      const rtl = page.getByRole('menuitemradio', {name: 'Right-to-left paragraph'});
+      for (const checked of ['false', 'true']) {
+        await more.press('Enter');
+        await expect(rtl).toHaveAttribute('aria-checked', checked);
+        await rtl.press('Enter');
+        await expect(page.locator('.itulau-input')).toBeFocused();
+        await expect(page.getByRole('button', {name: 'Alignment: right'})).toBeVisible();
+      }
+      await page.keyboard.type('Z');
+      expect(await texts(page)).toContain('ZLabs: 30%');
+    });
 
     test('aligns a paragraph from the Alignment menu', async ({page}) => {
       await clickAt(page, 'Labs: 30%', 0);

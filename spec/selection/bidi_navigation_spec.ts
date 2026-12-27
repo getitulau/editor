@@ -82,6 +82,69 @@ describe('Horizontal movement in mixed text', () => {
     expect(press(KeyCodes.LEFT)).toEqual(points[0]);
   });
 
+  it.each([
+    {text: 'אבג', stops: [0, 1, 2, 3]},
+    {text: 'abc', stops: [0, 2, 1, 3]},
+    {text: 'אב abc גד', stops: [0, 1, 2, 3, 5, 4, 6, 7, 8, 9]},
+    {text: 'אְב 123!', stops: [0, 2, 3, 4, 6, 5, 7, 8]},
+  ])('walks from the right edge to the left and back in an RTL paragraph "$text"', ({text, stops}) => {
+    open([{nodeType: 'paragraph', content: {...sansText(text), nodeStyles: {direction: 'rtl'}}}]);
+    const points = stops.map((_, i) => press(i ? KeyCodes.LEFT : KeyCodes.HOME));
+    expect(points.map(point => point.offset)).toEqual(stops);
+    expect(press(KeyCodes.END)).toEqual(points.at(-1));
+    for (let i = points.length - 2; i >= 0; --i) {
+      expect(points[i].x).toBeGreaterThan(points[i + 1].x);
+      expect(press(KeyCodes.RIGHT)).toEqual(points[i]);
+    }
+  });
+
+  it.each(['hello', '12'])('moves End past "%s" at the end of a wrapped right-to-left line', (word) => {
+    // The no-break space makes every line end with the word.
+    const text = `אב\u00a0${word} `.repeat(100);
+    open([{nodeType: 'paragraph', content: {...sansText(text), nodeStyles: {direction: 'rtl'}}}]);
+    press(KeyCodes.HOME);
+    for (let line = 0; line < 4; ++line) {
+      const end = press(KeyCodes.END);
+      expect(press(KeyCodes.LEFT)).toMatchObject({line: line + 1, offset: end.offset + 1});
+    }
+  });
+
+  it('keeps the anchor direction when extending across a paragraph break', () => {
+    open([
+      {nodeType: 'paragraph', content: {...sansText('אב'), nodeStyles: {direction: 'rtl'}}},
+      {nodeType: 'paragraph', content: sansText('ab')},
+    ]);
+    select(1);
+    const shift = {shiftKey: true};
+    for (const text of ['ב', 'ב\n', 'ב\na']) {
+      press(KeyCodes.LEFT, shift);
+      expect(doc.getSelection().toPlainText()).toBe(text);
+    }
+    for (const text of ['ב\n', 'ב', '']) {
+      press(KeyCodes.RIGHT, shift);
+      expect(doc.getSelection().toPlainText()).toBe(text);
+    }
+    press(KeyCodes.END);
+    expect(press(KeyCodes.LEFT)).toMatchObject({node: 1, offset: 0});
+    expect(press(KeyCodes.RIGHT)).toMatchObject({node: 1, offset: 1});
+  });
+
+  it('moves to the next word and the next wrapped line with Left in a right-to-left paragraph', () => {
+    open([{nodeType: 'paragraph', content: {...sansText('אבג '.repeat(50)), nodeStyles: {direction: 'rtl'}}}]);
+    const start = press(KeyCodes.HOME);
+    expect(press(KeyCodes.LEFT, {ctrlKey: true}).offset).toBe(3);
+    expect(press(KeyCodes.RIGHT, {ctrlKey: true})).toEqual(start);
+    platform.isWindows = true;
+    expect(press(KeyCodes.LEFT, {ctrlKey: true}).offset).toBe(4);
+    platform.isMac = true;
+    const end = press(KeyCodes.LEFT, {metaKey: true});
+    expect(end).toEqual(press(KeyCodes.END));
+    const next = press(KeyCodes.LEFT);
+    expect(next).toMatchObject({line: 1, offset: end.offset + 1, x: start.x});
+    expect(press(KeyCodes.RIGHT, {metaKey: true})).toEqual(next);
+    expect(press(KeyCodes.RIGHT)).toEqual(end);
+  });
+
   it('moves by word across spaces, Hebrew and numbers in both directions', () => {
     open('ab אב 12 גד xy');
     const word = {ctrlKey: true};

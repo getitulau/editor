@@ -962,15 +962,15 @@ describe('BranchNode', () => {
       const thirdLeafNode = (branchNode.getChildNodeAt(1) as BranchNode).getChildNodeAt(1)!;
       branchNode.render(fakeParentElement);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
 
       branchNode.applyNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.JUSTIFY);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.JUSTIFY);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.JUSTIFY);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.JUSTIFY);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.JUSTIFY);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.JUSTIFY);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.JUSTIFY);
 
       dispose(branchNode);
     });
@@ -991,16 +991,16 @@ describe('BranchNode', () => {
       const thirdLeafNode = (branchNode.getChildNodeAt(1) as BranchNode).getChildNodeAt(1)!;
       branchNode.render(fakeParentElement);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
 
       branchNode.select(40, 40);
       branchNode.applyNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.CENTER);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.CENTER);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
 
       dispose(branchNode);
     });
@@ -1022,18 +1022,18 @@ describe('BranchNode', () => {
       const fourthLeafNode = branchNode.getChildNodeAt(2)!;
       branchNode.render(fakeParentElement);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(fourthLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(fourthLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
 
       branchNode.select(40, 80);
       branchNode.applyNodeStyle(NodeStyle.TEXT_ALIGN, TextAlign.CENTER);
 
-      expect(firstLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
-      expect(secondLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.CENTER);
-      expect(thirdLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.CENTER);
-      expect(fourthLeafNode.getContent().getNodeStyle(NodeStyle.TEXT_ALIGN)).toEqual(TextAlign.LEFT);
+      expect(firstLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
+      expect(secondLeafNode.getContent().getTextAlign()).toEqual(TextAlign.CENTER);
+      expect(thirdLeafNode.getContent().getTextAlign()).toEqual(TextAlign.CENTER);
+      expect(fourthLeafNode.getContent().getTextAlign()).toEqual(TextAlign.LEFT);
 
       dispose(branchNode);
     });

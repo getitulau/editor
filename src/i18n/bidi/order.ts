@@ -6,23 +6,27 @@
  */
 import {TYPES} from './data.ts';
 import {getBidiCharType, getEmbeddingLevels, TRAILING_TYPES} from './embedding_levels.ts';
+import {ParagraphDirection} from '../../typedefs.ts';
 
 const MIXED = TYPES.R | TYPES.AL | TYPES.AN | TYPES.RLE | TYPES.RLO | TYPES.LRE | TYPES.LRO |
     TYPES.LRI | TYPES.RLI | TYPES.FSI;
 
-/** A paragraph with no right-to-left characters, Arabic numbers or embeddings needs only level zero. */
-export function paragraphLevels(text: string, points: readonly number[]): Uint8Array | null {
-  if (!/[\u0590-\uffff]/.test(text) || !points.some(point => point >= 0x590 && (getBidiCharType(point) & MIXED))) {
+/** Only left-to-right paragraphs without right-to-left text, Arabic numbers or embeddings can skip resolution. */
+export function paragraphLevels(text: string, points: readonly number[],
+    direction: ParagraphDirection = ParagraphDirection.LTR): Uint8Array | null {
+  if (!points.length || (direction === ParagraphDirection.LTR &&
+      (!/[\u0590-\uffff]/.test(text) || !points.some(point => point >= 0x590 && (getBidiCharType(point) & MIXED))))) {
     return null;
   }
-  return getEmbeddingLevels(points, 'ltr').levels;
+  return getEmbeddingLevels(points, direction).levels;
 }
 
 /** Resets whitespace and formatting codes at a soft break to the paragraph level (UAX #9, L1). */
-export function lineLevels(levels: Uint8Array, start: number, end: number, points: readonly number[]): Uint8Array {
+export function lineLevels(levels: Uint8Array, start: number, end: number, points: readonly number[],
+    direction: ParagraphDirection = ParagraphDirection.LTR): Uint8Array {
   const line = levels.slice(start, end);
   for (let i = line.length - 1; i >= 0 && (getBidiCharType(points[i]) & TRAILING_TYPES); i--) {
-    line[i] = 0;
+    line[i] = direction === ParagraphDirection.RTL ? 1 : 0;
   }
   return line;
 }

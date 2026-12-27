@@ -60,8 +60,16 @@ A paragraph's or a list item's `content` is its text and the styles that apply t
 |---|---|---|
 | `text` | string | The text. Variation selectors (U+FE00 to U+FE0F) are removed when the document loads, and the offsets of its styles move to match. |
 | `styles` | object | Text styles, by name; see below. Each one is a list of styled ranges. |
-| `nodeStyles` | object, optional | Styles of the whole node: `textAlign` (`"left"`, `"right"`, `"center"` or `"justify"`), `indent` (in pixels: each indent adds 50) and `width` (in pixels). |
+| `nodeStyles` | object, optional | Paragraph or list item styles. These include `direction`, `textAlign`, `indent` and `width`. |
 | `defaultStyles` | object, for empty text | The text styles that new text takes while the node is empty, by name, each with one configuration and no offsets. |
+
+Set `content.nodeStyles.direction` to `"rtl"` for right-to-left text. The default is `"ltr"` even if the
+first letter is Hebrew. Each item in a list has its own direction. Store the text in reading order.
+
+Without `textAlign` a line starts on the right for `"rtl"` and on the left for `"ltr"`. An explicit
+`"left"`, `"right"` or `"center"` stays in effect when direction changes. With `"justify"`, the final
+line starts on the reading side. Both `width` and `indent` are in pixels. Each indent adds 50 pixels
+on the reading side.
 
 The editor measures every line with its font. Text that isn't empty needs `font` ranges in `styles` that cover all
 of it. Empty text needs a `font` in `defaultStyles` instead, such as

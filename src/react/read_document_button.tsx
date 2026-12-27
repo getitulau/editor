@@ -49,8 +49,8 @@ function ReadingDialog() {
           'iu:focus-ring iu:focus-visible:-outline-offset-3 iu:focus-visible:shadow-none'}>
         <Heading slot="title" level={2} ref={heading} tabIndex={-1}
             className="iu:m-0 iu:text-xl iu:font-bold iu:outline-none">{title}</Heading>
-        {blocks.map((block, i) => typeof block === 'string' ?
-          <p key={i}>{block}</p> : <ReadingList key={i} items={block}/>)}
+        {blocks.map((block, i) => !Array.isArray(block) ?
+          <p key={i} dir={block.direction}>{block.text}</p> : <ReadingList key={i} items={block}/>)}
       </article>
       <div className="iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:px-6 iu:py-3 iu:text-end">
         <Button slot="close" className={'iu:focus-ring iu:cursor-pointer iu:rounded-lg iu:border-0 iu:bg-accent ' +
@@ -62,21 +62,23 @@ function ReadingDialog() {
 
 /** A nested list follows its parent in the model and belongs inside that item's HTML. */
 function ReadingList({items}: {items: ReadingBlock[]}) {
-  const rows: {text: string, nested: ReadingBlock[][]}[] = [];
+  const rows: {item?: Exclude<ReadingBlock, ReadingBlock[]>, nested: ReadingBlock[][]}[] = [];
   for (const item of items) {
-    if (typeof item === 'string') {
-      rows.push({text: item, nested: []});
+    if (!Array.isArray(item)) {
+      rows.push({item, nested: []});
     } else {
       if (!rows.length) {
-        rows.push({text: '', nested: []});
+        rows.push({nested: []});
       }
       rows[rows.length - 1].nested.push(item);
     }
   }
   return (
-    <ul className="iu:list-disc iu:pl-6">
-      {rows.map(({text, nested}, i) => (
-        <li key={i}>{text}{nested.map((group, j) => <ReadingList key={j} items={group}/>)}</li>
+    <ul className="iu:list-disc iu:p-0">
+      {rows.map(({item, nested}, i) => (
+        <li key={i} dir={item?.direction} className="iu:ms-6">
+          {item?.text}{nested.map((group, j) => <ReadingList key={j} items={group}/>)}
+        </li>
       ))}
     </ul>
   );
