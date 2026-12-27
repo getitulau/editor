@@ -268,7 +268,7 @@ export class Editor extends Component {
       console.warn('ImeEvent.rangeToReplace is not correct');
     }
 
-    commandManager.executeCommand(new InsertTextCommand(e.content ?? e.text), false, excludeFromHistory);
+    commandManager.executeCommand(InsertTextCommand.forComposition(e.content ?? e.text), false, excludeFromHistory);
   }
 
   /** Passes focus from the root to the typing input once the document is attached. */

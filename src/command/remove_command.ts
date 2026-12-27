@@ -463,14 +463,16 @@ export class RemoveCommand extends Command {
     const start = topInfo.getRootNodeOffset();
     const end = bottomInfo.getRootNodeOffset();
 
-    this.undoIndex = topNodeIndex;
-    this.undoStartNodeOffset = start;
-    this.undoEndNodeOffset = end;
-    this.undoSelectionType = SelectionType.FULL;
+    if (!this.isExcludeFromHistory()) {
+      this.undoIndex = topNodeIndex;
+      this.undoStartNodeOffset = start;
+      this.undoEndNodeOffset = end;
+      this.undoSelectionType = SelectionType.FULL;
 
-    // Save both ends before moving any items between them.
-    for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
-      this.modelsToUndo.push(document.getNodeAt(i)!.toModel());
+      // Save both ends before moving any items between them.
+      for (let i = topNodeIndex; i <= bottomNodeIndex; i++) {
+        this.modelsToUndo.push(document.getNodeAt(i)!.toModel());
+      }
     }
     for (let i = bottomNodeIndex - 1; i > topNodeIndex; i--) {
       document.removeNodeAt(i);

@@ -3,7 +3,7 @@
 
 /**
  * @fileoverview Inserts text with the styles at the caret or replaces a selection in one undo step. Typing
- * extends the last insert's history entry until that text ends in whitespace, so undo takes back a word at a time.
+ * shares an undo step until whitespace or an input method composition separates the edits.
  * Run new InsertTextCommand(text) through the command manager.
  */
 import {Content} from '../content/content.ts';
@@ -28,6 +28,8 @@ export class InsertTextCommand extends SimpleCommandBase {
   /** Content to insert: the given content, or content built from the text when the command runs. */
   private content: Content | null;
 
+  private isComposition = false;
+
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
 
   /**
@@ -41,6 +43,13 @@ export class InsertTextCommand extends SimpleCommandBase {
     this.textStyles = opt_textStyles;
     this.content = textOrContent instanceof Content ? textOrContent : null;
     this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
+  }
+
+  /** Keeps a composition separate from ordinary typing and from other compositions. */
+  static forComposition(textOrContent: string | Content): InsertTextCommand {
+    const command = new InsertTextCommand(textOrContent);
+    command.isComposition = true;
+    return command;
   }
 
   /**
@@ -77,8 +86,7 @@ export class InsertTextCommand extends SimpleCommandBase {
   /**
    * Inserts the text at the caret, or appends it to the last insert when typing continues it.
    * @param document Editor document instance
-   * @return Whether the command goes into the history: not when it extended the last insert or queued
-   *    commands to replace a selection.
+   * @return Whether the insert starts a new undo step.
    */
   override execute(document: Document): boolean {
     const text = this.text;
@@ -94,6 +102,7 @@ export class InsertTextCommand extends SimpleCommandBase {
       } else {
         // Capture the selection's styles before the removal collapses it to a caret.
         const insertCommand = new InsertTextCommand(this.content ?? text, this.getTextStyles());
+        insertCommand.isComposition = this.isComposition;
         commandManager.executeCommand(RemoveCommand.forReplacement(), true, excludeFromHistory);
         commandManager.executeCommand(insertCommand, this.isChainedCommand(), excludeFromHistory);
       }
@@ -104,14 +113,15 @@ export class InsertTextCommand extends SimpleCommandBase {
       return false;
     }
 
-    const isContinuous = this.isContinuousTyping(document);
+    // A draft must neither change the previous entry's redo text nor save its own undo snapshot.
+    const startsUndoStep = !this.isExcludeFromHistory() && !this.extendPreviousInsert(document);
     const range = selection.getSelectionRange()!;
     const startRangeOffset = range.getStartRangeOffset();
     const node = startRangeOffset.getNodeOffsetInfo().getRootNode();
     const nodeOffset = startRangeOffset.getNodeOffsetInfo().getRootNodeOffset();
 
     // Continued typing shares the first insert's undo snapshot, which can include a whole list.
-    if (!isContinuous) {
+    if (startsUndoStep) {
       this.undoIndex = document.indexOfNode(node);
       this.undoStartNodeOffset = nodeOffset;
       this.undoEndNodeOffset = nodeOffset;
@@ -125,20 +135,22 @@ export class InsertTextCommand extends SimpleCommandBase {
     const newRangeOffset = node.getRangeOffsetForOffset(nodeOffset + textLength)!;
     selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset));
 
-    return !isContinuous;
+    return startsUndoStep;
   }
 
   /**
-   * Whether this text continues the last insert: typed right where it ended, in the same node, after text that
-   * doesn't end in whitespace. If so, appends this text to that command.
+   * Appends adjacent ordinary typing to the last insert unless its text ends in whitespace.
    * @param document Editor document instance
    */
-  private isContinuousTyping(document: Document): boolean {
-    const commandManager = document.getCommandManager();
-    const undoStack = commandManager.undoStack();
-    const lastExecutedCommand = undoStack.length > 0 ? undoStack[undoStack.length - 1] : null;
+  private extendPreviousInsert(document: Document): boolean {
+    const manager = document.getCommandManager();
+    // Only a new history entry clears redo when typing resumes after undo.
+    if (this.isComposition || manager.redoStack().length > 0) {
+      return false;
+    }
 
-    if (lastExecutedCommand instanceof InsertTextCommand) {
+    const lastExecutedCommand = manager.undoStack().at(-1);
+    if (lastExecutedCommand instanceof InsertTextCommand && !lastExecutedCommand.isComposition) {
       const textContent = lastExecutedCommand.getTextContent();
       const selection = document.getSelection();
       const range = selection.getSelectionRange()!;

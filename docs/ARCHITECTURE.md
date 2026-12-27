@@ -208,8 +208,10 @@ undo and redo history. A command that runs other commands from its `execute()` q
 manager with `getCommandManager()` on the document. A command can change the selection before it enters the
 history. The manager signals changes in undo and redo availability after updating both stacks.
 
-When typing continues directly after the last insert, the keystrokes share one undo entry until the inserted
-text ends in whitespace. The first insert saves the paragraph or list. Each following key extends the text to redo.
+Adjacent keystrokes share one undo entry until the inserted text ends in whitespace. The first insert saves
+the paragraph or list. Each following key extends the text to redo. Typing after undo starts a new entry
+and clears redo. Each committed input method composition has its own undo step. Drafts take no snapshots
+and leave earlier entries untouched.
 
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.

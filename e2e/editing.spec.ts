@@ -1128,6 +1128,48 @@ test.describe('history and the clipboard', () => {
     expect(await texts(page)).toContain('First Labs: 30%');
   });
 
+  test('undo and redo keep each composition separate from adjacent typing', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.type('ab');
+    const session = await page.context().newCDPSession(page);
+    for (const [draft, result] of [['k', 'か'], ['s', 'さ']]) {
+      for (const text of [draft, result]) {
+        await session.send('Input.imeSetComposition', {text, selectionStart: text.length, selectionEnd: text.length});
+      }
+      await session.send('Input.insertText', {text: result});
+    }
+    await session.detach();
+    await page.keyboard.type('cd');
+    expect(await texts(page)).toContain('abかさcdLabs: 30%');
+
+    for (const prefix of ['abかさ', 'abか', 'ab', '']) {
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await texts(page)).toContain(prefix + 'Labs: 30%');
+    }
+    for (const prefix of ['ab', 'abか', 'abかさ', 'abかさcd']) {
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      expect(await texts(page)).toContain(prefix + 'Labs: 30%');
+    }
+  });
+
+  test('typing after undoing a composition replaces the redo entry', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 0);
+    await page.keyboard.type('ab');
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {text: 'k', selectionStart: 1, selectionEnd: 1});
+    await session.send('Input.insertText', {text: 'か'});
+    await session.detach();
+    expect(await texts(page)).toContain('abかLabs: 30%');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('abLabs: 30%');
+    await page.keyboard.type('x');
+    expect(await texts(page)).toContain('abxLabs: 30%');
+    await expect(page.getByRole('button', {name: 'Redo', exact: true})).toBeDisabled();
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('abLabs: 30%');
+  });
+
   test('undo and redo keep a cancelled composition separate from the next edit', async ({page}) => {
     const original = await texts(page);
     await clickAt(page, 'Final exam: 30%', 5);

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests opening a host's model, loading fonts, rendering in a scroll container, the caret after an
- * input method cancels a composition, and when the editor handles Tab or leaves it to the browser.
+ * @fileoverview Tests opening a host's model, loading fonts, rendering in a scroll container, input method
+ * composition and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.ts';
 import {EditorRenderer} from '../src/editor_renderer.ts';
@@ -189,6 +189,64 @@ describe('Editor', () => {
   it('renders the document and becomes ready', () => {
     expect(editor.isReady()).toBe(true);
     expect(container.querySelector('.itulau-line')!.textContent).toContain('Hello world');
+  });
+
+  /** Sends a draft through the editor input and waits for the document to reflect it. */
+  async function draft(input: HTMLElement, value: string) {
+    input.textContent = value;
+    input.dispatchEvent(new InputEvent('input', {inputType: 'insertCompositionText', data: value, isComposing: true}));
+    await waitFor(() => !editor.getDocument().getCommandManager().executionInProgress());
+  }
+
+  it('takes one undo snapshot for a composition, only when it is committed', async () => {
+    caretAt(5);
+    const doc = editor.getDocument();
+    const snapshot = vi.spyOn(doc.getNodeAt(0)!, 'toModel');
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, 'k');
+    expect(text()).toBe('Hellok world');
+    await draft(input, 'か');
+    expect(text()).toBe('Helloか world');
+    expect(snapshot).not.toHaveBeenCalled();
+    expect(doc.getCommandManager().undoStack()).toHaveLength(0);
+
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: 'か'}));
+    await waitFor(() => !doc.getCommandManager().executionInProgress());
+    expect(snapshot).toHaveBeenCalledTimes(1);
+    expect(doc.getCommandManager().undoStack()).toHaveLength(1);
+  });
+
+  it.each(['é', ''])('keeps an accent draft out of redo when composition ends with "%s"', async (result) => {
+    caretAt(5);
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    const commands = editor.getDocument().getCommandManager();
+    input.textContent = 'x';
+    input.dispatchEvent(new InputEvent('input', {inputType: 'insertText', data: 'x'}));
+    await waitFor(() => !commands.executionInProgress());
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, '´');
+    input.textContent = result;
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: result}));
+    await waitFor(() => !commands.executionInProgress());
+    expect(text()).toBe('Hellox' + result + ' world');
+
+    if (result) {
+      commands.undo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(text()).toBe('Hellox world');
+    }
+    commands.undo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(text()).toBe('Hello world');
+    commands.redo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(text()).toBe('Hellox world');
+    if (result) {
+      commands.redo();
+      await waitFor(() => !commands.executionInProgress());
+      expect(text()).toBe('Helloxé world');
+    }
   });
 
   it('places the caret after a joined flag when composition ends without a draft', async () => {
