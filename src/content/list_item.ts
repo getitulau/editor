@@ -9,6 +9,7 @@
 import {BranchNode} from './branch_node.ts';
 import {LeafNode} from './leaf_node.ts';
 import {NodeType} from './node_type.ts';
+import {setCopiedMargins} from '../style/node/indent_node_style.ts';
 import {createElement} from '../utils/dom.ts';
 import {setStyle} from '../utils/style.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
@@ -48,6 +49,7 @@ export class ListItem extends LeafNode {
     const contentRange = this.getContent().getContentAt(startOffset, endOffset);
     element.innerHTML = contentRange.toHtmlString();
     this.setNodeStyles(element);
+    setCopiedMargins(element);
     return element.outerHTML;
   }
 

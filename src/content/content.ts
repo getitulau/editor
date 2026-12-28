@@ -1161,10 +1161,10 @@ export class Content {
    * segment of the text with the same styles. Custom characters, such as tabs, come from their renderers,
    * and justified spaces are widened. Empty content renders a zero-width space in its default styles.
    * @param forDisplay On a line, trim trailing whitespace and render font fallbacks. Clipboard HTML
-   *    keeps the original characters.
+   *    keeps the original characters and font family.
    * @return HTML string.
    */
-  toHtmlString(forDisplay?: boolean): string {
+  toHtmlString(forDisplay = false): string {
     const textStyles = env['textStyles'];
     let html: string;
 
@@ -1254,7 +1254,7 @@ export class Content {
         textArray.splice(startIndex + textArrayShift, 0, openTag);
         textArray.splice(endIndex + textArrayShift, 0, closeTag);
         textArrayShift += 2;
-      }, !!forDisplay);
+      }, forDisplay);
 
       html = textArray.join('');
 
@@ -1263,7 +1263,7 @@ export class Content {
 
       forEach(this.defaultStyles, function(configuration, key) {
         if (configuration != null) {
-          const styles = textStyles[key].getStylesMap(configuration as Record<string, unknown>);
+          const styles = textStyles[key].getStylesMap(configuration as Record<string, unknown>, forDisplay);
           setStyle(defaultElement, styles);
         }
       }, this);
@@ -1527,7 +1527,7 @@ export class Content {
    * and any change of scale. Cached.
    */
   private getTextConfigurationsForOffsets(): ContentTextStyleConfigurations {
-    return this.textConfigurationsForOffsetsCache ??= this.buildSegments(this.getLevels());
+    return this.textConfigurationsForOffsetsCache ??= this.buildSegments(true);
   }
 
   /** A Hebrew point in a separate span can land on the next letter. Shape it with its base. */
@@ -1535,8 +1535,9 @@ export class Content {
     return levels && levels[offset] % 2 === 1 ? this.getGraphemeBoundary(offset) : offset;
   }
 
-  /** For display, respect directional runs. Copied HTML uses the original style ranges. */
-  private buildSegments(levels: Uint8Array | null): ContentTextStyleConfigurations {
+  /** Display segments follow directional runs. Copied HTML uses the original style ranges and fonts. */
+  private buildSegments(forDisplay: boolean): ContentTextStyleConfigurations {
+    const levels = forDisplay ? this.getLevels() : null;
     const offsetMap = new Map<number, ContentTextStyleConfiguration>();
     const offsetsSet = new Set(runStarts(levels));
     const textStyles = env['textStyles'];
@@ -1569,7 +1570,7 @@ export class Content {
     for (const style in inlineStyles) {
       for (const configuration of inlineStyles[style]) {
         const textStyle = textStyles[style];
-        const textStylesMap = textStyle.getStylesMap(configuration);
+        const textStylesMap = textStyle.getStylesMap(configuration, forDisplay);
         const wraps: ContentTextStyleConfiguration['wraps'] = [];
         const fontScale = textStyle.getFontScale();
 
@@ -1636,7 +1637,7 @@ export class Content {
   private forEachTextConfigurationSegment(
       callback: (styles: ContentTextStyleConfiguration, start: number, end: number) => boolean | void,
       forDisplay = true): void {
-    const configsByOffset = forDisplay ? this.getTextConfigurationsForOffsets() : this.buildSegments(null);
+    const configsByOffset = forDisplay ? this.getTextConfigurationsForOffsets() : this.buildSegments(false);
     const offsetsList = configsByOffset.offsets;
     for (let i = 0; i < offsetsList.length; i++) {
       const startOffset = offsetsList[i];

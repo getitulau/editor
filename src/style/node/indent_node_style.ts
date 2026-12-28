@@ -15,11 +15,16 @@ import type {NodeStyleConfiguration} from './base_node_style.ts';
  */
 export const DEFAULT_INDENT_STEP = 50;
 
-/** Word ignores margin-inline-start on paste, so name the reading side in copied HTML. */
-export function setCopiedIndent(element: HTMLElement, indent: number): void {
-  const side = element.dir === ParagraphDirection.RTL ? 'marginRight' : 'marginLeft';
-  element.style.marginInlineStart = '';
-  element.style[side] = indent + 'px';
+/** Remove default spacing on paste. List items get their indent from the enclosing list. */
+export function setCopiedMargins(element: HTMLElement, indent?: number): void {
+  if (indent !== undefined) {
+    // Word ignores margin-inline-start on paste, so name the reading side.
+    const side = element.dir === ParagraphDirection.RTL ? 'marginRight' : 'marginLeft';
+    element.style.marginInlineStart = '';
+    element.style[side] = indent + 'px';
+  }
+  element.style.marginTop = '0';
+  element.style.marginBottom = '0';
 }
 
 export class IndentNodeStyle extends BaseNodeStyle {

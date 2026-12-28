@@ -10,9 +10,10 @@
 export abstract class BaseTextStyle {
   /**
    * @param configuration The style's configuration for a range of text
+   * @param forDisplay True for a line in the editor, false for copied HTML.
    * @return CSS properties for the range's spans, by property name.
    */
-  abstract getStylesMap(configuration: Record<string, unknown>): Record<string, string>;
+  abstract getStylesMap(configuration: Record<string, unknown>, forDisplay: boolean): Record<string, string>;
 
   /**
    * @return The configuration the style has when text doesn't set it.

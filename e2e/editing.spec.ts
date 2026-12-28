@@ -1394,6 +1394,24 @@ test.describe('history and the clipboard', () => {
     }, type);
   }
 
+  test('copies the document font without extra space around paragraphs and lists', async ({page}) => {
+    await clickAt(page, 'Biology');
+    await page.keyboard.press('ControlOrMeta+a');
+    const html = (await copy(page, 'text/html'))['text/html'];
+    const margins = await page.evaluate(html => {
+      const root = document.createElement('div');
+      root.innerHTML = html;
+      return [...root.querySelectorAll<HTMLElement>('p, ul, li')].map(block =>
+        [block.style.marginTop, block.style.marginBottom]);
+    }, html);
+    expect(html).toContain('<p ');
+    expect(html).toContain('<ul ');
+    expect(html).toContain('<li ');
+    expect(margins.every(([top, bottom]) => top === '0px' && bottom === '0px')).toBe(true);
+    expect(html).toContain('Atkinson Hyperlegible Next');
+    expect(html).not.toContain('Adobe NotDef');
+  });
+
   test('copies the extra indent after turning a twice-indented paragraph into a nested list', async ({page}) => {
     await pasteMixedLine(page, 'אחד');
     await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();

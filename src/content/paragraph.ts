@@ -8,7 +8,7 @@
  */
 import {LeafNode} from './leaf_node.ts';
 import {NodeType} from './node_type.ts';
-import {setCopiedIndent} from '../style/node/indent_node_style.ts';
+import {setCopiedMargins} from '../style/node/indent_node_style.ts';
 import {createElement} from '../utils/dom.ts';
 import type {Content} from './content.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
@@ -53,7 +53,7 @@ export class Paragraph extends LeafNode {
     const contentRange = this.getContent().getContentAt(startOffset, endOffset);
     element.innerHTML = contentRange.toHtmlString();
     this.setNodeStyles(element);
-    setCopiedIndent(element, this.getContent().getNodeStyles().indent ?? 0);
+    setCopiedMargins(element, this.getContent().getNodeStyles().indent ?? 0);
     return element.outerHTML;
   }
 }

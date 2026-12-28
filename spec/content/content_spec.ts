@@ -152,14 +152,18 @@ describe('Content', () => {
       expect(line.textContent).toBe(text);
     });
 
-    it('uses the same family on screen and in copied HTML', () => {
+    it('keeps the document font in copied HTML and adds the missing-glyph font only on screen', () => {
       const font = [{variation: 'Liberation Serif:i7', size: 12, offsets: [{start: 0, end: 4}]}];
       const content = new Content('Book', {font});
       const display = content.toHtmlString(true);
-      expect(display).toContain("font-family:'Liberation Serif'");
+      expect(display).toContain("font-family:'Liberation Serif', 'Adobe NotDef'");
       expect(display).toContain('font-style:italic');
       expect(display).toContain('font-weight:700');
-      expect(content.toHtmlString()).toContain("font-family:'Liberation Serif'");
+      const copy = content.toHtmlString();
+      expect(copy).toContain("font-family:'Liberation Serif'");
+      expect(copy).not.toContain('Adobe NotDef');
+      expect(copy).toContain('font-style:italic');
+      expect(copy).toContain('font-weight:700');
       expect(content.toModel().styles.font).toEqual(font);
     });
 
@@ -603,7 +607,7 @@ describe('Content', () => {
               });
       const htmlResult =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#CCCCCC">` +
               `𐐀Lorem 𝌆i psum dolor𝌆sitamet. Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
             `</span>` +
@@ -630,7 +634,7 @@ describe('Content', () => {
       );
       const htmlResult2 =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#CCCCCC;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">` +
               `𐐀Lorem 𝌆i psum dolor𝌆sitamet. Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
@@ -669,11 +673,11 @@ describe('Content', () => {
               });
       const htmlResult1 =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B">` +
             `𐐀Lorem 𝌆i psum dolor𝌆sitamet. ` +
             `</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</span>` +
           `</span>`;
       expect(initialContent.toModel()).toEqual(contentResult1.toModel());
@@ -700,12 +704,12 @@ describe('Content', () => {
               });
       let htmlResult2 =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">` +
               `𐐀Lorem 𝌆i psum dolor𝌆sitamet. ` +
             `</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">` +
               `Lorem ipsum dolor sit amet, consectetur adipiscing elit.` +
             `</span>` +
@@ -748,16 +752,16 @@ describe('Content', () => {
               });
       let htmlResult3 =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">𐐀Lorem </span>` +
-            `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation serif';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">𝌆i psum</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%"> dolor𝌆sitamet. </span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</span>` +
           `</span>`;
 
@@ -791,21 +795,21 @@ describe('Content', () => {
               });
       let htmlResult4 =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">𐐀Lorem </span>` +
-            `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation serif';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">𝌆i psum</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#455E6B;text-decoration:line-through;` +
                 `text-decoration-thickness:7%"> dolor𝌆sitamet. </span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">Lorem ipsum dolor s</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;text-decoration:line-through;text-decoration-thickness:7%">it ` +
                 `amet, co</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal">nsectetur adipiscing elit.</span>` +
           `</span>`;
       expect(initialContent.toModel()).toEqual(contentResult4.toModel());
@@ -1712,16 +1716,16 @@ describe('Content', () => {
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
             `<span style="background-color:#3C3C3C">𐐀Lorem 𝌆</span>` +
             `"<span style="text-decoration:line-through;text-decoration-thickness:7%">ƒ∂𐐀Lorem 𝌆ipsumµ≤</span>` +
-            `åå<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `åå<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:700;font-style:normal">ßß</span>` +
-            `∂∂<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `∂∂<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:700;font-style:normal">ƒƒ</span>` +
-            `©©˙˙<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `©©˙˙<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:700;font-style:normal;text-decoration:line-through;text-decoration-thickness:7%">` +
                 `∆∆</span>` +
             `.<span style="text-decoration:line-through;text-decoration-thickness:7%">˚…¬eƒ∂ƒπ´´˙ß∂©ƒ†ƒ</span>` +
             `"<span style="background-color:#3C3C3C">i psum dolor𝌆sitamet. Lo</span>` +
-            `<span style="background-color:#3C3C3C;font-family:'liberation sans', 'Adobe NotDef';` +
+            `<span style="background-color:#3C3C3C;font-family:'liberation sans';` +
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">rem i</span>` +
             `<span style="background-color:#3C3C3C">psum dolor sit amet, consectetur adipiscing elit.</span>` +
           `</span>`;
@@ -1871,9 +1875,9 @@ describe('Content', () => {
       let expectedContent = new Content(textContentResult, textStylesResult, {});
       let resultHtml =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">𐐀Lorem 𝌆ip</span>` +
-            `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">sum dol</span>` +
           `</span>`;
@@ -1943,12 +1947,12 @@ describe('Content', () => {
       const expectedContent = new Content(textContentResult, textStylesResult);
       const resultHtml =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'Liberation Sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'Liberation Sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">𐐀Lorem </span>` +
-            `<span style="font-family:'Liberation Sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'Liberation Sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C;text-decoration:line-through;` +
                 `text-decoration-thickness:7%">or 𝌆sit </span>` +
-            `<span style="font-family:'Liberation Sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'Liberation Sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">amet.</span>` +
           `</span>`;
 
@@ -2011,7 +2015,7 @@ describe('Content', () => {
       let expectedResult = new Content(textContentResult, textStylesResult);
       let resultHtml =
           `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-            `<span style="font-family:'Liberation Sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+            `<span style="font-family:'Liberation Sans';font-size:18.666666666666668px;` +
                 `font-weight:400;font-style:normal;background-color:#3C3C3C">𐐀Lorem 𝌆ipamet.</span>` +
           `</span>`;
 
@@ -3065,6 +3069,8 @@ describe('Content', () => {
       expect(spans.length).toEqual(3);
       expect(spans[1].style.backgroundColor).toEqual('transparent');
       expect(spans[1].style.fontFamily.toLowerCase()).toContain('liberation sans');
+      expect(spans[1].style.fontFamily).not.toContain('Adobe NotDef');
+      expect(content.toHtmlString(true)).toContain('Adobe NotDef');
       expect(spans[1].style.fontWeight).toEqual('900');
       expect(spans[1].style.fontStyle).toEqual('normal');
       expect(spans[1].style.textDecoration).toEqual('');

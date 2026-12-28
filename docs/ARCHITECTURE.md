@@ -187,6 +187,8 @@ align the last line to the reading side.
   while some of the selection is in it.
 - Copying puts the selected nodes on the clipboard as JSON under `application/vnd.itulau-document-slice`,
   alongside text and HTML. If the browser omits the JSON, matching HTML identifies the last local copy.
+  Copied HTML names the document font without the editor's missing-glyph fallback. Paragraphs, lists
+  and list items have zero top and bottom margins. Word reads spacing from each item separately.
   A copied list break separates two items even when the selection contains no letters. Plain text
   keeps the line break and HTML keeps both items. In the model, an empty item keeps the text styles
   at that end of the selection so it has a font to set its height.

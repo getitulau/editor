@@ -2470,62 +2470,63 @@ describe('Selection', () => {
 
     it('should return HTML string of selected content', () => {
       const expectedResult =
-          `<p dir="ltr" style="text-align: left; width: auto; margin-left: 0px;">` +
+          `<p dir="ltr" style="text-align: left; width: auto; margin-left: 0px; ` +
+              `margin-top: 0px; margin-bottom: 0px;">` +
             `<span class="itulau-line-content" style="justify-content: flex-start;">` +
-              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
+              `<span style="font-family:'liberation serif';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">g𐐀Lorem_𝌆ipsumtor.rDonecgtellusgaugue,aeleifendgnecsdiambeget,z` +
                   `porttitorxauctorafelis.sPhasellusdsitgametspurusgegetgmetusaegestasfmolestie.gAliquamavitaeaturpis` +
                   `hultricies,aconguegorciaat,sconvallisaante.</span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+              `<span style="font-family:'liberation sans';font-size:13.333333333333334px;` +
                   `font-weight:400;font-style:normal">Lorem </span>` +
-              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
-                  `'Adobe NotDef';font-size:13.333333333333334px;font-weight:400;font-style:normal">𐐀Lore</span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans';` +
+                  `font-size:13.333333333333334px;font-weight:400;font-style:normal">𐐀Lore</span>` +
+              `<span style="font-family:'liberation sans';font-size:13.333333333333334px;` +
                   `font-weight:400;font-style:normal">m 𝌆ipsum dolor 𝌆s</span>` +
-              `<span style="background-color:#F4CCCC;font-family:'liberation sans', 'Adobe NotDef';` +
+              `<span style="background-color:#F4CCCC;font-family:'liberation sans';` +
                   `font-size:13.333333333333334px;font-weight:400;font-style:normal">it amet. 𐐀Lo</span>` +
               `<span style="background-color:#F4CCCC;text-decoration:line-through;text-decoration-thickness:7%;` +
-                  `font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+                  `font-family:'liberation sans';font-size:13.333333333333334px;` +
                   `font-weight:400;font-style:normal">rem 𝌆ipsum elit.</span>` +
-              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans', ` +
-                  `'Adobe NotDef';font-size:13.333333333333334px;font-weight:400;font-style:normal"> Duis sem ` +
+              `<span style="text-decoration:line-through;text-decoration-thickness:7%;font-family:'liberation sans';` +
+                  `font-size:13.333333333333334px;font-weight:400;font-style:normal"> Duis sem ` +
                   `ƒ∂𐐀Lorem </span>` +
-              `<span style="font-family:'liberation sans', 'Adobe NotDef';font-size:13.333333333333334px;` +
+              `<span style="font-family:'liberation sans';font-size:13.333333333333334px;` +
                   `font-weight:400;font-style:normal">𝌆ipsum µ≤ ååßß ∂∂ƒƒ©©˙˙∆?∆.˚ibus mi. Nulla ut ` +
                   `𐐀Lorem <span class="itulau-char">` +
                   `        </span>𝌆i psum dolor𝌆sitamet</span>` +
-              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:16px;font-weight:700;` +
+              `<span style="font-family:'roboto';font-size:16px;font-weight:700;` +
                   `font-style:normal">. <span class="itulau-char">        </span>Lorem ipsum dolor orci posuere, ` +
                   `tincidunt dolor in, rutrum sapien. Maecenas augue mi, auctor 𐐀Lor</span>` +
-              `<span style="font-family:'liberation serif', 'Adobe NotDef';font-size:18.666666666666668px;` +
+              `<span style="font-family:'liberation serif';font-size:18.666666666666668px;` +
                   `font-weight:700;font-style:italic">em 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumm vitae varius nisl. ` +
                   `Duis<span class="itulau-char">        </span>feugiat quis nisl ac tristique. Nunc a luctus ` +
                   `lectus. 𐐀Lorem 𝌆ipsum dolor 𝌆sit amet. 𐐀Lorem 𝌆ipsumtor. Donec tellus augue, eleifend nec diam ` +
                   `eget, porttitor auctor felis. Phasellus sit amet purus eget metus egestas molestie. Aliquam vitae ` +
                   `turpis ultricies, congue orci at, convallis ante</span>` +
-              `<span style="font-family:'roboto', 'Adobe NotDef';font-size:16px;font-weight:700;` +
+              `<span style="font-family:'roboto';font-size:16px;font-weight:700;` +
                   `font-style:normal">.</span>` +
             `</span>` +
           `</p>` +
-          `<ul dir="ltr" style="margin-left: 0px; width: auto;">` +
-            `<li dir="ltr" style="text-align: left;">` +
+          `<ul dir="ltr" style="margin-left: 0px; margin-top: 0px; margin-bottom: 0px; width: auto;">` +
+            `<li dir="ltr" style="text-align: left; margin-top: 0px; margin-bottom: 0px;">` +
               `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
-                `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                `style="background-color:#C1B098;font-family:'liberation sans';` +
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
+                `style="font-family:'liberation sans';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
-            `<li dir="ltr" style="text-align: left;">` +
+            `<li dir="ltr" style="text-align: left; margin-top: 0px; margin-bottom: 0px;">` +
               `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
-                `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                `style="background-color:#C1B098;font-family:'liberation sans';` +
                 `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;font-weight:400;` +
+                `style="font-family:'liberation sans';font-size:18.666666666666668px;font-weight:400;` +
                 `font-style:normal">sum DOLOR 𝌆sit amet.</span></span></li>` +
-            `<ul dir="ltr" style="margin-left: 0px; width: auto;">` +
-              `<li dir="ltr" style="text-align: left;">` +
+            `<ul dir="ltr" style="margin-left: 0px; margin-top: 0px; margin-bottom: 0px; width: auto;">` +
+              `<li dir="ltr" style="text-align: left; margin-top: 0px; margin-bottom: 0px;">` +
                 `<span class="itulau-line-content" style="justify-content: flex-start;"><span ` +
-                  `style="background-color:#C1B098;font-family:'liberation sans', 'Adobe NotDef';` +
+                  `style="background-color:#C1B098;font-family:'liberation sans';` +
                   `font-size:18.666666666666668px;font-weight:400;font-style:normal">𐐀Lorem 𝌆iP</span><span ` +
-                  `style="font-family:'liberation sans', 'Adobe NotDef';font-size:18.666666666666668px;` +
+                  `style="font-family:'liberation sans';font-size:18.666666666666668px;` +
                   `font-weight:400;font-style:normal">sum DOLOR 𝌆sit ame</span></span></li>` +
             `</ul>` +
           `</ul>`;

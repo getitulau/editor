@@ -29,7 +29,10 @@ describe('FontTextStyle', () => {
 
     expect(fontTextStyle).toEqual(expect.any(FontTextStyle));
     expect(fontTextStyle).toEqual(expect.any(BaseTextStyle));
-    expect(fontTextStyle.getStylesMap(testConfiguration)).toEqual(fontStylesResult);
+    expect(fontTextStyle.getStylesMap(testConfiguration, true)).toEqual(fontStylesResult);
+    expect(fontTextStyle.getStylesMap(testConfiguration, false)).toEqual({
+      ...fontStylesResult, 'font-family': "'liberation sans'",
+    });
     expect(fontTextStyle.getDefaultConfiguration()).toEqual(expectedDefaultConfiguration);
   });
 });

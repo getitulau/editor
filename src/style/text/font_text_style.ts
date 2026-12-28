@@ -22,14 +22,14 @@ export class FontTextStyle extends BaseTextStyle {
 
   /**
    * @param configuration {'variation': fvd, 'size': pt}
-   * @return The font family, falling back to the font that marks missing glyphs, and the size in pixels,
-   *     weight and style.
+   * @param forDisplay Only the editor needs the fallback that marks missing glyphs.
+   * @return The font family, size in pixels, weight and style.
    */
-  override getStylesMap(configuration: FontConfiguration): Record<string, string> {
+  override getStylesMap(configuration: FontConfiguration, forDisplay: boolean): Record<string, string> {
     const font = this.fontsManager.getFontFromVariationDescription(configuration['variation']);
     const name = font.getCssName();
     return {
-      'font-family': name === NOT_DEF_FONT ? name : name + ', ' + NOT_DEF_FONT,
+      'font-family': forDisplay && name !== NOT_DEF_FONT ? name + ', ' + NOT_DEF_FONT : name,
       'font-size': this.fontsManager.convertPtToPx(configuration['size']) + 'px',
       'font-weight': font.getCssWeight(),
       'font-style': font.getCssStyle()
