@@ -68,15 +68,15 @@ export class ParagraphField {
     input.focus({preventScroll: true});
   }
 
-  /** Reads a directed native selection, including one moved by assistive technology without a key event. */
-  read(input: HTMLDivElement): Range | null {
+  /** Reads the directed native range. Only Select All expands it beyond the rows in the field. */
+  read(selectAll: boolean): Range | null {
     const native = window.getSelection()!;
     if (!native.rangeCount) {
       return null;
     }
     const range = native.getRangeAt(0);
     const forward = native.anchorNode === range.startContainer && native.anchorOffset === range.startOffset;
-    if (this.isAllSelected(input)) {
+    if (selectAll) {
       return this.document.getSelection().getDocumentRange(!forward);
     }
     const start = this.position(range.startContainer, range.startOffset, !range.collapsed);
@@ -98,32 +98,47 @@ export class ParagraphField {
         range.isPointInRange(last instanceof Text ? last : last.parentNode!, last instanceof Text ? last.length : 0);
   }
 
+  /** A native paragraph split puts the caret in a new block or just after one inserted at the start. */
+  hasNewBlock(input: HTMLDivElement): boolean {
+    const row = caretRow(input);
+    return row instanceof HTMLDivElement && (!this.leafByRow.has(row) ||
+        (row.previousSibling instanceof HTMLDivElement && !this.leafByRow.has(row.previousSibling)));
+  }
+
   /** Some native corrections send only input. Locate the old range by the unchanged prefix and suffix. */
   replacedRange(input: HTMLDivElement, inserted: string): Range | null {
     const native = window.getSelection()!;
-    const focus = native.focusNode;
-    // Deleting whole paragraphs leaves an empty block or, in Firefox, a break directly inside the field.
-    const row = focus === input ? input.childNodes[native.focusOffset] :
-        focus instanceof Text && focus.parentElement !== input ? focus.parentElement : focus;
-    if (!row || row.parentNode !== input || !native.isCollapsed) {
+    const row = caretRow(input);
+    if (!row || !native.isCollapsed) {
       return null;
     }
-    // A cross-paragraph replacement can leave the suffix in a separate text node in the joined row.
-    let caret = focus === input ? 0 : native.focusOffset;
-    if (focus instanceof Text && focus !== row) {
-      for (let sibling = focus.previousSibling; sibling; sibling = sibling.previousSibling) {
-        caret += sibling.textContent?.length ?? 0;
+    const rows: Node[] = [...input.childNodes];
+    const endIndex = rows.indexOf(row);
+    // The unchanged rows below the edit locate its old end. Firefox can add a placeholder after bare text.
+    const placeholder = row instanceof Text && row.nextSibling instanceof HTMLBRElement;
+    const rowsBelow = rows.length - endIndex - (placeholder ? 2 : 1);
+    const lastIndex = this.last - rowsBelow;
+    let startIndex = endIndex;
+    let text = row.textContent ?? '';
+    if (inserted.includes('\n')) {
+      // Chromium splits the row into blocks. Firefox uses inline breaks or one text node.
+      if (this.hasNewBlock(input)) {
+        startIndex -= inserted.split('\n').length - 1;
+        text = rows.slice(startIndex, endIndex + 1).map(child => child.textContent).join('\n');
+      } else if (!text.includes('\n')) {
+        inserted = inserted.replaceAll('\n', '');
       }
     }
-    const index = this.first + [...input.childNodes].findIndex(child => child === row);
-    const removedRows = this.rows.size - input.childNodes.length;
-    const first = this.leaves.get(index);
-    const last = this.leaves.get(index + removedRows);
-    // An edit that added rows replaced nothing this comparison can locate.
-    if (!first || !last || removedRows < 0 || caret < inserted.length) {
+    // A cross-paragraph replacement can leave the text after the caret in a separate node or span.
+    const suffix = native.getRangeAt(0).cloneRange();
+    suffix.setEndAfter(row);
+    const caret = text.length - suffix.toString().length;
+    const firstIndex = this.first + startIndex;
+    const first = this.leaves.get(firstIndex);
+    const last = this.leaves.get(lastIndex);
+    if (!first || !last || firstIndex > lastIndex || caret < inserted.length) {
       return null;
     }
-    const text = row.textContent ?? '';
     // Joining emoji can advance the caret past characters that were already there.
     const before = Math.min(caret - inserted.length, commonPrefixLength(first.getContent().getText(), text));
     if (!text.startsWith(inserted, before)) {
@@ -227,6 +242,19 @@ export class ParagraphField {
     const index = node === row && offset ? leaf.getContent().getText().length : offset;
     return documentOffset(leaf, index, roundDown);
   }
+}
+
+/** Finds the field row at the caret, including text inside a span or a break directly in the field. */
+function caretRow(input: HTMLDivElement): Node | null {
+  const selection = window.getSelection()!;
+  let node = selection.focusNode;
+  if (node === input) {
+    return input.childNodes.item(selection.focusOffset);
+  }
+  while (node && node.parentNode !== input) {
+    node = node.parentNode;
+  }
+  return node;
 }
 
 /** Counts code points inside the leaf and includes the breaks and items of its outermost list. */

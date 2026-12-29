@@ -145,23 +145,26 @@ test('browser Select All highlights and replaces the entire document', async ({p
   expect((await selection(page)).text).toBe(all.join('\n'));
 });
 
-test('an immediate replacement changes just the text a script can see', async ({page}) => {
-  await moveToWeeks(page);
-  const all = syllabusLines(12);
-  const rows = await page.evaluate(() => {
-    const count = document.activeElement!.childElementCount;
-    document.execCommand('selectAll');
-    document.execCommand('insertText', false, 'x');
-    return count;
+for (const replacement of ['x', 'first\nsecond', 'first\n']) {
+  test('a script replaces just the exposed rows with ' + JSON.stringify(replacement), async ({page}) => {
+    await moveToWeeks(page);
+    const all = syllabusLines(12);
+    const rows = await page.locator('.itulau-input > div').allTextContents();
+    await page.evaluate(text => {
+      document.execCommand('selectAll');
+      document.execCommand('insertText', false, text);
+    }, replacement);
+    const lines = replacement.split('\n');
+    expect(await texts(page)).toContain(lines[0]);
+    const expected = [...all];
+    expected.splice(all.indexOf(rows[0]), rows.length, ...lines);
+    await shortcut(page, 'a');
+    expect((await selection(page)).text).toBe(expected.join('\n'));
+    await shortcut(page, 'z');
+    await shortcut(page, 'a');
+    expect((await selection(page)).text).toBe(all.join('\n'));
   });
-  const lines = await texts(page);
-  expect(lines).toContain('x');
-  await shortcut(page, 'a');
-  expect((await selection(page)).text.split('\n')).toHaveLength(all.length - rows + 1);
-  await shortcut(page, 'z');
-  await shortcut(page, 'a');
-  expect((await selection(page)).text).toBe(all.join('\n'));
-});
+}
 
 for (const from of ['start', 'end']) {
   test('a native selection grows one paragraph at a time from the ' + from + ' of the document', async ({page}) => {
@@ -188,10 +191,52 @@ for (const from of ['start', 'end']) {
   });
 }
 
-test('a script that inserts two lines leaves the next paragraph intact', async ({page}) => {
-  await startAt(page, 'Labs: 30%', 4);
-  await page.evaluate(() => document.execCommand('insertText', false, ' first\nsecond'));
-  expect(await texts(page)).toEqual(expect.arrayContaining(['Grading', ...grades.slice(1)]));
+test('a script inserts separate list items including an empty line in one undo step', async ({page}) => {
+  await startAt(page, grades[0], 4);
+  const before = await texts(page);
+  const after = [...before];
+  after.splice(after.indexOf(grades[0]), 1, 'Labs first', '', 'second: 30%');
+  await page.evaluate(() => document.execCommand('insertText', false, ' first\n\nsecond'));
+  expect(await texts(page)).toEqual(after);
+  expect(await selection(page)).toMatchObject({focus: 'second: 30%', end: 6, text: ''});
+  await shortcut(page, 'z');
+  expect(await texts(page)).toEqual(before);
+  await shortcut(page, 'Shift+z');
+  expect(await texts(page)).toEqual(after);
+});
+
+test('a script inserts a line at a time after typing', async ({page}) => {
+  await startAt(page, grades[0], 4);
+  const after = await texts(page);
+  after.splice(after.indexOf(grades[0]), 1, 'Labsx one', 'two', 'three: 30%');
+  await page.keyboard.press('x');
+  await page.evaluate(() => {
+    for (const line of [' one\n', 'two\n', 'three']) {
+      document.execCommand('insertText', false, line);
+    }
+  });
+  expect(await texts(page)).toEqual(after);
+  expect(await selection(page)).toMatchObject({focus: 'three: 30%', end: 5, text: ''});
+});
+
+test('a script replaces text across paragraphs before selectionchange', async ({page}) => {
+  await startAt(page, 'Weeks 6–10');
+  const before = await texts(page);
+  const after = [...before];
+  const index = before.indexOf('Weeks 6–10');
+  after.splice(index, 2, 'Weeks first', 'second' + before[index + 1].slice(8));
+  await page.evaluate(() => {
+    const native = window.getSelection()!;
+    const title = native.focusNode!;
+    native.setBaseAndExtent(title, 6, title.parentNode!.nextSibling!.firstChild!, 8);
+    document.execCommand('insertText', false, 'first\nsecond');
+  });
+  expect(await texts(page)).toEqual(after);
+  await shortcut(page, 'z');
+  expect(await copiedText(page)).toBe('6–10\nGenetics');
+  expect(await texts(page)).toEqual(before);
+  await shortcut(page, 'Shift+z');
+  expect(await texts(page)).toEqual(after);
 });
 
 test('crosses the break between Grading and Labs without rewriting either paragraph', async ({page}) => {

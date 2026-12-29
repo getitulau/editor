@@ -18,19 +18,24 @@ import type {ClipboardNode, LeafNodeModel, OffsetsModel} from '../typedefs.ts';
 
 /** Prefer the editor's formatted text. An empty result leaves the selection and history untouched. */
 export function clipboardNodes(json: string, text: string, selection: Selection): ClipboardNode[] {
-  const runtime = RuntimeTextStylesConfiguration.getInstance();
   const nodes = json && readSlice(json);
   if (nodes) {
+    const runtime = RuntimeTextStylesConfiguration.getInstance();
     const family = runtime.getFontStyleConfiguration()?.fontName ?? insertionStyles(selection).fontDetails.fontName!;
     replaceMissingFonts(nodes, family);
     return nodes;
   }
+  return plainTextNodes(text, selection);
+}
 
+/** Builds one paragraph per line with the text styles at the insertion point. */
+export function plainTextNodes(text: string, selection: Selection): LeafNodeModel[] {
   const plain = clearVariationSelectors(text);
   if (!plain) {
     return [];
   }
   // Mixed sizes or weights can leave the selection without a complete font even within one family.
+  const runtime = RuntimeTextStylesConfiguration.getInstance();
   const current = runtime.getTextStyleConfigurationMap();
   const styles = current.font ? current : insertionStyles(selection).styles;
   return canonicalizeNewlines(plain).split('\n').map((line) =>

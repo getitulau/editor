@@ -186,6 +186,9 @@ align the last line to the reading side.
 - A native selection change can move the editor's caret without a keystroke. A correction can also arrive
   before that event. The field uses the changed row, the inserted text and the old row order to identify
   what the correction replaced. Native offsets count UTF-16 units. Document offsets count code points.
+- A script can replace text with several lines before the editor sees the selection change. Only the rows
+  the script selected in the field are replaced. If the browser sends the insertion in pieces, the editor
+  collects them before inserting the paragraphs or list items in one undo step.
 - The visible column stays available for reading under the pointer, including text outside the field.
   **Read document** presents the full document in reading order, including pages outside the view.
 - Focus editor elements with `preventScroll`: the selection scrolls the caret into view itself.

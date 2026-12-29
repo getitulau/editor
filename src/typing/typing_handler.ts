@@ -6,7 +6,7 @@
  * from keyboards, input methods and assistive technology. The clipboard also carries formatted text.
  */
 import {BackspaceCommand} from '../command/backspace_command.ts';
-import {clipboardNodes} from '../utils/clipboard_converter.ts';
+import {clipboardNodes, plainTextNodes} from '../utils/clipboard_converter.ts';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
@@ -24,7 +24,7 @@ import {SelectionEventType} from '../selection/selection_event_type.ts';
 import {SimpleRange} from '../range/simple_range.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {NumberRange} from '../utils/math.ts';
-import {IS_CHROME} from '../utils/user_agent.ts';
+import {IS_CHROME, IS_WEBKIT} from '../utils/user_agent.ts';
 import {Component} from '../ui/component.ts';
 import {ImeEventType} from './ime_event_type.ts';
 import {createDom} from '../utils/dom.ts';
@@ -50,6 +50,8 @@ export class TypingHandler extends Component {
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
   private readonly field: ParagraphField;
   private readingInput = false;
+  /** Fragments of one native insertion that split the field into several blocks. */
+  private pendingText: string | null = null;
   /** UTF-16 offset of the draft within its native row. */
   private compositionStart = 0;
   private lastImeHandlerEventType: ImeEventType = ImeEventType.END;
@@ -212,7 +214,8 @@ export class TypingHandler extends Component {
     if (this.isFocused() && !this.isImeActive() && !this.document.getCommandManager().executionInProgress()) {
       const input = this.getElement()!;
       // Select All leaves the view in place, like its shortcut.
-      this.applyRange(this.field.read(input), !this.field.isAllSelected(input));
+      const selectAll = this.field.isAllSelected(input);
+      this.applyRange(this.field.read(selectAll), !selectAll);
     }
   }
 
@@ -228,8 +231,20 @@ export class TypingHandler extends Component {
   /** Handles edits that arrive without a keydown, including commands from assistive technology. */
   private beforeInput(e: BrowserEvent): void {
     const event = e.getBrowserEvent() as InputEvent;
-    if (!event.cancelable || this.isImeActive() || event.isComposing || event.inputType === 'deleteByComposition' ||
-        event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+    if (!event.cancelable || this.isImeActive() || event.isComposing || event.inputType === 'deleteByComposition') {
+      return;
+    }
+    if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+      const text = insertedText(event);
+      if (/[\r\n]/.test(text)) {
+        e.preventDefault();
+        // A second insertion in the same script goes after the first. The field still has its old caret then.
+        if (!this.document.getCommandManager().executionInProgress()) {
+          // Use the range the browser is about to replace, even if it covers the entire excerpt.
+          this.applyRange(this.field.read(false), false);
+        }
+        this.insertLines(text);
+      }
       return;
     }
     this.readSelection();
@@ -252,15 +267,53 @@ export class TypingHandler extends Component {
       // The input method can take back a letter before the next compositionstart.
       this.readEdit('');
       this.prepareImeReplacement();
-    } else if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
-      const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+    } else if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText' ||
+        event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+      const text = insertedText(event);
+      if (this.pendingText !== null || this.field.hasNewBlock(this.getElement()!)) {
+        // Chromium reports a split as insertText with no data.
+        this.collectLines(text || '\n');
+        return;
+      }
       this.readEdit(text);
-      this.dispatchEvent(new InsertTextEvent(text, event));
+      if (/[\r\n]/.test(text)) {
+        this.insertLines(text);
+      } else {
+        if (IS_WEBKIT && !IS_CHROME) {
+          // After typing, Safari splits the next insertion into pieces. Setting the same caret again prevents that.
+          const native = window.getSelection()!;
+          native.collapse(native.focusNode, native.focusOffset);
+        }
+        this.dispatchEvent(new InsertTextEvent(text, event));
+      }
     } else if (event.inputType === 'deleteContentForward' || event.inputType === 'deleteContentBackward') {
       this.readEdit('', event.inputType);
       this.executeNativeCommand(event.inputType);
     }
     this.document.getCommandManager().whenIdle(() => this.showSelection());
+  }
+
+  /** A script can send one input event per fragment and break, all after the last block is in place. */
+  private collectLines(fragment: string): void {
+    if (this.pendingText !== null) {
+      this.pendingText += fragment;
+      return;
+    }
+    this.pendingText = fragment;
+    queueMicrotask(() => {
+      const text = this.pendingText!;
+      this.pendingText = null;
+      if (this.isInDocument()) {
+        this.readEdit(text);
+        this.insertLines(text);
+      }
+    });
+  }
+
+  /** Inserts all the paragraphs or list items in a single undo step. */
+  private insertLines(text: string): void {
+    const nodes = plainTextNodes(text, this.selection);
+    this.document.getCommandManager().executeCommand(new InsertContentCommand(nodes));
   }
 
   /** Runs the same document commands for native edits and keyboard shortcuts. */
@@ -288,7 +341,7 @@ export class TypingHandler extends Component {
 
   /** Updates the replacement target without putting the old text back in the field. */
   private readEdit(text: string, deletion?: 'deleteContentBackward' | 'deleteContentForward'): void {
-    // A script can insert several lines at once. After the first event the rows no longer match the document.
+    // A second edit in the same script can arrive before the field reflects the first command.
     if (this.document.getCommandManager().executionInProgress()) {
       return;
     }
@@ -473,4 +526,12 @@ export class TypingHandler extends Component {
     input.style.fontWeight = fontDetails.fontWeight ?? '';
     input.style.fontSize = fontDetails.fontSize != null ? `${fontDetails.fontSize}pt` : '';
   }
+}
+
+/** A native correction can supply plain text through a data transfer instead of the data property. */
+function insertedText(event: InputEvent): string {
+  if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+    return '\n';
+  }
+  return event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
 }

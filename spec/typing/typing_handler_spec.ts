@@ -77,6 +77,26 @@ describe('TypingHandler', () => {
     expect(typed).toEqual([text]);
   });
 
+  it('replaces the native range once when beforeinput supplies all the lines', async () => {
+    typingHandler.focus();
+    const input = typingHandler.getElement()!;
+    const text = input.firstChild!.firstChild!;
+    window.getSelection()!.setBaseAndExtent(text, 6, text, 11);
+    const event = new InputEvent('beforeinput', {
+      inputType: 'insertReplacementText', data: 'first\r\nsecond', cancelable: true,
+    });
+    input.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const commands = doc.getCommandManager();
+    await waitFor(() => !commands.executionInProgress());
+    expect(doc.getNodeCount()).toBe(2);
+    expect(doc.getNodeAt(0)!.toPlainText()).toBe('Lorem first');
+    expect(doc.getNodeAt(1)!.toPlainText()).toBe('second dolor sit amet.');
+    commands.undo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(doc.getSelection().toPlainText()).toBe('ipsum');
+  });
+
   it('leaves the removal unchained when only a variation selector is composed', () => {
     const node = doc.getNodeAt(0)!;
     doc.getSelection().setAndUpdateSelection(new Range(
