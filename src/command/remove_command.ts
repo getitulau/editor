@@ -11,6 +11,7 @@ import {DIRECTIONS} from '../base.ts';
 import {List} from '../content/list.ts';
 import {isEmojiSequence} from '../i18n/graphemes.ts';
 import {Range} from '../range/range.ts';
+import {SelectionScroll} from '../selection/selection_scroll.ts';
 import type {BranchNodeModel, LeafNodeModel} from '../typedefs.ts';
 import type {Document} from '../document/document.ts';
 import type {ListItem} from '../content/list_item.ts';
@@ -147,7 +148,7 @@ export class RemoveCommand extends Command {
 
       const range = this.getUndoSelectionRange(startNode!, endNode!);
       if (range) {
-        document.getSelection().setAndUpdateSelection(range, true);
+        document.getSelection().setAndUpdateSelection(range, SelectionScroll.RESTORE);
       }
     }
   }

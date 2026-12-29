@@ -135,14 +135,37 @@ for (const from of ['the document', 'a host text field']) {
 test('browser Select All highlights and replaces the entire document', async ({page}) => {
   await moveToWeeks(page);
   const all = syllabusLines(12);
+  const viewport = page.locator('#itulau-viewport');
   await page.evaluate(() => document.execCommand('selectAll'));
   await expect(page.locator('.itulau-input > div')).toHaveCount(all.length);
-  expect(await page.locator('#itulau-viewport').evaluate(view => view.scrollTop)).toBe(0);
+  expect(await viewport.evaluate(view => view.scrollTop)).toBe(0);
   expect((await selection(page)).text).toBe(all.join('\n'));
   await page.keyboard.press('x');
   expect(await texts(page)).toEqual(['x']);
   await shortcut(page, 'z');
   expect((await selection(page)).text).toBe(all.join('\n'));
+  expect(await viewport.evaluate(view => view.scrollTop)).toBe(0);
+});
+
+test('undo returns to the start of a deleted selection outside the view', async ({page}) => {
+  await startAt(page);
+  const viewport = page.locator('#itulau-viewport');
+  const titleTop = await viewport.evaluate(view =>
+    view.querySelector('.itulau-paragraph')!.getBoundingClientRect().top - view.getBoundingClientRect().top);
+  const firstCopy = syllabusLines(1);
+  await shortcut(page, 'a');
+  await page.evaluate(count => {
+    const rows = document.activeElement!.children;
+    const last = rows[count - 1].firstChild!;
+    window.getSelection()!.setBaseAndExtent(rows[0].firstChild!, 0, last, last.textContent!.length);
+  }, firstCopy.length);
+  await expect.poll(() => copiedText(page)).toBe(firstCopy.join('\n'));
+  await page.keyboard.press('Delete');
+  await viewport.evaluate(view => view.scrollTop = 6000);
+  expect(await viewport.evaluate(view => view.scrollTop)).toBe(6000);
+  await shortcut(page, 'z');
+  expect((await selection(page)).text).toBe(firstCopy.join('\n'));
+  await expect.poll(() => viewport.evaluate(view => view.scrollTop)).toBeLessThanOrEqual(titleTop);
 });
 
 for (const replacement of ['x', 'first\nsecond', 'first\n']) {
