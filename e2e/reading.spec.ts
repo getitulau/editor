@@ -53,7 +53,7 @@ test('reads every paragraph and item in order, including those outside the viewp
   await expect(article).toBeFocused();
   const height = await article.evaluate(element => element.clientHeight);
   await pageDown();
-  expect(await scrollTop()).toBeGreaterThan(height);
+  await expect.poll(scrollTop).toBeGreaterThan(height);
 
   await page.keyboard.press('Tab');
   await expect(back).toBeFocused();
