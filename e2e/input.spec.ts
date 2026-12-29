@@ -91,6 +91,21 @@ test('exposes the visible page beyond the field and focuses the current row on e
   expect(await selection(page)).toMatchObject({focus: 'Biology 101: Introduction to Biology', end: 0, text: ''});
 });
 
+test('Skip to the document returns to the same caret', async ({page}) => {
+  await moveToWeeks(page);
+  const before = await selection(page);
+  const skip = page.getByRole('button', {name: 'Skip to the document'});
+  await skip.focus();
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Space');
+
+  await expect(page.getByRole('textbox', {name: 'Document text'})).toBeFocused();
+  expect(await selection(page)).toEqual(before);
+  await page.keyboard.press('x');
+  expect(await texts(page)).toContain('Weeks 6–10x');
+});
+
 for (const from of ['the document', 'a host text field']) {
   test('returns to the same caret by keyboard from ' + from, async ({page}) => {
     await moveToWeeks(page);
