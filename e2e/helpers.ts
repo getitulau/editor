@@ -7,6 +7,9 @@
  */
 import {expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
+import {documentModel} from '../example/example_document.ts';
+import {syllabus} from '../example/syllabus_document.ts';
+import type {BranchNodeModel, LeafNodeModel} from '../src/typedefs.ts';
 
 /**
  * Opens the example and waits until the document can be edited. Fails the test on any page error. The document is
@@ -28,6 +31,17 @@ export async function open(page: Page, query = '') {
   await page.goto(`?${params}`);
   await expect(page.getByRole('contentinfo')).toContainText('word', {timeout: 30000});
   return errors;
+}
+
+/** Reads the source paragraphs and list items independently of the rendered pages. */
+function lines(node: BranchNodeModel | LeafNodeModel): string[] {
+  return 'content' in node ? [node.content.text] : node.childNodes.flatMap(lines);
+}
+
+/** The full syllabus in reading order, including the pages outside the view. */
+export function syllabusLines(copies: number): string[] {
+  const model = documentModel(syllabus, {copies, pageless: false, paperSize: 'Letter'});
+  return model.content.flatMap(lines);
 }
 
 /** The text of each paragraph and list item in the DOM, in order. */

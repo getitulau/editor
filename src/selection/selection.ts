@@ -863,16 +863,10 @@ export class Selection extends EventTarget {
     });
   }
 
-  /**
-   * Selects the whole document.
-   */
+  /** Selects the whole document. */
   private selectAll(): void {
     if (this.range) {
-      const doc = this.document;
-      const lastNode = doc.getNodeAt(doc.getNodeCount() - 1)!;
-      const startRangeOffset = doc.getNodeAt(0)!.getRangeOffsetForOffset(0)!;
-      const endRangeOffset = lastNode.getRangeOffsetForOffset(lastNode.getLength())!;
-      this.setAndUpdateSelection(new Range(startRangeOffset, endRangeOffset));
+      this.setAndUpdateSelection(this.getDocumentRange());
     }
   }
 
@@ -1195,6 +1189,15 @@ export class Selection extends EventTarget {
     return wordRange;
   }
 
+  /** Returns the whole document with the caret at the end, or at the start for a backward selection. */
+  getDocumentRange(reversed = false): Range {
+    const last = this.document.getNodeAt(this.document.getNodeCount() - 1)!;
+    const start = this.document.getNodeAt(0)!.getRangeOffsetForOffset(0)!;
+    const end = last.getRangeOffsetForOffset(last.getLength())!;
+    return reversed ? new Range(end, start) : new Range(start, end);
+  }
+
+  /** Returns the current selection or caret, if one is set. */
   getSelectionRange(): Range | null {
     return this.range;
   }

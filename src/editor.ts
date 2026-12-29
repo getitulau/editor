@@ -53,7 +53,7 @@ export const EditorEventType = {
 
 export type EditorEventType = typeof EditorEventType[keyof typeof EditorEventType];
 
-/** The root receives keyboard events. The hidden input in the document receives the text. */
+/** The root receives keyboard events. The native editing field receives text. */
 export class Editor extends Component {
   /** The root is a focusable div. */
   declare getElementStrict: () => HTMLDivElement;

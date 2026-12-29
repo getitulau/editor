@@ -11,6 +11,8 @@ import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {Range} from '../../src/range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../../src/text/runtime_text_styles_configuration.ts';
+import {TypingEventType} from '../../src/typing/typing_event_type.ts';
+import type {InsertTextEvent} from '../../src/typing/insert_text_event.ts';
 import {TypingHandler} from '../../src/typing/typing_handler.ts';
 import {createElement, removeNode} from '../../src/utils/dom.ts';
 import {dispose} from '../../src/utils/disposable.ts';
@@ -55,20 +57,24 @@ describe('TypingHandler', () => {
     fakeEditorContainer.replaceChildren();
   });
 
-  it('focuses an empty input with the native caret at the start', () => {
+  it('focuses the first paragraph with the native caret at the start', () => {
     typingHandler.focus();
     const input = typingHandler.getElement()!;
     const selection = window.getSelection()!;
-    expect(input.textContent).toBe('');
+    expect(document.activeElement).toBe(input);
+    expect(input.textContent).toBe('Lorem ipsum dolor sit amet.');
     expect(selection.isCollapsed).toBe(true);
-    expect(selection.focusNode).toBe(input);
+    expect(selection.focusNode).toBe(input.firstChild!.firstChild);
     expect(selection.focusOffset).toBe(0);
   });
 
   it('keeps zero-width spaces in typed text, including at its edges', () => {
     const text = '\u200ba\u200bb\u200b';
-    typingHandler.getElement()!.textContent = text;
-    expect(typingHandler.getTypedText()).toBe(text);
+    typingHandler.focus();
+    const typed: string[] = [];
+    typingHandler.listen(TypingEventType.INSERT_TEXT, (event: InsertTextEvent) => typed.push(event.text));
+    typingHandler.getElement()!.dispatchEvent(new InputEvent('input', {inputType: 'insertText', data: text}));
+    expect(typed).toEqual([text]);
   });
 
   it('leaves the removal unchained when only a variation selector is composed', () => {
@@ -77,8 +83,7 @@ describe('TypingHandler', () => {
         node.getRangeOffsetForOffset(0)!, node.getRangeOffsetForOffset(5)!));
     const input = typingHandler.getElement()!;
     input.dispatchEvent(new CompositionEvent('compositionstart'));
-    input.textContent = '\ufe0f';
-    input.dispatchEvent(new CompositionEvent('compositionend'));
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: '\ufe0f'}));
 
     expect(doc.getCommandManager().undoStack()[0].isChainedCommand()).toBe(false);
   });
@@ -386,6 +391,7 @@ describe('TypingHandler', () => {
   describe('composition start', () => {
     it('should give the input no font size when the selection has none', () => {
       const input = typingHandler.getElement()!;
+      typingHandler.focus();
       input.style.fontSize = '12pt';
       vi.spyOn(RuntimeTextStylesConfiguration.getInstance(), 'getFontStyleConfiguration')
           .mockReturnValue(new FontDetails('Liberation Sans'));

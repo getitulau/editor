@@ -1,8 +1,8 @@
 # Architecture
 
-The Itulau editor lays out and draws documents itself: its own document model, line breaking, pagination,
-caret and selection. The browser's editing engine sets nothing in the document. A hidden `contenteditable`
-element only receives the keyboard, input methods and the clipboard.
+The Itulau editor lays out and draws its own document model, lines, pages, caret and selection. A native
+`contenteditable` field mirrors the selection and nearby text for keyboards, input methods and assistive
+technology. Document commands apply the edits.
 
 The engine and React interface use plain ES modules and strict TypeScript. The public entry point is
 [`src/index.ts`](../src/index.ts).
@@ -39,7 +39,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | `src/text/`                                    | The styles that new text takes at the caret.                                                                                                                                                     |
 | `src/selection/`, `src/range/`, `src/caret.ts` | The selection, its ranges and offsets, the caret, the selection overlay and how the view scrolls to the selection.                                                                               |
 | `src/command/`                                 | Commands, and `CommandManager`, which runs them and keeps undo and redo.                                                                                                                         |
-| `src/typing/`, `src/internal_clipboard.ts`     | The hidden input: typing, input methods, copy, cut and paste.                                                                                                                                    |
+| `src/typing/`, `src/internal_clipboard.ts`     | The native editing field, selections, input methods and the clipboard.                                                                                                                           |
 | `src/fonts/`                                   | `FontsManager` loads fonts; `FontWidthCalculator` and `CharSizeProvider` measure them.                                                                                                           |
 | `src/events/`, `src/ui/`                       | The event system and the `Component` base class (`createDom`, `enterDocument`, `exitDocument`).                                                                                                  |
 | `src/i18n/`                                    | Code points, grapheme boundaries and bidirectional ordering.                                                                                                                                     |
@@ -173,9 +173,21 @@ align the last line to the reading side.
   Text that replaces a single break inherits the styles at the start of the range. An empty paragraph
   or item where the selection ends takes the change, but its defaults do not affect the font reported
   for the selected text.
-- The hidden input (`TypingHandler`) stays inside the visible part of the scroll container, even when the caret
-  is out of view, because the browser scrolls a focused input into view when its content changes. It follows the
-  caret so input method windows open next to it.
+- `TypingHandler` places the **Document text** field beside the caret so input method windows open there.
+  It keeps the field inside the view even when the caret is outside it, so the browser cannot scroll the
+  page to show a changed field.
+- `ParagraphField` puts each paragraph or list item in its own block with its own reading direction.
+  The native selection covers exactly the text an edit replaces, including its direction and paragraph
+  breaks. Each end has up to 16 nearby rows. The field adds more when a single row is left beyond the selection.
+  Extending the selection reuses the text nodes between the ends. After an edit, `whenIdle()` refreshes
+  the rows once the last command finishes, so a screen reader skips intermediate states.
+- The browser's **Select All** command selects the whole field. When the native range covers every row,
+  the editor extends it to the whole document and leaves the view in place.
+- A native selection change can move the editor's caret without a keystroke. A correction can also arrive
+  before that event. The field uses the changed row, the inserted text and the old row order to identify
+  what the correction replaced. Native offsets count UTF-16 units. Document offsets count code points.
+- The visible column stays available for reading under the pointer, including text outside the field.
+  **Read document** presents the full document in reading order, including pages outside the view.
 - Focus editor elements with `preventScroll`: the selection scrolls the caret into view itself.
 - The view follows the caret as little as it can: it stays while the caret is more than a line inside its top and
   bottom edges, and otherwise scrolls just far enough to keep it there. Short scrolls are instant, so a key pressed
@@ -219,8 +231,10 @@ and leave earlier entries untouched.
 
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.
-An input method removes the selection when composition starts. If the composition ends without inserting text,
-the removal stays a separate undo step.
+An input method removes the selection when composition starts. Cancelling leaves a separate undo step.
+An input method can also restart conversion by taking in earlier letters. A draft that begins with those
+letters at the same position can rejoin their removal while it is the latest undo entry. One undo then
+restores all the letters.
 
 ## Fonts
 
@@ -272,7 +286,7 @@ The stylesheets are plain CSS in `src/styles/`:
 | `editor.css`      | The editor root, which pins every inherited property that changes how text is set, and the theme variables. It imports the three files below. |
 | `layout.css`      | The flow layout and the page layout: pages, frames and the column.                                                                            |
 | `content.css`     | Lines, runs, characters the editor draws, and lists.                                                                                          |
-| `interaction.css` | The caret, the selection and the hidden input.                                                                                                |
+| `interaction.css` | The caret, selection and native editing field.                                                                                                |
 | `ui.css`          | The React interface around the editor, styled with Tailwind CSS: this file is Tailwind's input, which the build compiles into `dist/ui.css`.  |
 | `ui-fonts.css`    | The interface uses its own Latin subsets of Atkinson Hyperlegible Next and Mono. |
 
@@ -287,12 +301,24 @@ The stylesheets are plain CSS in `src/styles/`:
 
 ## Performance
 
-Work per keystroke, mouse move or scroll frame grows with what changed or what is in view, never with the length
-of the document. The virtual column, one layout pass per change and building a line's HTML only when its node
-comes into the DOM are what keep typing fast in long documents.
+The editor limits work per keystroke, mouse move or scroll frame to what changed or what is in view.
+The virtual column, one layout pass per change and building a line's HTML only when its node comes into
+the DOM keep typing fast in long documents.
+
+The browser's work on the native selection is an exception. With all 200 copies of the syllabus selected,
+scrolling in a Chromium comparison took 13.4 ms per frame with the native selection and 2.2 ms without it.
+Selecting the same amount of text added 5.4 ms on a plain page and 5.8 ms in a textarea. Extending a very long
+selection also costs more. Clipping the selection would let an edit delete more than a screen reader announces.
 
 ## Known limits
 
+- In Safari, VoiceOver can skip sections when reading a long document continuously in the editor. Leaving
+  the editing field with VoiceOver navigation can move the view to the end of the loaded pages. Choose
+  **Read document** to open the full text in reading order.
+- The browser's **Find** command can match text near the caret twice, on the page and in the editing field.
+- During Japanese conversion, the editor highlights the active clause in Chromium. Safari reports it after
+  the input event and Firefox reports just a caret. In Firefox on macOS, extending a conversion backwards
+  can move the suggestions window to a corner, including in a plain text field.
 - Formatting part of an Arabic word breaks the joins between its letters. Between lam and alef the caret stands
   at the left edge of the pair.
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses

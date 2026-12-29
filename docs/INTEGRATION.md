@@ -164,8 +164,12 @@ listen(shortcuts, shortcuts.getEventType(Identifiers.BOLD), () => {
 
 `getReadableShortcut(identifier)` returns the keys to show in a menu: `⌘+B` on a Mac, `CTRL+B` elsewhere.
 
+The **Document text** field exposes the selection and nearby paragraphs to assistive technology. Keep the
+visible pages available too, so people can point at text outside the field and hear it. The status bar's
+**Read document** button opens the full text, including pages outside the view.
+
 Tab indents or inserts a tab in the document. After Escape, the next Tab or Shift+Tab moves the keyboard to the
-next or previous control instead; tell keyboard users so, as the ready-made editor's shortcuts dialog does.
+next or previous control. Tell keyboard users so, as the ready-made editor's shortcuts dialog does.
 
 ## The React component
 

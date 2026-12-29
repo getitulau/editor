@@ -125,6 +125,8 @@ export function FontSizeField() {
             onKeyDownCapture={(e) => {
               // React Aria commits a highlighted preset itself; a typed size is committed here.
               if (e.key === 'Enter' && !e.currentTarget.hasAttribute('aria-activedescendant')) {
+                // Focus returns during this keydown. Don't insert a paragraph in the document.
+                e.preventDefault();
                 commit(text);
               }
             }}/>

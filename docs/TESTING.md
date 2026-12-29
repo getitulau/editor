@@ -1,7 +1,8 @@
 # Testing
 
-The editor draws real text, so tests run in a browser. They use the installed Google Chrome locally.
-With `CI` set, the specs run in Playwright's Chromium, Firefox and WebKit. The interface tests use Chromium.
+The editor draws real text, so tests run in a browser. The default browser is the installed Google Chrome
+locally and Playwright's Chromium on CI. The input tests also run in Firefox and WebKit. With `CI` set,
+the specs run in all three browsers.
 
 - **Specs** (`spec/`): Vitest in browser mode, through Playwright. They test the engine's parts, render nodes
   straight into the page, and read the DOM.
@@ -28,8 +29,8 @@ install scripts for `@parcel/watcher` and `fsevents`.
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
 | `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pressing Enter, typing until a line wraps, pasting, selecting all, formatting and scrolling on 1, 10 and 55 copies of the syllabus (`?doc=syllabus`). `-- --copies 1,500,1000 --runs 3` sets the sizes and runs, `--layout flow` opens the documents in the flow layout, and `--url name=http://...` (once or more) compares sites already running, such as a build of an earlier revision. |
 
-To run the specs in all three browsers locally, run `npx playwright install chromium firefox webkit` and
-then `CI=1 npm test`.
+Before running the interface tests locally, run `npx playwright install firefox webkit`. To run the specs
+in all three browsers, run `npx playwright install chromium firefox webkit` and then `CI=1 npm test`.
 
 ## Linting
 
@@ -177,6 +178,37 @@ The word count test pastes Ukrainian text, punctuation, an emoji and a number, t
 status bar after the paste and after undo.
 Tests that open the document with `open()` check for unexpected console errors.
 Look at a change to the interface in the example site too: `npm run dev`.
+
+## Native input and speech
+
+`e2e/input.spec.ts` checks both directions of the native selection, edits, focus, corrections, undo and the
+identity of surrounding text nodes. It also replays Japanese conversion events. These tests cannot tell
+what a screen reader says or how a system input method handles the keys.
+
+Start VoiceOver with Safari on macOS or NVDA on Windows. Open `?doc=syllabus&copies=12`. Record the browser,
+screen reader and versions. Pause after each key and note any missing, interrupted or repeated speech.
+
+1. On a new page, VoiceOver can move to **Skip to the document**. Press Control+Option+Space to activate
+   it. Check that the caret stays at the start of **Document text** for five seconds. Also try tabbing into
+   **Document text** from the preceding control. Listen for the label and first row once on each entry.
+   Move by character, word, line and paragraph in both directions. Cross **Design and run**, **Schedule**
+   and **Final exam**. Select across several items, type a replacement, delete, press Enter and undo.
+   Compare the spoken range with the text that changed.
+2. With VoiceOver navigation or NVDA browse mode, move past both ends of the field. Read continuously from
+   the top. Note which lines repeat at the field, separately from the repeated copies of the syllabus.
+3. Turn on reading under the pointer or NVDA mouse tracking. Without clicking, point at a wrapped line,
+   a list item, a bold heading and a line you edited. Include text outside the field. Check that the caret
+   stays put. Restore the original setting.
+4. Dictate a sentence and use voice commands to correct a word. Check the text, caret, undo and redo.
+
+Turn the screen reader off. In Safari and Chrome, open a fresh copy and check that the caret stays in
+**Document text**. Move to **Weeks 6–10** in the first copy. Choose **Edit → Select All** from the browser
+menu. Check that the view stays in place and the selection includes the first and last paragraphs. Type a
+letter. Only that letter should remain. Undo and check that all 12 copies return.
+
+For a Japanese keyboard check, put the caret after **Labs** in **Labs: 30%**. In Romaji input type
+`kyouhaiitenkidesu`, press Space, Left three times and Return twice. One undo should restore the whole line
+and one redo should restore the conversion. Repeat with Escape after Left and compare with a native textarea.
 
 ## Reading the whole document
 

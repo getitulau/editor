@@ -93,6 +93,9 @@ this repository. Keep every agent rule here.
 
 - Work per user action, frame or update grows with what changed or what is in view, never with the size of the
   document. Measure a change that can make it cost more, before and after.
+- Keep the entire selection in the native field so assistive technology reads exactly what an edit replaces.
+  The browser's work on that selection is an exception. In Chromium with 200 copies of the syllabus selected,
+  scrolling took 13.4 ms per frame against 2.2 ms without the native selection. See docs/ARCHITECTURE.md.
 - Trace the render and update path before changing it. Keep state and subscriptions narrow, and use one shared timer or
   observer, not one per item.
 - Memoize to keep an identity that matters or to remove a measured cost, not by habit. Verifying performance work covers
@@ -129,12 +132,13 @@ Update this section whenever the commands change.
 - `npm run build` runs `tsc`, then Vite builds the library into `dist/editor.js` and `dist/react.js`. The Tailwind CLI
   compiles the interface's styles into `dist/ui.css`. `npm run build:site` builds the example site into `example/dist`.
   `npm run preview:site` serves it.
-- `npm run test:e2e`: the interface tests in `e2e/`, with Playwright Test, on the example site built and served on
-  port 15110. These use Chromium on CI. `npm run bench`: the benchmarks in `bench/`, on a build served on a free port.
-  `--url` compares sites and `--layout flow` opens the flow layout.
-- Baseline: 945 specs in 59 files, and 209 interface test runs (187 tests; the scrolling ones run again in a
-  1076×700 window), all passing. `npm run test:coverage` reports how much of
-  the engine the specs run (92% of statements); the interface tests cover `src/react/`.
+- `npm run test:e2e` runs Playwright Test on the example site built and served on port 15110. It uses Chrome
+  locally and Chromium on CI. The input tests also run in Firefox and WebKit. For a local run, install both
+  with `npx playwright install firefox webkit`.
+- `npm run bench` runs the benchmarks in `bench/` on a build served on a free port. `--url` compares sites
+  and `--layout flow` opens the flow layout.
+- Baseline: 947 specs in 59 files and 310 interface runs for 220 tests. The scrolling tests run again in a
+  1076×700 window. `npm run test:coverage` reports engine coverage. The interface tests cover `src/react/`.
 - `.github/workflows/ci.yml` runs lint, the typecheck, the specs, the build and the interface tests on each push to
   `main` and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started
   by hand.

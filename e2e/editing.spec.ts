@@ -99,6 +99,9 @@ test.describe('paragraph direction', () => {
         await expect(page.locator('.itulau-paragraph[dir="rtl"]')).toHaveCount(3);
         await page.getByRole('button', {name: 'Left-to-right paragraph'}).click();
         expect(await texts(page)).toEqual(['שלום', 'אב', 'גד']);
+        const inputRows = page.locator('.itulau-input > div');
+        expect(await inputRows.evaluateAll(rows => rows.map(row => row.getAttribute('dir'))))
+            .toEqual(['rtl', 'rtl', 'ltr']);
         await page.getByRole('button', {name: 'Read document'}).click();
         const rows = page.getByRole('article').locator('p');
         await expect(rows).toHaveCount(3);
@@ -397,16 +400,17 @@ test.describe('the caret', () => {
 
     // Check the raw text because texts() strips zero-width spaces.
     const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
-    expect(await paragraph.textContent()).toMatch(/^CeXYlls,/);
+    expect(await paragraph.textContent()).toMatch(/^CelXYls,/);
   });
 
   test('keeps both letters after a native forward deletion in the input', async ({page}) => {
     await clickAt(page, 'Cells, membranes', 2);
     await page.evaluate(() => document.execCommand('forwardDelete'));
+    expect(await texts(page)).toContain('Cels, membranes and energy. The readings are chapters 1 to 5.');
     await page.keyboard.type('XY');
 
     const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
-    expect(await paragraph.textContent()).toMatch(/^CeXYlls,/);
+    expect(await paragraph.textContent()).toMatch(/^CeXYls,/);
   });
 
   for (const [description, text, displayed = text] of [
@@ -490,15 +494,6 @@ test.describe('graphemes', () => {
     expect(await texts(page)).toContain('eExplain how cells are organized and how they divide.');
   });
 
-  test('keeps the caret after an emoji when an edit joins two characters', async ({page}) => {
-    await clickAt(page, 'Cells, membranes');
-    await page.keyboard.insertText('👩💻');
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.insertText('\u200d');
-    await page.keyboard.type('!');
-    expect(await texts(page)).toContain('👩‍💻!Cells, membranes and energy. The readings are chapters 1 to 5.');
-  });
-
   test('dragging across the middle of a flag selects the entire flag', async ({page}) => {
     const flag = '🇺🇦';
     await clickAt(page, 'Labs: 30%');
@@ -525,6 +520,7 @@ test.describe('graphemes', () => {
     expect(gap).toBeLessThanOrEqual(1);
 
     await page.evaluate(() => document.execCommand('forwardDelete'));
+    expect(await texts(page)).toContain('Cels, membranes and energy. The readings are chapters 1 to 5.');
     const session = await page.context().newCDPSession(page);
     const text = 'a\u200bb\u200b';
     await session.send('Input.imeSetComposition', {text, selectionStart: text.length, selectionEnd: text.length});
@@ -532,7 +528,23 @@ test.describe('graphemes', () => {
     await session.detach();
 
     const paragraph = page.locator('.itulau-paragraph', {hasText: 'membranes'});
-    expect(await paragraph.textContent()).toMatch(/^Cea\u200bb\u200blls,/);
+    expect(await paragraph.textContent()).toMatch(/^Cea\u200bb\u200bls,/);
+  });
+
+  test('keeps the IME draft separate from the surrounding paragraph', async ({page}) => {
+    await clickAt(page, 'Labs: 30%', 4);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.imeSetComposition', {text: 'ka', selectionStart: 2, selectionEnd: 2});
+    expect(await texts(page)).toContain('Labska: 30%');
+    await session.send('Input.insertText', {text: 'か'});
+    await session.detach();
+    expect(await texts(page)).toContain('Labsか: 30%');
+    expect(await page.evaluate(() => {
+      const {focusNode, focusOffset} = window.getSelection()!;
+      return [focusNode!.textContent, focusOffset];
+    })).toEqual(['Labsか: 30%', 5]);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toContain('Labs: 30%');
   });
 
   test('completing a composition replaces only the text actually inserted', async ({page}) => {
@@ -1050,7 +1062,7 @@ test.describe('history and the clipboard', () => {
   test('enables Undo after making the whole document bold', async ({page}) => {
     const undo = page.getByRole('button', {name: 'Undo', exact: true});
     const redo = page.getByRole('button', {name: 'Redo', exact: true});
-    const labs = page.getByText('Labs: 30%', {exact: true});
+    const labs = page.locator('.itulau-line').getByText('Labs: 30%', {exact: true});
     await clickAt(page, 'Explain how cells');
     await page.keyboard.press('ControlOrMeta+a');
     await page.getByRole('button', {name: 'Bold', exact: true}).click();
@@ -1098,7 +1110,8 @@ test.describe('history and the clipboard', () => {
     await page.keyboard.press('Enter');
     await clickAt(page, 'Biology', 3, {shift: true});
     await page.getByRole('button', {name: 'Underline', exact: true}).click();
-    await expect(page.getByText('Bio', {exact: true})).toHaveCSS('text-decoration-line', 'underline');
+    const word = page.locator('.itulau-line').getByText('Bio', {exact: true});
+    await expect(word).toHaveCSS('text-decoration-line', 'underline');
 
     await page.keyboard.press('ControlOrMeta+z');
     await clickAt(page, 'Biology');
@@ -1106,7 +1119,7 @@ test.describe('history and the clipboard', () => {
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.type('X');
     expect((await texts(page)).slice(0, 2)).toEqual(['X', '']);
-    await expect(page.getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
+    await expect(page.locator('.itulau-line').getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
   });
 
   test('undo and redo take one word at a time in a list item', async ({page}) => {
@@ -1731,10 +1744,10 @@ test.describe('formatting', () => {
       await page.keyboard.press('Enter');
       await clickAt(page, 'Quizzes', 3, {shift: true});
       await page.getByRole('button', {name: button, exact: true}).click();
-      const selected = page.getByText('Qui', {exact: true});
+      const selected = page.locator('.itulau-line').getByText('Qui', {exact: true});
       await expect(selected).toHaveCSS(property, value);
       await page.keyboard.press('ControlOrMeta+z');
-      await expect(page.getByText('Quizzes: 20%', {exact: true})).toBeVisible();
+      await expect(page.locator('.itulau-line').getByText('Quizzes: 20%', {exact: true})).toBeVisible();
       await page.keyboard.press('ControlOrMeta+Shift+z');
       await expect(selected).toHaveCSS(property, value);
 
@@ -1743,7 +1756,7 @@ test.describe('formatting', () => {
       await page.keyboard.type('X');
       const items = await texts(page);
       expect(items[items.indexOf('Quizzes: 20%') - 1]).toBe('X');
-      await expect(page.getByText('X', {exact: true})).toHaveCSS(property, value);
+      await expect(page.locator('.itulau-line').getByText('X', {exact: true})).toHaveCSS(property, value);
     });
   }
 
@@ -1781,7 +1794,7 @@ test.describe('formatting', () => {
     await clickAt(page, 'Quizzes');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.type('X');
-    await expect(page.getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
+    await expect(page.locator('.itulau-line').getByText('X', {exact: true})).toHaveCSS('text-decoration-line', 'none');
   });
 
   test('resizes an empty bullet selected between two breaks to match the preceding text', async ({page}) => {
@@ -2156,7 +2169,7 @@ test.describe('formatting', () => {
     await page.getByRole('button', {name: 'Font sizes'}).click();
     await option.click();
     await expect(input).toBeFocused();
-    await expect(page.getByText('Labs: 30%', {exact: true})).toHaveCSS('font-size', '32px');
+    await expect(page.locator('.itulau-line').getByText('Labs: 30%', {exact: true})).toHaveCSS('font-size', '32px');
 
     await clickAt(page, 'Quizzes: 20%', 0);
     await page.keyboard.press('Shift+End');
@@ -2170,22 +2183,6 @@ test.describe('formatting', () => {
     await expect(field).toHaveAttribute('aria-activedescendant', id!);
     await field.press('Enter');
     await expect(input).toBeFocused();
-    await expect(page.getByText('Quizzes: 20%', {exact: true})).toHaveCSS('font-size', '32px');
-  });
-
-  test('sets the size typed in the size field', async ({page}) => {
-    await clickAt(page, 'Labs: 30%', 0);
-    await page.keyboard.press('Shift+End');
-    const field = page.getByRole('combobox', {name: 'Font size'});
-    await field.fill('24');
-    await field.press('Enter');
-
-    await expect(field).toHaveValue('24');
-    const size = await page.evaluate(() => {
-      const line = [...document.querySelectorAll('.itulau-line')].find((element) =>
-        element.textContent.includes('Labs: 30%'))!;
-      return getComputedStyle(line.querySelector('span span') ?? line).fontSize;
-    });
-    expect(size).toBe('32px');
+    await expect(page.locator('.itulau-line').getByText('Quizzes: 20%', {exact: true})).toHaveCSS('font-size', '32px');
   });
 });

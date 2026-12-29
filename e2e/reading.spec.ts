@@ -5,24 +5,16 @@
  * @fileoverview Checks that the reader includes offscreen text and returns to the editing selection.
  */
 import {expect, test} from '@playwright/test';
-import {documentModel} from '../example/example_document.ts';
 import {syllabus} from '../example/syllabus_document.ts';
-import type {BranchNodeModel, LeafNodeModel} from '../src/typedefs.ts';
-import {open} from './helpers.ts';
-
-/** Reads the source paragraphs and list items independently of the rendered pages. */
-function lines(node: BranchNodeModel | LeafNodeModel): string[] {
-  return 'content' in node ? [node.content.text] : node.childNodes.flatMap(lines);
-}
+import {open, syllabusLines} from './helpers.ts';
 
 test('reads every paragraph and item in order, including those outside the viewport', async ({page}) => {
   const errors = await open(page, '?copies=12');
-  const model = documentModel(syllabus, {copies: 12, pageless: false, paperSize: 'Letter'});
   await page.getByRole('button', {name: 'Read document'}).click();
   const dialog = page.getByRole('dialog', {name: syllabus.title});
   await expect(dialog.getByRole('heading', {name: syllabus.title})).toBeFocused();
   await expect(dialog.getByRole('list')).toHaveCount(24);
-  expect(await dialog.locator('article p, article li').allTextContents()).toEqual(model.content.flatMap(lines));
+  expect(await dialog.locator('article p, article li').allTextContents()).toEqual(syllabusLines(12));
 
   const article = dialog.getByRole('article');
   const back = dialog.getByRole('button', {name: 'Back to editing'});

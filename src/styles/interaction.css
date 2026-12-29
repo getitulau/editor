@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Copyright (C) 2026 Dmytro Antonenko */
 
-/* What the engine draws for editing: the caret, the selection and the hidden input. */
+/** @fileoverview Positions the caret, the selection and the native editing field. */
 
 .itulau-caret {
   pointer-events: none;
@@ -28,13 +28,16 @@
 }
 
 /*
- * The hidden element that receives the keyboard and input methods. It stays invisible and out of
- * the way, but selectable, so the browser keeps sending it input.
+ * The native selection stays available to assistive technology. The document draws the text and
+ * receives pointer events. Adding rows to the field must leave the scroll position alone.
  */
 .itulau-input {
   position: absolute;
   top: 0;
   left: 0;
+  width: 2px;
+  height: 1.15em;
+  overflow-anchor: none;
   padding: 0;
   margin: 0;
   outline: 0;

@@ -193,7 +193,6 @@ describe('Editor', () => {
 
   /** Sends a draft through the editor input and waits for the document to reflect it. */
   async function draft(input: HTMLElement, value: string) {
-    input.textContent = value;
     input.dispatchEvent(new InputEvent('input', {inputType: 'insertCompositionText', data: value, isComposing: true}));
     await waitFor(() => !editor.getDocument().getCommandManager().executionInProgress());
   }
@@ -221,12 +220,11 @@ describe('Editor', () => {
     caretAt(5);
     const input = container.querySelector<HTMLElement>('.itulau-input')!;
     const commands = editor.getDocument().getCommandManager();
-    input.textContent = 'x';
-    input.dispatchEvent(new InputEvent('input', {inputType: 'insertText', data: 'x'}));
+    expect(document.execCommand('insertText', false, 'x')).toBe(true);
     await waitFor(() => !commands.executionInProgress());
+    expect(text()).toBe('Hellox world');
     input.dispatchEvent(new CompositionEvent('compositionstart'));
     await draft(input, '´');
-    input.textContent = result;
     input.dispatchEvent(new CompositionEvent('compositionend', {data: result}));
     await waitFor(() => !commands.executionInProgress());
     expect(text()).toBe('Hellox' + result + ' world');

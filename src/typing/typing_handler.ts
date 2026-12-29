@@ -2,15 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview The hidden input that receives the keyboard, input methods and the clipboard. The editor
- * lays out the text itself, so this contenteditable element only collects what the user types and
- * dispatches it as InsertTextEvent and ImeEvent. It also handles copy, cut and paste, and follows the
- * caret so input method windows open next to it. The editor creates one per document.
- * References:
- *  - https://www.w3.org/TR/input-events-2/
- *  - https://www.w3.org/TR/uievents/#events-compositionevents
- *  - http://udn.realityripple.com/docs/Mozilla/IME_handling_guide
+ * @fileoverview Connects the editable field to the document. Native selection and input events carry edits
+ * from keyboards, input methods and assistive technology. The clipboard also carries formatted text.
  */
+import {BackspaceCommand} from '../command/backspace_command.ts';
 import {clipboardNodes} from '../utils/clipboard_converter.ts';
 import {DOCUMENT_MIME_TYPE} from '../base.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
@@ -20,7 +15,9 @@ import {InsertContentCommand} from '../command/insert_content_command.ts';
 import {InsertTextEvent} from './insert_text_event.ts';
 import {InternalClipboard} from '../internal_clipboard.ts';
 import {ParagraphDirection} from '../typedefs.ts';
+import {ParagraphField} from './paragraph_field.ts';
 import {RemoveCommand} from '../command/remove_command.ts';
+import {ReturnCommand} from '../command/return_command.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {SelectionSource} from '../selection/selection_changed_event.ts';
 import {SelectionEventType} from '../selection/selection_event_type.ts';
@@ -33,6 +30,7 @@ import {ImeEventType} from './ime_event_type.ts';
 import {createDom} from '../utils/dom.ts';
 import type {BrowserEvent} from '../events/browser_event.ts';
 import type {Document} from '../document/document.ts';
+import type {Range} from '../range/range.ts';
 import type {RangeOffset} from '../range/range_offset.ts';
 import type {Selection} from '../selection/selection.ts';
 import type {SelectionChangedEvent} from '../selection/selection_changed_event.ts';
@@ -50,6 +48,10 @@ export class TypingHandler extends Component {
   private readonly selection: Selection;
   private readonly internalClipboard: InternalClipboard;
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
+  private readonly field: ParagraphField;
+  private readingInput = false;
+  /** UTF-16 offset of the draft within its native row. */
+  private compositionStart = 0;
   private lastImeHandlerEventType: ImeEventType = ImeEventType.END;
 
   /** Where the current composition started in the document. */
@@ -57,6 +59,9 @@ export class TypingHandler extends Component {
 
   /** Only committed text shares an undo step with the selection removed at composition start. */
   private imeRemoval: RemoveCommand | null = null;
+
+  /** An input method can restart a draft with the text it took from just before the caret. */
+  private imeRestart: {text: string, removal: RemoveCommand} | null = null;
 
   /** Length in code points of the composed text already in the document. */
   private imePrevContentLength = 0;
@@ -66,6 +71,7 @@ export class TypingHandler extends Component {
     super();
     this.document = doc;
     this.selection = doc.getSelection();
+    this.field = new ParagraphField(doc);
     this.internalClipboard = new InternalClipboard();
     this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
   }
@@ -76,6 +82,8 @@ export class TypingHandler extends Component {
     element.contentEditable = 'true';
     element.spellcheck = false;
     element.setAttribute('role', 'textbox');
+    element.setAttribute('aria-label', 'Document text');
+    element.setAttribute('aria-multiline', 'true');
     element.setAttribute('autocorrect', 'off');
     element.setAttribute('autocapitalize', 'off');
 
@@ -89,15 +97,9 @@ export class TypingHandler extends Component {
     this.initializeEvents();
   }
 
-  /** Reads the text typed since the input was cleared. */
-  getTypedText(): string {
-    // WebKit's innerText is empty when the only input is a joiner.
-    return this.getElement()!.textContent;
-  }
-
-  /** Focuses and clears the input and places it beside the caret. */
+  /** Prepares the native input and places it beside the caret. */
   focus(): void {
-    this.cleanInput();
+    this.syncInput();
     this.setInputHandlerPosition();
   }
 
@@ -111,16 +113,64 @@ export class TypingHandler extends Component {
     return this.lastImeHandlerEventType !== ImeEventType.END;
   }
 
+  /** A chained removal and insertion must expose only the final replacement to the screen reader. */
+  private syncInput(): void {
+    if (this.readingInput) {
+      return;
+    }
+    const manager = this.document.getCommandManager();
+    if (manager.executionInProgress()) {
+      manager.whenIdle(() => this.showSelection());
+    } else {
+      this.showSelection(true);
+    }
+  }
+
+  /** Focuses the field without scrolling the page or interrupting an input method. */
+  private showSelection(selectionOnly = false): void {
+    if (!this.isInDocument() || this.isImeActive()) {
+      return;
+    }
+    this.field.show(this.getElement()!, selectionOnly);
+  }
+
+  /** Removes the text taken into a draft. Only the last edit at the same caret can continue. */
+  private prepareImeReplacement(): void {
+    const range = this.selection.getSelectionRange()!;
+    const manager = this.document.getCommandManager();
+    if (this.imeRestart && manager.undoStack().at(-1) !== this.imeRestart.removal) {
+      this.imeRestart = null;
+    }
+    if (!range.isCollapsed()) {
+      // A conversion can extend backwards from the start of a cancelled draft.
+      const extendsDraft = this.imeStartRangeOffset?.equalTo(this.selection.getRangeOffsetsInfo()!.bottomOffset);
+      const text = extendsDraft ? this.selection.toPlainText() : '';
+      if (extendsDraft) {
+        // Taking in another letter continues the same replacement.
+        this.imeRestart?.removal.finishReplacement(true);
+      }
+      this.imeRemoval = RemoveCommand.forReplacement();
+      this.imeRestart = text ? {text, removal: this.imeRemoval} : null;
+      manager.executeCommand(this.imeRemoval);
+    } else if (this.imeRestart && !this.imeStartRangeOffset?.equalTo(range.getStartRangeOffset())) {
+      this.imeRestart = null;
+    }
+    this.imeStartRangeOffset = this.selection.getRangeOffsetsInfo()!.topOffset;
+  }
+
   /** Listens to the input element and follows the document selection. */
   private initializeEvents(): void {
     const element = this.getElement()!;
 
     this.getHandler()
+        .listen(element, 'focus', this.syncInput)
         .listen(element, 'paste', this.onPaste)
         .listen(element, 'copy', this.onCopy)
         .listen(element, 'cut', this.onCut)
         .listen(element, ['compositionstart', 'compositionupdate', 'compositionend'], this.onIme)
+        .listen(element, 'beforeinput', this.beforeInput)
         .listen(element, 'input', this.onInput)
+        .listen(document, 'selectionchange', this.readSelection)
         .listen(this.selection, SelectionEventType.SELECTION_CHANGED, this.selectionChangedHandler);
   }
 
@@ -128,16 +178,15 @@ export class TypingHandler extends Component {
   private onIme(e: BrowserEvent): void {
     const imeEventType = e.type === 'compositionstart' ? ImeEventType.START :
         e.type === 'compositionupdate' ? ImeEventType.UPDATE : ImeEventType.END;
+    if (imeEventType === ImeEventType.START) {
+      this.readSelection();
+      this.compositionStart = window.getSelection()!.getRangeAt(0).startOffset;
+    }
     this.lastImeHandlerEventType = imeEventType;
 
     switch (imeEventType) {
       case ImeEventType.START:
-        const selection = this.selection;
-        if (!selection.getSelectionRange()!.isCollapsed()) {
-          this.imeRemoval = RemoveCommand.forReplacement();
-          this.document.getCommandManager().executeCommand(this.imeRemoval);
-        }
-        this.imeStartRangeOffset = selection.getRangeOffsetsInfo()!.topOffset;
+        this.prepareImeReplacement();
         this.applyInputStyleFromSelection();
         break;
 
@@ -145,39 +194,122 @@ export class TypingHandler extends Component {
         break;
 
       case ImeEventType.END:
-        this.updateImeText(e.getBrowserEvent());
+        this.updateImeText(e.getBrowserEvent() as CompositionEvent);
         this.finalizeIme();
         break;
     }
   }
 
-  /** Clears the draft length, pending removal and input after composition ends. */
+  /** Clears the active draft and refreshes the input after composition ends. */
   private finalizeIme(): void {
     this.imeRemoval = null;
     this.imePrevContentLength = 0;
-    this.cleanInput();
+    this.syncInput();
   }
 
-  /** Dispatches typed text and updates the draft during composition. */
+  /** Accepts changes from the focused field, ignoring echoes of the editor's own commands. */
+  private readSelection(): void {
+    if (this.isFocused() && !this.isImeActive() && !this.document.getCommandManager().executionInProgress()) {
+      const input = this.getElement()!;
+      // Select All leaves the view in place, like its shortcut.
+      this.applyRange(this.field.read(input), !this.field.isAllSelected(input));
+    }
+  }
+
+  /** Leaves the visual line of a caret at a wrap intact when its text offset has not changed. */
+  private applyRange(range: Range | null, scroll = true): void {
+    const previous = this.selection.getSelectionRange()!;
+    if (range && (!range.getStartRangeOffset().equalTo(previous.getStartRangeOffset()) ||
+        !range.getEndRangeOffset().equalTo(previous.getEndRangeOffset()))) {
+      this.selection.setAndUpdateSelection(range, scroll);
+    }
+  }
+
+  /** Handles edits that arrive without a keydown, including commands from assistive technology. */
+  private beforeInput(e: BrowserEvent): void {
+    const event = e.getBrowserEvent() as InputEvent;
+    if (!event.cancelable || this.isImeActive() || event.isComposing || event.inputType === 'deleteByComposition' ||
+        event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+      return;
+    }
+    this.readSelection();
+    e.preventDefault();
+    this.executeNativeCommand(event.inputType);
+  }
+
+  /** Reads the changed native range before restoring the surrounding text from the document. */
   private onInput(e: BrowserEvent): void {
-    const browserEvent = e.getBrowserEvent();
-
-    if (browserEvent instanceof InputEvent) {
-      switch (browserEvent.inputType) {
-        case 'insertText':
-        case 'insertReplacementText':
-          this.dispatchEvent(new InsertTextEvent(this.getTypedText(), browserEvent));
-          break;
-
-        case 'deleteCompositionText':
-        case 'insertFromComposition':
-        case 'insertCompositionText':
-          // The input contains the new text after compositionupdate, when the input event fires.
-          if (this.isImeActive()) {
-            this.updateImeText(browserEvent);
-          }
-          break;
+    const event = e.getBrowserEvent() as InputEvent;
+    if (this.isImeActive()) {
+      if (event.inputType === 'deleteCompositionText' || event.inputType === 'insertFromComposition' ||
+          event.inputType === 'insertCompositionText') {
+        this.updateImeText(event);
       }
+      return;
+    }
+
+    if (event.inputType === 'deleteByComposition') {
+      // The input method can take back a letter before the next compositionstart.
+      this.readEdit('');
+      this.prepareImeReplacement();
+    } else if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+      const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+      this.readEdit(text);
+      this.dispatchEvent(new InsertTextEvent(text, event));
+    } else if (event.inputType === 'deleteContentForward' || event.inputType === 'deleteContentBackward') {
+      this.readEdit('', event.inputType);
+      this.executeNativeCommand(event.inputType);
+    }
+    this.document.getCommandManager().whenIdle(() => this.showSelection());
+  }
+
+  /** Runs the same document commands for native edits and keyboard shortcuts. */
+  private executeNativeCommand(inputType: string): void {
+    const manager = this.document.getCommandManager();
+    switch (inputType) {
+      case 'deleteContentBackward':
+        manager.executeCommand(new BackspaceCommand());
+        break;
+      case 'deleteContentForward':
+        manager.executeCommand(new RemoveCommand());
+        break;
+      case 'insertParagraph':
+      case 'insertLineBreak':
+        manager.executeCommand(new ReturnCommand());
+        break;
+      case 'historyUndo':
+        manager.undo();
+        break;
+      case 'historyRedo':
+        manager.redo();
+        break;
+    }
+  }
+
+  /** Updates the replacement target without putting the old text back in the field. */
+  private readEdit(text: string, deletion?: 'deleteContentBackward' | 'deleteContentForward'): void {
+    // A script can insert several lines at once. After the first event the rows no longer match the document.
+    if (this.document.getCommandManager().executionInProgress()) {
+      return;
+    }
+    const input = this.getElement()!;
+    const range = this.field.replacedRange(input, text);
+    if (!range) {
+      return;
+    }
+    const current = this.selection.getSelectionRange()!;
+    if (deletion && current.isCollapsed()) {
+      // One native deletion at the caret follows the editor's grapheme and paragraph rules.
+      const edge = deletion === 'deleteContentBackward' ? range.getEndRangeOffset() : range.getStartRangeOffset();
+      if (edge.equalTo(current.getStartRangeOffset()) && this.field.isSingleDeletion(input, range)) {
+        return;
+      }
+    }
+    this.readingInput = true;
+    try {
+      this.applyRange(range);
+    } finally {
+      this.readingInput = false;
     }
   }
 
@@ -232,20 +364,29 @@ export class TypingHandler extends Component {
     e.stopPropagation();
   }
 
-  /** Moves the input to the caret and clears it unless a composition continues there. */
+  /** Follows the caret without disturbing a composition in progress. */
   private selectionChangedHandler(e: SelectionChangedEvent): void {
     if (e.getSource() === SelectionSource.MOUSE || !this.isImeActive()) {
-      this.cleanInput();
+      this.syncInput();
     }
     this.setInputHandlerPosition();
   }
 
   /** Sends the new draft and the range of the previous draft as an IME event. */
-  private updateImeText(e: globalThis.Event | null): void {
+  private updateImeText(e: CompositionEvent | InputEvent): void {
     const doc = this.document;
     const startImeRangeOffset = this.imeStartRangeOffset!;
-    const inputText = this.getTypedText();
+    const inputText = e.data ?? '';
     const prevContentLength = this.imePrevContentLength;
+
+    // A new draft at the same caret can also be unrelated. Only rejoin one that starts with the removed text.
+    if (!this.imeRemoval && this.imeRestart) {
+      if (inputText.startsWith(this.imeRestart.text)) {
+        this.imeRemoval = this.imeRestart.removal;
+      } else {
+        this.imeRestart = null;
+      }
+    }
 
     const startRangeInfo = startImeRangeOffset.getNodeOffsetInfo();
     const newEndOffset = startRangeInfo.getRootNodeOffset() + prevContentLength;
@@ -271,7 +412,12 @@ export class TypingHandler extends Component {
         content.addTextStyle(TextStyle.IME, {'thickness': '0.175em'}, imeSelection.start, imeSelection.end);
       }
     } else {
-      this.imeRemoval?.finishReplacement(content.getText() !== '');
+      const committed = content.getText() !== '';
+      this.imeRemoval?.finishReplacement(committed);
+      if (committed) {
+        this.imeRestart = null;
+        this.imeStartRangeOffset = null;
+      }
       content.clearTextStyles(undefined, undefined, TextStyle.IME);
     }
 
@@ -279,26 +425,12 @@ export class TypingHandler extends Component {
     this.dispatchEvent(event);
   }
 
-  /** Reads the active part of the composition, or null if the browser does not report it. */
+  /** Reads the active clause relative to the draft in its native paragraph. */
   private getActiveImeSelection(): NumberRange | null {
     const inputSelection = window.getSelection();
-    // TODO: Find the active word on Firefox and Safari. Only Chromium reports it in the input's selection.
-    return inputSelection && IS_CHROME ?
-        new NumberRange(inputSelection.anchorOffset, inputSelection.focusOffset) : null;
-  }
-
-  /**
-   * Focuses and clears the input. A completely empty input can drop the first letter typed after it
-   * regains focus. A line break gives the caret a line without adding anything to textContent,
-   * even if a shortcut moves past it or deletes it.
-   */
-  private cleanInput(): void {
-    const input = this.getElement()!;
-
-    // The selection scrolls the caret into view itself.
-    input.focus({preventScroll: true});
-    input.replaceChildren(document.createElement('br'));
-    window.getSelection()!.collapse(input, 0);
+    // TODO: Safari reports the clause on the next selectionchange. Firefox reports only the caret.
+    return inputSelection && IS_CHROME ? new NumberRange(
+        inputSelection.anchorOffset - this.compositionStart, inputSelection.focusOffset - this.compositionStart) : null;
   }
 
   /** Places the input beside the caret so input method windows open there. */
@@ -316,7 +448,7 @@ export class TypingHandler extends Component {
 
     input.style.left = `${caretLeft - input.offsetWidth}px`;
 
-    // The empty editable element has a line height even when its collapsed range has none.
+    // Align the bottom of the native field with the bottom of the drawn caret.
     const height = input.getBoundingClientRect().height;
     let top = caret.offsetTop + caret.offsetHeight - height;
     // Keep the input in view even when the caret is offscreen, so typing doesn't scroll the page.

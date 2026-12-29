@@ -42,6 +42,9 @@ export class CommandManager extends EventTarget {
   /** The command or request running now. */
   private activePendingCommand: ActionType | Command | null = null;
 
+  /** Only the last requested update needs to see the final state of a chain of commands. */
+  private pendingUpdate: (() => void) | null = null;
+
   /**
    * @param document Editor document instance
    * @param maxUndoDepth The maximum number of states on the undo stack at any time
@@ -102,12 +105,23 @@ export class CommandManager extends EventTarget {
     return !(this.activePendingCommand === null && this.pendingCommands.length === 0);
   }
 
+  /** Runs the latest update once the queue drains, or immediately if it is empty. */
+  whenIdle(update: () => void): void {
+    if (this.executionInProgress()) {
+      this.pendingUpdate = update;
+    } else {
+      update();
+    }
+  }
+
+  /** Drops the history, queued commands and any pending update. */
   protected override disposeInternal(): void {
     super.disposeInternal();
     this.undoCommands.length = 0;
     this.redoCommands.length = 0;
     this.pendingCommands.length = 0;
     this.activePendingCommand = null;
+    this.pendingUpdate = null;
   }
 
   /**
@@ -190,6 +204,12 @@ export class CommandManager extends EventTarget {
    */
   private handleResult(): void {
     this.activePendingCommand = null;
-    this.executePendingCommands();
+    if (this.pendingCommands.length) {
+      this.executePendingCommands();
+    } else if (this.pendingUpdate) {
+      const update = this.pendingUpdate;
+      this.pendingUpdate = null;
+      update();
+    }
   }
 }

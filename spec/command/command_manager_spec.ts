@@ -3,7 +3,7 @@
 
 /**
  * @fileoverview Checks when undo and redo are available and that commands chained through executeCommand()
- * undo and redo as one group, leaving the edits around them alone.
+ * undo and redo as one group, leaving the edits around them alone. An idle update sees the whole group.
  */
 import {Command} from '../../src/command/command.ts';
 import {CommandManager} from '../../src/command/command_manager.ts';
@@ -76,6 +76,33 @@ describe('CommandManager', () => {
     // Undo clears the selection; nothing else of the document is used.
     const documentStub = {getSelection: () => ({unselectDocument: () => {}})};
     manager = new CommandManager(documentStub as Document);
+  });
+
+  it('runs the latest requested update after the whole edit and each grouped undo or redo', async () => {
+    const snapshots: string[][] = [];
+    const update = () => snapshots.push(names(manager.undoStack()));
+    manager.whenIdle(update);
+    manager.executeCommand(command('remove'), true);
+    manager.whenIdle(() => log.push('intermediate'));
+    manager.executeCommand(command('insert'));
+    manager.whenIdle(update);
+    await settle();
+    manager.undo();
+    manager.whenIdle(update);
+    await settle();
+    manager.redo();
+    manager.whenIdle(update);
+    await settle();
+    expect(snapshots).toEqual([[], ['remove', 'insert'], [], ['remove', 'insert']]);
+    expect(log).not.toContain('intermediate');
+  });
+
+  it('drops a pending update on disposal', async () => {
+    manager.executeCommand(command('edit'));
+    manager.whenIdle(() => log.push('update'));
+    manager.dispose();
+    await Promise.resolve();
+    expect(log).toEqual(['execute edit']);
   });
 
   it('only announces changes in undo and redo availability, with both stacks up to date', async () => {

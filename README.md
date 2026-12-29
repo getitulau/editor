@@ -21,7 +21,9 @@
 
 **Itulau** is a fast document editor in the browser where every document is accessible by construction. Headings, lists, tables, image descriptions, the language of each part and the reading order belong to the document itself, not to its formatting.
 
-**This repository** is the open-source editor at its core. It has its own document model, line breaking, pagination, caret and selection. The browser's editing engine lays out nothing in the document: a hidden `contenteditable` element only receives keyboard and input-method events.
+**This repository** is the open-source editor at its core. It has its own document model, line breaking,
+pagination, caret and selection. A native editing field keeps the selection and nearby paragraphs available
+to screen readers and input methods.
 
 The editor began as part of Pubwebkit, a platform for digital publications. In 2026 it moved from Google Closure Library to TypeScript and Vite.
 
@@ -100,7 +102,7 @@ npm ci
 | `npm test` | Runs every spec once, headless |
 | `npm run test:watch` | Runs the specs and reruns them on every change |
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run, in the terminal and as HTML in `coverage/` |
-| `npm run test:e2e` | Builds the example site and runs the interface tests on it, with a real mouse and keyboard (Playwright Test) |
+| `npm run test:e2e` | Builds the example site and runs the interface tests. The input tests also run in Firefox and WebKit. Install them first with `npx playwright install firefox webkit`. |
 | `npm run lint` | Checks the editor, example, tests and build scripts with Oxlint |
 | `npm run typecheck` | Type-checks the TypeScript code |
 | `npm run build` | Type-checks, then builds the library: `dist/editor.js`, the React entry point `dist/react.js` and the interface's compiled styles `dist/ui.css` |
@@ -130,7 +132,7 @@ editor/
 │   ├── layout/       # Pagination
 │   ├── selection/    # The selection, the caret and how the view follows them
 │   ├── command/      # Commands, undo and redo
-│   ├── typing/       # The hidden input: typing, input methods and the clipboard
+│   ├── typing/       # Native text selection, keyboard input, input methods and the clipboard
 │   ├── fonts/        # Loading and measuring fonts
 │   ├── style/        # Text styles and node styles
 │   ├── react/        # The ready-made editor for React: react/index.ts is its entry point
