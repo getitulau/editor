@@ -5,6 +5,7 @@
  * @fileoverview Loads the editor's fonts with the CSS Font Loading API and turns font variation descriptions into Font
  * objects. Call FontsManager.getInstance().preloadFonts() with the fonts for the document before measuring text.
  */
+import {NOT_DEF_FONT} from '../base.ts';
 import {FontLoadError, hasFontFamily, loadFontFamily} from './font_family.ts';
 import type {BranchNodeModel, FontStyleModel, LeafNodeModel} from '../typedefs.ts';
 import {Font} from './font.ts';
@@ -49,7 +50,7 @@ export class FontsManager {
 
   /** Loads the menu and document families, including the default and the missing glyph font. */
   async preloadFonts(fonts: FontsMap, documentFamilies: readonly string[] = []): Promise<void> {
-    const names = uniqueFamilies(['Liberation Sans', 'Adobe NotDef', ...Object.keys(fonts.Custom ?? {}),
+    const names = uniqueFamilies(['Liberation Sans', NOT_DEF_FONT, ...Object.keys(fonts.Custom ?? {}),
       ...Object.keys(fonts.LoadOnly ?? {}), ...documentFamilies]);
 
     // Give the host all missing names together so it can supply them in one attempt.

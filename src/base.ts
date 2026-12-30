@@ -16,10 +16,10 @@ import {getElementByClass} from './utils/dom.ts';
 export const DOCUMENT_MIME_TYPE = 'application/vnd.itulau-document';
 
 /**
- * Fallback font for glyphs the primary font doesn't define: it draws them as
- * visible boxes. More info: https://blogs.adobe.com/CCJKType/2016/05/tofu-or-not-tofu.html
+ * The fallback family draws visible boxes for missing glyphs.
+ * @see https://blogs.adobe.com/CCJKType/2016/05/tofu-or-not-tofu.html
  */
-export const NOT_DEF_FONT = '\'Adobe NotDef\'';
+export const NOT_DEF_FONT = 'Adobe NotDef';
 
 /**
  * Direction of a move through the text.

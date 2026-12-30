@@ -27,9 +27,9 @@ export class FontTextStyle extends BaseTextStyle {
    */
   override getStylesMap(configuration: FontConfiguration, forDisplay: boolean): Record<string, string> {
     const font = this.fontsManager.getFontFromVariationDescription(configuration['variation']);
-    const name = font.getCssName();
+    const cssName = font.getCssName();
     return {
-      'font-family': forDisplay && name !== NOT_DEF_FONT ? name + ', ' + NOT_DEF_FONT : name,
+      'font-family': forDisplay && font.getName() !== NOT_DEF_FONT ? `${cssName}, '${NOT_DEF_FONT}'` : cssName,
       'font-size': this.fontsManager.convertPtToPx(configuration['size']) + 'px',
       'font-weight': font.getCssWeight(),
       'font-style': font.getCssStyle()

@@ -5,6 +5,7 @@
  * @fileoverview The fonts the interface offers: the families the editor loads, with their weights, the names of
  * weights, and the preset sizes.
  */
+import {NOT_DEF_FONT} from '../base.ts';
 import {env} from '../index.ts';
 import {FontsManager} from '../fonts/fonts_manager.ts';
 
@@ -52,5 +53,5 @@ export function describeWeight(weight: number): string {
 
 /** @return The CSS that draws text in a family and weight, for previews. */
 export function previewStyle(family: string, weight: number): {fontFamily: string, fontWeight: number} {
-  return {fontFamily: `'${family}', 'Adobe NotDef', sans-serif`, fontWeight: weight};
+  return {fontFamily: `'${family}', '${NOT_DEF_FONT}', sans-serif`, fontWeight: weight};
 }

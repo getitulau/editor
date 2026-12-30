@@ -9,6 +9,12 @@ import {FontTextStyle} from '../../../src/style/text/font_text_style.ts';
 import {NOT_DEF_FONT} from '../../../src/base.ts';
 
 describe('FontTextStyle', () => {
+  it('lists the fallback only once when it is the selected font', () => {
+    const style = new FontTextStyle();
+    const font = {variation: `${NOT_DEF_FONT}:n4`, size: 12};
+    expect(style.getStylesMap(font, true)['font-family']).toBe(`'${NOT_DEF_FONT}'`);
+  });
+
   it('should create instance, return text style and default configuration',
       () => {
     const fontTextStyle = new FontTextStyle();
@@ -17,7 +23,7 @@ describe('FontTextStyle', () => {
       size: '14'
     };
     const fontStylesResult = {
-      'font-family': "'liberation sans', " + NOT_DEF_FONT,
+      'font-family': `'liberation sans', '${NOT_DEF_FONT}'`,
       'font-size': '18.666666666666668px',
       'font-weight': '400',
       'font-style': 'italic'

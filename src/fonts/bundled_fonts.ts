@@ -5,6 +5,7 @@
  * @fileoverview Document font files by family. Import the URLs separately so a host downloads only the families
  * it configures, even in the library build.
  */
+import {NOT_DEF_FONT} from '../base.ts';
 import type {FontSource} from './font_family.ts';
 import notDef from '../../assets/fonts/adobe_notdef/AND-Regular.otf?no-inline';
 import atkinson from '../../assets/fonts/atkinson_hyperlegible_next/AtkinsonHyperlegibleNext.ttf?no-inline';
@@ -34,7 +35,7 @@ import roboto from '../../assets/fonts/roboto/Roboto.ttf?no-inline';
 import robotoItalic from '../../assets/fonts/roboto/Roboto-Italic.ttf?no-inline';
 
 export const bundledFonts = new Map<string, readonly FontSource[]>([
-  ['Adobe NotDef', [
+  [NOT_DEF_FONT, [
     {source: notDef},
   ]],
   ['Atkinson Hyperlegible Next', [

@@ -6,12 +6,13 @@
  */
 import '../src/styles/page.css';
 import '../src/styles/editor.css';
+import {NOT_DEF_FONT} from '../src/base.ts';
 import {env} from '../src/env.ts';
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
 
 env['fonts'] = {
   'LoadOnly': {
-    'Adobe NotDef': ['n4']
+    [NOT_DEF_FONT]: ['n4']
   },
   'Custom': {
     'DejaVu Sans': ['n4', 'i4', 'n7', 'i7'],

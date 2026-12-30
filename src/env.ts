@@ -6,6 +6,7 @@
  * custom character renderers and fonts it uses. Change env before a document
  * initializes to configure them.
  */
+import {NOT_DEF_FONT} from './base.ts';
 import {WidthNodeStyle} from './style/node/width_node_style.ts';
 import {BackgroundColorTextStyle} from './style/text/background_color_text_style.ts';
 import {ColorTextStyle} from './style/text/color_text_style.ts';
@@ -50,7 +51,7 @@ interface Environment {
  */
 const defaultFontsConfiguration: FontsMap = {
   'LoadOnly': {
-    'Adobe NotDef': ['n4']
+    [NOT_DEF_FONT]: ['n4']
   },
   'Custom': {
     'Atkinson Hyperlegible Next': ['n2', 'i2', 'n3', 'i3', 'n4', 'i4', 'n5', 'i5', 'n6', 'i6', 'n7', 'i7', 'n8', 'i8'],

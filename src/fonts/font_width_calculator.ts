@@ -5,6 +5,7 @@
  * @fileoverview Measures a styled run in pixels. Use FontWidthCalculator.getInstance() once the document fonts
  * are ready. HarfBuzz supplies both the advances and the distances to the baseline.
  */
+import {NOT_DEF_FONT} from '../base.ts';
 import {env} from '../env.ts';
 import {stringToCodePoints} from '../i18n/uchar.ts';
 import {FontsManager} from './fonts_manager.ts';
@@ -32,6 +33,7 @@ export interface CharacterSize extends Size {
 
 const ARABIC = /\p{Script=Arabic}/u;
 const HEBREW = /\p{Script=Hebrew}/u;
+const NOT_DEF_VARIATION = `${NOT_DEF_FONT}:n4`;
 
 export class FontWidthCalculator implements CharSizeProvider {
   private static readonly instance = new FontWidthCalculator();
@@ -70,7 +72,7 @@ export class FontWidthCalculator implements CharSizeProvider {
   /** Whether the face itself can draw this code point without a fallback font. */
   hasGlyph(fvd: string, point: number): boolean {
     const font = this.fonts.getFontFromVariationDescription(fvd);
-    return font.getName() !== 'Adobe NotDef' && getShapingFont(font).hasGlyph(point);
+    return font.getName() !== NOT_DEF_FONT && getShapingFont(font).hasGlyph(point);
   }
 
   /** Measures a single character such as the space that sets the width of a tab. */
@@ -86,7 +88,7 @@ export class FontWidthCalculator implements CharSizeProvider {
     const original = stringToCodePoints(text);
     const display = /[\p{Mark}\u2010\u2011]/u.test(text) ? resolveSpelling(original, face) : undefined;
     const points = display ? display.filter((code) => code !== null) : original;
-    const fallback = getShapingFont(this.fonts.getFontFromVariationDescription('Adobe NotDef:n4'));
+    const fallback = getShapingFont(this.fonts.getFontFromVariationDescription(NOT_DEF_VARIATION));
     const {widths, missing} = face.advances(points, fallback, rtl);
     const px = this.fonts.convertPtToPx(fontSize);
     const ascent = face.ascent * px;
