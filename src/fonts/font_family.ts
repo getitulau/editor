@@ -27,6 +27,9 @@ interface RegisteredFace {
 const registered = new Map<string, RegisteredFace[]>();
 const families = new Map<string, Promise<void>>();
 
+/** Every face waits for the same import. Safari 26 can resolve a repeated one before the module is ready. */
+let shaping: Promise<{ShapingFace: typeof ShapingFace}> | undefined;
+
 /** A failed family can be registered again without reloading the page. */
 export class FontLoadError extends Error {
   constructor(readonly families: readonly string[], cause?: unknown) {
@@ -114,6 +117,7 @@ function distance(face: RegisteredFace, weight: number): number {
   return 0;
 }
 
+/** Loads the faces in parallel and registers the family only when all of them are ready. */
 async function loadFaces(name: string, sources: readonly FontSource[]): Promise<void> {
   const faces = sources.map(({source, style = 'normal', weight = 400}) => {
     const [min, max] = typeof weight === 'number' ? [weight, weight] : weight;
@@ -136,7 +140,7 @@ async function loadFaces(name: string, sources: readonly FontSource[]): Promise<
     const weight = min === max ? String(min) : `${min} ${max}`;
     // A failed module import needs a page reload. Only the font file can be retried here.
     const [{ShapingFace}, {browser, bytes}] = await Promise.all([
-      import('./shaping.ts'), loadFace(name, source, {style, weight}),
+      shaping ??= import('./shaping.ts'), loadFace(name, source, {style, weight}),
     ]);
     const face = new ShapingFace(bytes);
     return {browser, face, style, min, max};

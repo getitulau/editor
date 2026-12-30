@@ -25,6 +25,10 @@
 pagination, caret and selection. A native editing field keeps the selection and nearby paragraphs available
 to screen readers and input methods.
 
+If you use Safari, you need version 26.2 or newer. The editor relies on
+[text shaping across inline boxes](https://webkit.org/blog/17640/webkit-features-for-safari-26-2/)
+to keep Arabic letters connected when their formatting changes.
+
 The editor began as part of Pubwebkit, a platform for digital publications. In 2026 it moved from Google Closure Library to TypeScript and Vite.
 
 ---
