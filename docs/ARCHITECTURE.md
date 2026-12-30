@@ -234,7 +234,8 @@ and leave earlier entries untouched.
 
 A command can be chained to the next one so that a single undo or redo covers both. When you type, paste or
 press Enter over a selection, the editor chains the removal of the selected text to the command that replaces it.
-An input method removes the selection when composition starts. Cancelling leaves a separate undo step.
+An input method removes the selection when composition starts. If it commits several lines, each break
+starts a paragraph or list item. One undo restores the selection. Cancelling leaves a separate undo step.
 An input method can also restart conversion by taking in earlier letters. A draft that begins with those
 letters at the same position can rejoin their removal while it is the latest undo entry. One undo then
 restores all the letters.

@@ -228,6 +228,42 @@ test('a script inserts separate list items including an empty line in one undo s
   expect(await texts(page)).toEqual(after);
 });
 
+test('a text service inserts paragraphs after typing in one undo step', async ({page}) => {
+  await startAt(page, 'Weeks 6–10', 10);
+  await page.keyboard.press('x');
+  const before = await texts(page);
+  const after = [...before];
+  after.splice(after.indexOf('Weeks 6–10x'), 1, 'Weeks 6–10xone', '', 'two');
+  await page.keyboard.insertText('one\n\ntwo');
+  expect(await texts(page)).toEqual(after);
+  expect(await selection(page)).toMatchObject({focus: 'two', end: 3, text: ''});
+  await shortcut(page, 'z');
+  expect(await texts(page)).toEqual(before);
+  await shortcut(page, 'Shift+z');
+  expect(await texts(page)).toEqual(after);
+});
+
+test('a text service replaces a selection across list items in one undo step', async ({page}) => {
+  await startAt(page, grades[0], 4);
+  const before = await texts(page);
+  const after = [...before];
+  after.splice(after.indexOf(grades[0]), 2, 'Labs first', 'second: 20%');
+  await page.evaluate(() => {
+    const native = window.getSelection()!;
+    const first = native.focusNode!;
+    native.setBaseAndExtent(first, 4, first.parentNode!.nextSibling!.firstChild!, 7);
+  });
+  await expect.poll(() => copiedText(page)).toBe(': 30%\nQuizzes');
+  await page.keyboard.insertText(' first\nsecond');
+  expect(await texts(page)).toEqual(after);
+  expect(await selection(page)).toMatchObject({focus: 'second: 20%', end: 6, text: ''});
+  await shortcut(page, 'z');
+  expect(await texts(page)).toEqual(before);
+  expect(await copiedText(page)).toBe(': 30%\nQuizzes');
+  await shortcut(page, 'Shift+z');
+  expect(await texts(page)).toEqual(after);
+});
+
 test('a script inserts a line at a time after typing', async ({page}) => {
   await startAt(page, grades[0], 4);
   const after = await texts(page);

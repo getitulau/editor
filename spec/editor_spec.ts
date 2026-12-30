@@ -11,6 +11,7 @@ import {FontLoadError, registerFontFamily} from '../src/index.ts';
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
 import {KeyCodes} from '../src/events/key_codes.ts';
 import {Range} from '../src/range/range.ts';
+import {TextStyle} from '../src/style/text/text_style.ts';
 import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.ts';
 import {listenOnce} from '../src/events/events.ts';
@@ -214,6 +215,34 @@ describe('Editor', () => {
     await waitFor(() => !doc.getCommandManager().executionInProgress());
     expect(snapshot).toHaveBeenCalledTimes(1);
     expect(doc.getCommandManager().undoStack()).toHaveLength(1);
+  });
+
+  it.each([[5, 5], [0, 11]])('commits several lines over %i–%i in the chosen style', async (start, end) => {
+    const doc = editor.getDocument();
+    const commands = doc.getCommandManager();
+    const node = doc.getNodeAt(0)!;
+    const [before, after] = ['Hello world'.slice(0, start), 'Hello world'.slice(end)];
+    const range = new Range(node.getRangeOffsetForOffset(start)!, node.getRangeOffsetForOffset(end)!);
+    doc.getSelection().setAndUpdateSelection(range);
+    doc.getRuntimeTextStylesConfiguration().setTextStyleConfiguration(TextStyle.UNDERLINE, {});
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, 'draft');
+    expect(text()).toBe(before + 'draft' + after);
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: 'first\r\nsecond'}));
+    await waitFor(() => !commands.executionInProgress());
+    expect(doc.getNodeCount()).toBe(2);
+    const [first, second] = [0, 1].map((index) => doc.getNodeAt(index)!.getContent());
+    expect([first.getText(), second.getText()]).toEqual([before + 'first', 'second' + after]);
+    // Removing the draft must neither lose the chosen underline nor leave the draft's own.
+    const styles = {font: {variation: 'Liberation Sans:n4', size: 12}, underline: {}};
+    expect(first.getContentAt(start).getDefaultStyles()).toEqual(styles);
+    expect(second.getDefaultStyles()).toEqual(styles);
+    commands.undo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(doc.getNodeCount()).toBe(1);
+    expect(text()).toBe('Hello world');
+    expect(commands.undoStack()).toHaveLength(0);
   });
 
   it.each(['é', ''])('keeps an accent draft out of redo when composition ends with "%s"', async (result) => {

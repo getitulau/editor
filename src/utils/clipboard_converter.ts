@@ -14,7 +14,7 @@ import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
 import {canonicalizeNewlines} from './string.ts';
 import type {Selection} from '../selection/selection.ts';
-import type {ClipboardNode, LeafNodeModel, OffsetsModel} from '../typedefs.ts';
+import type {ClipboardNode, LeafNodeModel, OffsetsModel, TextStyleConfigurations} from '../typedefs.ts';
 
 /** Prefer the editor's formatted text. An empty result leaves the selection and history untouched. */
 export function clipboardNodes(json: string, text: string, selection: Selection): ClipboardNode[] {
@@ -28,16 +28,18 @@ export function clipboardNodes(json: string, text: string, selection: Selection)
   return plainTextNodes(text, selection);
 }
 
-/** Builds one paragraph per line with the text styles at the insertion point. */
-export function plainTextNodes(text: string, selection: Selection): LeafNodeModel[] {
+/** Builds one paragraph per line with the given text styles, or those at the insertion point. */
+export function plainTextNodes(text: string, selection: Selection, styles?: TextStyleConfigurations): LeafNodeModel[] {
   const plain = clearVariationSelectors(text);
   if (!plain) {
     return [];
   }
-  // Mixed sizes or weights can leave the selection without a complete font even within one family.
   const runtime = RuntimeTextStylesConfiguration.getInstance();
-  const current = runtime.getTextStyleConfigurationMap();
-  const styles = current.font ? current : insertionStyles(selection).styles;
+  if (!styles) {
+    // Mixed sizes or weights can leave the selection without a complete font even within one family.
+    const current = runtime.getTextStyleConfigurationMap();
+    styles = current.font ? current : insertionStyles(selection).styles;
+  }
   return canonicalizeNewlines(plain).split('\n').map((line) =>
     new Paragraph(runtime.getContentForText(line, styles)).toModel());
 }

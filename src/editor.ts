@@ -14,6 +14,7 @@ import {EditorRenderer} from './editor_renderer.ts';
 import {FontLoadError} from './fonts/font_family.ts';
 import {FontsManager, documentFontFamilies} from './fonts/fonts_manager.ts';
 import {ImeEventType} from './typing/ime_event_type.ts';
+import {InsertContentCommand} from './command/insert_content_command.ts';
 import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
@@ -29,6 +30,7 @@ import {createDom} from './utils/dom.ts';
 import {dispose} from './utils/disposable.ts';
 import {env} from './env.ts';
 import {measurePerformance} from './base.ts';
+import {plainTextNodes} from './utils/clipboard_converter.ts';
 import {setUnselectable} from './utils/style.ts';
 import type {BrowserEvent} from './events/browser_event.ts';
 import type {DocumentModel} from './typedefs.ts';
@@ -244,7 +246,7 @@ export class Editor extends Component {
     const selection = doc.getSelection();
     const commandManager = doc.getCommandManager();
     const rangeToReplace = e.rangeToReplace;
-    const excludeFromHistory = e.imeEventType !== ImeEventType.END;
+    const ended = e.imeEventType === ImeEventType.END;
 
     const replaceStartNode = doc.getNodeAt(rangeToReplace.startNodeIndex)!;
     const replaceEndNode = doc.getNodeAt(rangeToReplace.endNodeIndex)!;
@@ -253,7 +255,7 @@ export class Editor extends Component {
 
     if (replaceStartRangeOffset != null && replaceEndRangeOffset != null) {
       const range = new Range(replaceStartRangeOffset, replaceEndRangeOffset);
-      if (e.imeEventType === ImeEventType.END && !e.text && range.isCollapsed()) {
+      if (ended && !e.text && range.isCollapsed()) {
         // With no draft left to remove, the caret can still be inside a grapheme formed by the deletion.
         selection.setAndUpdateSelection(range, true);
         return;
@@ -268,7 +270,11 @@ export class Editor extends Component {
       console.warn('ImeEvent.rangeToReplace is not correct');
     }
 
-    commandManager.executeCommand(InsertTextCommand.forComposition(e.content ?? e.text), false, excludeFromHistory);
+    // Once the draft is removed, the caret can lose the styles chosen there or keep the draft's underline.
+    const command = ended && /[\r\n]/.test(e.text) ?
+        new InsertContentCommand(plainTextNodes(e.text, selection, e.content?.getDefaultStyles())) :
+        InsertTextCommand.forComposition(e.content ?? e.text);
+    commandManager.executeCommand(command, false, !ended);
   }
 
   /** Passes focus from the root to the typing input once the document is attached. */
