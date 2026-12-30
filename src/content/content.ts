@@ -51,7 +51,6 @@ interface WordWidths {
   endOffset: number;
   width: number;
   widthWithoutTrailingWhitespace: number;
-  charsMap: number[];
 }
 
 /**
@@ -464,9 +463,9 @@ export class Content {
   }
 
   /**
-   * Breaks the text into lines that fit a width: at the whitespace after a word, or between the
-   * graphemes of a word too wide for a line. Each line but the last gets the extra width that
-   * justification spreads over it. Cached by width.
+   * Wraps at whitespace after a word. A word wider than the line breaks between graphemes
+   * unless they share a glyph. Justification spreads the extra width over the spaces on
+   * each line except the last. The result is cached by width.
    * @param maxWidth The width of a line, in pixels.
    * @return One Content per line.
    */
@@ -477,7 +476,8 @@ export class Content {
 
     let fragments: Content[] = [];
     let contentMatrix: Array<{startOffset: number, endOffset: number, justifyOffset: number}> = [];
-    let wordsWidthsMap = this.getWordsWidthsMap();
+    const charsSizeMap = this.getCharsSizeMap();
+    const wordsWidthsMap = this.getWordsWidthsMap();
     let loopContentWidth = 0;
     let loopLineStartOffset = -1;
 
@@ -490,7 +490,7 @@ export class Content {
       }
 
       if (loopContentWidth + word.widthWithoutTrailingWhitespace >= maxWidth) {
-        // A word wider than a line breaks between graphemes.
+        // A word wider than a line breaks between graphemes that do not share a glyph.
         if (word.widthWithoutTrailingWhitespace >= maxWidth) {
           // End the line before it.
           if (loopLineStartOffset < word.startOffset) {
@@ -504,12 +504,15 @@ export class Content {
           loopLineStartOffset = word.startOffset;
           loopContentWidth = 0;
           for (let start = word.startOffset; start < word.endOffset;) {
-            const end = this.getGraphemeBoundary(start + 1);
+            let end = this.getGraphemeBoundary(start + 1);
+            while (end < word.endOffset && charsSizeMap[end].continuesLigature) {
+              end = this.getGraphemeBoundary(end + 1);
+            }
             let width = 0;
             for (let offset = start; offset < end; offset++) {
-              width += word.charsMap[offset - word.startOffset];
+              width += charsSizeMap[offset].width;
             }
-            // A single grapheme wider than the line still belongs on it.
+            // A glyph wider than the line still belongs on it.
             if (start > loopLineStartOffset && loopContentWidth + width > maxWidth) {
               contentMatrix.push({startOffset: loopLineStartOffset, endOffset: start, justifyOffset: 0});
               loopLineStartOffset = start;
@@ -556,7 +559,6 @@ export class Content {
     }
 
     // Keep the advances that decided the line breaks for caret placement and hit testing.
-    const charsSizeMap = this.getCharsSizeMap();
     const levels = this.getLevels();
     for (let i = 0, l = contentMatrix.length; i < l; i++) {
       let offset = contentMatrix[i];
@@ -575,10 +577,7 @@ export class Content {
     return fragments;
   }
 
-  /**
-   * Measures each word for line wrapping, including its range, its width with and without trailing whitespace
-   * and each character's width.
-   */
+  /** Measures each word for line wrapping, with and without trailing whitespace. */
   getWordsWidthsMap(): WordWidths[] {
     const wordList = this.getWords();
     const charsSizeMap = this.getCharsSizeMap();
@@ -597,17 +596,13 @@ export class Content {
       }
       const text = loopStartOffset === splitStart && endOffset === splitOffset ?
           part : this.getTextAt(loopStartOffset, endOffset);
-      const loopCharsMap = [];
       let loopWidth = 0;
-      let loopCharWidth = 0;
       let widthWithTrailingWhitespace = 0;
       let widthWithoutTrailingWhitespace = 0;
       const loopEndOffsetWithoutTrailingWhitespace = loopStartOffset + getCharsCount(text.trimEnd());
 
       for (let j = loopStartOffset, k = j + 1; j < endOffset; j++, k++) {
-        loopCharWidth = charsSizeMap[j].width;
-        loopCharsMap.push(loopCharWidth);
-        loopWidth += loopCharWidth;
+        loopWidth += charsSizeMap[j].width;
 
         if (k === endOffset) {
           widthWithTrailingWhitespace = loopWidth;
@@ -622,8 +617,7 @@ export class Content {
         startOffset: loopStartOffset,
         endOffset: endOffset,
         width: widthWithTrailingWhitespace,
-        widthWithoutTrailingWhitespace,
-        charsMap: loopCharsMap
+        widthWithoutTrailingWhitespace
       });
     }
 

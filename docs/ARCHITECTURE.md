@@ -260,10 +260,13 @@ restores all the letters.
   They are the defaults and what the specs measure with.
 - The browser and HarfBuzz read the same font bytes. The browser draws the text. HarfBuzz shapes each run
   of styled text and gives the advances in font units. Both use the requested weight, normal width and no
-  kerning, common ligatures, optical sizing or synthetic styles.
+  kerning, common ligatures, optical sizing or synthetic styles. When Hebrew and Arabic share a directional
+  run, HarfBuzz measures each script separately so Arabic letters take their joined forms.
 - `FontWidthCalculator` converts advances to CSS pixels at the run's point size. Each entry in the size map
   corresponds to one code point. A letter and a mark shaped into one glyph share an advance at the letter.
   The caret and line breaks use this map. A tab takes its width from the space in the same font.
+- When Arabic lam and alef form one glyph, each letter takes half its width for clicks, caret movement
+  and selection. A line can break before or after the glyph. Vowel marks stay with their letter.
 - Shaping and editing are synchronous once the fonts and WebAssembly are ready. Each line reuses the
   measurements of its part of the paragraph.
 - Adobe NotDef supplies missing glyphs within a loaded family.
@@ -323,8 +326,7 @@ selection also costs more. Clipping the selection would let an edit delete more 
 - During Japanese conversion, the editor highlights the active clause in Chromium. Safari reports it after
   the input event and Firefox reports just a caret. In Firefox on macOS, extending a conversion backwards
   can move the suggestions window to a corner, including in a plain text field.
-- Formatting part of an Arabic word breaks the joins between its letters. Between lam and alef the caret stands
-  at the left edge of the pair.
+- Formatting part of an Arabic word can break the joins between its letters.
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses
   the first `.itulau-editor` on the page.
 - On Linux with full font hinting, Firefox can round glyph advances and move the text away from the caret.

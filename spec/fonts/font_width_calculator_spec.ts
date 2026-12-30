@@ -47,6 +47,24 @@ describe('FontWidthCalculator', () => {
     expect(measure('e\u0301\u0301', font).map((size) => size.width)).toEqual([measure('é', font)[0].width, 0, 0]);
   });
 
+  it('shapes each script separately when Hebrew and Arabic alternate within one RTL run', () => {
+    const parts = ['אב🙂 ', 'كَتَبَ ', 'שָׁלוֹם ', 'سلام'];
+    const font = 'DejaVu Sans:n7';
+    const expected = parts.flatMap(part => calculator.measure(part, font, 18, 1, true));
+    expect(calculator.measure(parts.join(''), font, 18, 1, true)).toEqual(expected);
+  });
+
+  it('keeps separate advances for lam and alef with a non-joiner or a missing font glyph', () => {
+    const font = 'DejaVu Sans:n4';
+    const [lam, nonJoiner, alef] = calculator.measure('ل\u200cا', font, 12, 1, true);
+    expect(lam).toEqual(calculator.measure('ل', font, 12, 1, true)[0]);
+    expect(nonJoiner.width).toBe(0);
+    expect(alef).toEqual(calculator.measure('ا', font, 12, 1, true)[0]);
+    const boxes = calculator.measure('لا', 'Liberation Sans:n4', 12, 1, true);
+    expect(boxes.map(size => size.width)).toEqual([16, 16]);
+    expect(boxes[1].continuesLigature).toBeUndefined();
+  });
+
   it('matches the nearest static face and the requested variable weight', () => {
     expect(measure('m', 'Liberation Sans:n5')).toEqual(measure('m', 'Liberation Sans:n4'));
     expect(measure('m', 'Liberation Sans:n6')).toEqual(measure('m', 'Liberation Sans:n7'));

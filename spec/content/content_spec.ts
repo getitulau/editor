@@ -3009,9 +3009,10 @@ describe('Content', () => {
       expect(wordsWidthsMap.length).toEqual(4);
       expect(wordsWidthsMap[0].width).toBeGreaterThan(wordsWidthsMap[1].width);
 
-      let lastWordInfo = wordsWidthsMap[wordsWidthsMap.length - 1];
-      expect(lastWordInfo.charsMap[lastWordInfo.charsMap.length - 1]).toEqual(
-          expect.any(Number));
+      const lastWord = wordsWidthsMap.at(-1)!;
+      expect(lastWord.endOffset).toBe(content.getLength());
+      expect(lastWord.width - lastWord.widthWithoutTrailingWhitespace).toBeCloseTo(
+          content.getOffsetWidth(lastWord.endOffset - 2, lastWord.endOffset));
     });
 
     it('should return empty list', () => {

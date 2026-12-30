@@ -25,7 +25,13 @@ export interface CharacterSize extends Size {
 
   /** The spelling to draw at this offset. An empty string means the preceding letter absorbed the mark. */
   display?: string;
+
+  /** The caret can stop here, but a line break would split a single glyph. */
+  continuesLigature?: boolean;
 }
+
+const ARABIC = /\p{Script=Arabic}/u;
+const HEBREW = /\p{Script=Hebrew}/u;
 
 export class FontWidthCalculator implements CharSizeProvider {
   private static readonly instance = new FontWidthCalculator();
@@ -41,6 +47,40 @@ export class FontWidthCalculator implements CharSizeProvider {
    * A smaller script scales the width but keeps the surrounding line height.
    */
   measure(text: string, fvd: string, fontSize: number | string, scale = 1, rtl = false): CharacterSize[] {
+    // HarfBuzz guesses only one script per buffer. Hebrew and Arabic can share a directional run.
+    if (rtl && ARABIC.test(text) && HEBREW.test(text)) {
+      return splitScripts(text).flatMap(part => this.measureRun(part, fvd, fontSize, scale, rtl));
+    }
+    return this.measureRun(text, fvd, fontSize, scale, rtl);
+  }
+
+  /**
+   * Runs that fill the line share its height so highlights on adjacent lines touch. Round smaller runs
+   * down so aligning the baselines keeps the caret inside the line. A unitless height scales with scripts.
+   */
+  getCssLineHeight(fvd: string, fontSize: number | string, line: LineExtent): number {
+    const face = getShapingFont(this.fonts.getFontFromVariationDescription(fvd));
+    const px = this.fonts.convertPtToPx(fontSize);
+    const ascent = face.ascent * px;
+    const height = ascent + face.descent * px;
+    const fillsLine = ascent === line.ascent && height - ascent === line.descent;
+    return (fillsLine ? Math.ceil(height) : Math.floor(height)) / px;
+  }
+
+  /** Whether the face itself can draw this code point without a fallback font. */
+  hasGlyph(fvd: string, point: number): boolean {
+    const font = this.fonts.getFontFromVariationDescription(fvd);
+    return font.getName() !== 'Adobe NotDef' && getShapingFont(font).hasGlyph(point);
+  }
+
+  /** Measures a single character such as the space that sets the width of a tab. */
+  getCharSizeByCharCode(code: number, fvd: string, fontSize: number | string): CharacterSize {
+    return this.measure(String.fromCodePoint(code), fvd, fontSize)[0];
+  }
+
+  /** Converts shaped advances to pixels and restores the original code point offsets. */
+  private measureRun(
+      text: string, fvd: string, fontSize: number | string, scale: number, rtl: boolean): CharacterSize[] {
     const font = this.fonts.getFontFromVariationDescription(fvd);
     const face = getShapingFont(font);
     const original = stringToCodePoints(text);
@@ -68,6 +108,9 @@ export class FontWidthCalculator implements CharSizeProvider {
       }
       sizes.push(size);
     }
+    if (rtl && text.includes('ل')) {
+      shareLamAlef(points, sizes);
+    }
     if (!display) {
       return sizes;
     }
@@ -85,29 +128,43 @@ export class FontWidthCalculator implements CharSizeProvider {
       return size;
     });
   }
+}
 
-  /**
-   * Runs that fill the line share its height so highlights on adjacent lines touch. Round smaller runs
-   * down so aligning the baselines keeps the caret inside the line. A unitless height scales with scripts.
-   */
-  getCssLineHeight(fvd: string, fontSize: number | string, line: LineExtent): number {
-    const face = getShapingFont(this.fonts.getFontFromVariationDescription(fvd));
-    const px = this.fonts.convertPtToPx(fontSize);
-    const ascent = face.ascent * px;
-    const height = ascent + face.descent * px;
-    const fillsLine = ascent === line.ascent && height - ascent === line.descent;
-    return (fillsLine ? Math.ceil(height) : Math.floor(height)) / px;
+/** Splits at the first letter of each new script, leaving marks and spaces with the preceding letter. */
+function splitScripts(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let wasArabic: boolean | undefined;
+  for (const letter of text.matchAll(/\p{Letter}/gu)) {
+    const arabic = ARABIC.test(letter[0]);
+    if (!arabic && !HEBREW.test(letter[0])) {
+      continue;
+    }
+    if (wasArabic !== undefined && wasArabic !== arabic) {
+      parts.push(text.slice(start, letter.index));
+      start = letter.index;
+    }
+    wasArabic = arabic;
   }
+  parts.push(text.slice(start));
+  return parts;
+}
 
-  /** Whether the face itself can draw this code point without a fallback font. */
-  hasGlyph(fvd: string, point: number): boolean {
-    const font = this.fonts.getFontFromVariationDescription(fvd);
-    return font.getName() !== 'Adobe NotDef' && getShapingFont(font).hasGlyph(point);
-  }
-
-  /** Measures a single character such as the space that sets the width of a tab. */
-  getCharSizeByCharCode(code: number, fvd: string, fontSize: number | string): CharacterSize {
-    return this.measure(String.fromCodePoint(code), fvd, fontSize)[0];
+/** Shares the glyph between two editable letters only when the font gives alef no advance of its own. */
+function shareLamAlef(points: number[], sizes: CharacterSize[]): void {
+  for (let lam = 0; lam < points.length - 1; lam++) {
+    if (points[lam] !== 0x0644) {
+      continue;
+    }
+    let alef = lam + 1;
+    while (alef < points.length && /\p{Mark}/u.test(String.fromCodePoint(points[alef]))) {
+      alef++;
+    }
+    if (alef < points.length && sizes[alef].width === 0 && /[اأإآ]/u.test(String.fromCodePoint(points[alef]))) {
+      sizes[lam].width /= 2;
+      sizes[alef].width = sizes[lam].width;
+      sizes[alef].continuesLigature = true;
+    }
   }
 }
 

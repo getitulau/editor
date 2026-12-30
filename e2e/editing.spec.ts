@@ -32,7 +32,7 @@ async function paste(page: Page, entries: Record<string, string>) {
   }, entries);
 }
 
-/** Replaces the syllabus with one line in a font that covers both Hebrew and Latin. */
+/** Replaces the syllabus with one line in a font that covers Arabic, Hebrew and Latin. */
 async function pasteMixedLine(page: Page, text: string) {
   await clickAt(page, 'Biology');
   await page.keyboard.press('ControlOrMeta+a');
@@ -185,6 +185,27 @@ test.describe('the caret', () => {
         await page.keyboard.press('ControlOrMeta+Shift+z');
         expect((await texts(page))[0]).toBe('axבג cd');
       });
+
+  test('clicks between lam and alef and replaces only alef in an Arabic word', async ({page}) => {
+    await pasteMixedLine(page, 'سلام');
+    await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+    const {x, y} = await pointAt(page, 'ا', 0);
+    const middle = (x + (await pointAt(page, 'ل', 1)).x) / 2;
+    const caret = page.locator('.itulau-caret');
+    await page.mouse.click(middle + 1, y);
+    expect(Math.abs((await caret.boundingBox())!.x - middle)).toBeLessThan(1.5);
+    await page.keyboard.press('ArrowLeft');
+    expect((await caret.boundingBox())!.x).toBeLessThan(middle);
+    await page.keyboard.press('ArrowRight');
+    expect(Math.abs((await caret.boundingBox())!.x - middle)).toBeLessThan(1.5);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.type('X');
+    expect(await texts(page)).toEqual(['سلXم']);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(['سلام']);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(['سلXم']);
+  });
 
   test('walks a centered Hebrew line from Home to End and back in screen order', async ({page}) => {
     await pasteMixedLine(page, 'אבג');

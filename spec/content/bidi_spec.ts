@@ -42,7 +42,7 @@ function highlights(line: Line): DOMRect[] {
       .map(box => box.getBoundingClientRect()).filter(box => box.width > 0).sort((a, b) => a.left - b.left);
 }
 
-/** Builds a paragraph in a font with both Latin and Hebrew glyphs. */
+/** Builds a paragraph with one font and one alignment. */
 function paragraph(text: string, textAlign: TextAlign = TextAlign.LEFT, family = 'DejaVu Sans'): Content {
   const font = {variation: family + ':n4', size: 24, offsets: [{start: 0, end: [...text].length}]};
   return new Content(text, {font: [font]}, {textAlign});
@@ -146,6 +146,31 @@ describe('Bidirectional lines', () => {
     expect(style.paddingLeft).toBe('1px');
   });
 
+  it.each(['لا', 'لَّا', 'سلام', 'אב سلام'])(
+      'places the caret and both highlight edges inside the lam-alef of %s', (text) => {
+        const content = paragraph(text);
+        content.setNodeStyle(NodeStyle.DIRECTION, ParagraphDirection.RTL);
+        draw(content);
+        const lam = text.indexOf('ل');
+        const alef = text.indexOf('ا');
+        const letters = glyphs(line);
+        const right = letters[lam].right;
+        const left = letters[alef].left;
+        const middle = (left + right) / 2;
+        const origin = line.getElementStrict().getBoundingClientRect().left;
+        expectEdge(origin + line.getCaretBounds(lam, 0).left, right);
+        expectEdge(origin + line.getCaretBounds(alef, 0).left, middle);
+        expectEdge(origin + line.getCaretBounds(alef + 1, 0).left, left);
+        expect(line.hit(middle - origin - 1).offset).toBe(alef);
+        expect(line.hit(middle - origin + 1).offset).toBe(alef);
+        line.select(lam, alef);
+        expectEdge(highlights(line)[0].left, middle);
+        expectEdge(highlights(line)[0].right, right);
+        line.select(alef, alef + 1);
+        expectEdge(highlights(line)[0].left, left);
+        expectEdge(highlights(line)[0].right, middle);
+      });
+
   it('keeps a vowel on its letter and the emoji at a single code point offset', () => {
     draw(paragraph('א\u05B0ב🙂ג'));
     const positions = Array.from({length: 6}, (_, i) => line.getCaretBounds(i, 0).left);
@@ -228,6 +253,20 @@ describe('Bidirectional lines', () => {
     copy.innerHTML = content.toHtmlString();
     expect(copy.textContent).toBe(content.getText());
     expect(copy.querySelector('[dir]')).toBeNull();
+  });
+});
+
+describe('Wrapping Arabic text', () => {
+  it('keeps lam and alef on one line when they share a glyph wider than the line', () => {
+    const content = paragraph('لَالَا');
+    const width = content.getOffsetWidth(0, 3);
+    expect(content.fragmentText(width * 0.75).map(line => line.getText())).toEqual(['لَا', 'لَا']);
+  });
+
+  it('allows a break between lam and alef when the font draws them separately', () => {
+    const content = paragraph('لأ', TextAlign.LEFT, 'DejaVu Sans Mono');
+    const width = content.getOffsetWidth(0, 2);
+    expect(content.fragmentText(width * 0.75).map(line => line.getText())).toEqual(['ل', 'أ']);
   });
 });
 
