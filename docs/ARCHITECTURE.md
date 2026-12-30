@@ -269,6 +269,10 @@ restores all the letters.
   The caret and line breaks use this map. A tab takes its width from the space in the same font.
 - When Arabic lam and alef form one glyph, each letter takes half its width for clicks, caret movement
   and selection. A line can break before or after the glyph. Vowel marks stay with their letter.
+- When a style or a forced line break splits an Arabic word, HarfBuzz checks whether the adjacent
+  letters join. A hidden tatweel on each joining edge gives the letters their connected forms. Its
+  width is excluded from the line. The strokes never enter the document, editing field or clipboard.
+  Separately styled lam and alef take two connected forms. With one style they keep their single glyph.
 - Shaping and editing are synchronous once the fonts and WebAssembly are ready. Each line reuses the
   measurements of its part of the paragraph.
 - Adobe NotDef supplies missing glyphs within a loaded family.
@@ -328,7 +332,7 @@ selection also costs more. Clipping the selection would let an edit delete more 
 - During Japanese conversion, the editor highlights the active clause in Chromium. Safari reports it after
   the input event and Firefox reports just a caret. In Firefox on macOS, extending a conversion backwards
   can move the suggestions window to a corner, including in a plain text field.
-- Formatting part of an Arabic word can break the joins between its letters.
+- Joining across a style boundary requires each font to cover its letter and the tatweel (U+0640).
 - One editor per page: the scroll container is found by its id, `itulau-viewport`, and `setFocusToEditor` focuses
   the first `.itulau-editor` on the page.
 - On Linux with full font hinting, Firefox can round glyph advances and move the text away from the caret.

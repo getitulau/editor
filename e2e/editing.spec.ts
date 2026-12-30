@@ -186,6 +186,26 @@ test.describe('the caret', () => {
         expect((await texts(page))[0]).toBe('axבג cd');
       });
 
+  test('keeps an Arabic word joined when underlining and replacing its middle letter', async ({page}) => {
+    await pasteMixedLine(page, 'كتب');
+    await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();
+    const first = await pointAt(page, 'ك', 0);
+    const last = await pointAt(page, 'ب', 0);
+    await page.mouse.click(first.x, first.y);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.getByRole('button', {name: 'Underline', exact: true}).click();
+    const selected = page.locator('.itulau-selection:visible');
+    await expect(selected).toHaveCount(1);
+    expect(Math.abs((await pointAt(page, 'ب', 0)).x - last.x)).toBeLessThan(1.5);
+    expect(Math.abs((await selected.boundingBox())!.x - (await pointAt(page, 'ت', 0)).x)).toBeLessThan(2);
+    await page.keyboard.insertText('س');
+    expect(await texts(page)).toEqual(['كسب']);
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await texts(page)).toEqual(['كتب']);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    expect(await texts(page)).toEqual(['كسب']);
+  });
+
   test('clicks between lam and alef and replaces only alef in an Arabic word', async ({page}) => {
     await pasteMixedLine(page, 'سلام');
     await page.getByRole('button', {name: 'Right-to-left paragraph'}).click();

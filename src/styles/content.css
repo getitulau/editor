@@ -36,6 +36,18 @@
   font-variant-ligatures: common-ligatures;
 }
 
+/* Hidden tatweels give the edge letters their joined shapes. Negative margins remove their advances. */
+.itulau-join-before,
+.itulau-join-after {
+  display: block;
+}
+
+.itulau-join-before::before,
+.itulau-join-after::after {
+  content: "\0640" / "";
+  visibility: hidden;
+}
+
 /* With no other baseline to align to, the run and its caret take the whole line height. */
 .itulau-line .itulau-line-content > span:only-child {
   align-self: stretch;

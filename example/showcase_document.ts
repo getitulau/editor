@@ -99,7 +99,8 @@ const SHOWCASE = [
     '. משם נצא לסיור בנמל הישן ונעלה לראש המגדלור כדי לצפות בסירות החוזרות מהים.'],
     {direction: ParagraphDirection.RTL}),
   paragraph(MIXED, ['نلتقي في الغرفة\u00a012 الساعة ', {text: '09:30', weight: 7},
-    '. ثم نتجول في الميناء القديم ونصعد إلى قمة المنارة لنشاهد القوارب العائدة بسلام من البحر.'],
+    '. ثم نتجول في الميناء القديم ونصعد إلى قمة ال', {text: 'منارة', weight: 7},
+    ' لنشاهد القوارب العائدة ب', {text: 'سلام', color: FOREST}, ' من البحر.'],
     {direction: ParagraphDirection.RTL}),
 
   paragraph(TOUR, ['Each stop on the tour has its own reading direction. Notice which side the bullet is on.']),

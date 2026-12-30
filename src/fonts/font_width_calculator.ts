@@ -29,7 +29,14 @@ export interface CharacterSize extends Size {
 
   /** The caret can stop here, but a line break would split a single glyph. */
   continuesLigature?: boolean;
+
+  /** Widths of hidden joining strokes outside the measured text, in pixels. */
+  joinBefore?: number;
+  joinAfter?: number;
 }
+
+/** An Arabic joining stroke. It gives a neighboring letter its connected form. */
+export const TATWEEL = 0x0640;
 
 const NOT_DEF_VARIATION = `${NOT_DEF_FONT}:n4`;
 
@@ -48,14 +55,30 @@ export class FontWidthCalculator implements CharSizeProvider {
   /**
    * Measures the run together so a base letter and its combining marks share one advance.
    * A smaller script scales the width but keeps the surrounding line height.
+   * At a join, shape with the same hidden strokes as the browser and exclude them from document offsets.
    */
-  measure(text: string, fvd: string, fontSize: number | string, scale = 1, rtl = false): CharacterSize[] {
+  measure(text: string, fvd: string, fontSize: number | string, scale = 1, rtl = false,
+      joins?: {before: boolean, after: boolean}): CharacterSize[] {
+    if (joins?.before) {
+      text = String.fromCodePoint(TATWEEL) + text;
+    }
+    if (joins?.after) {
+      text += String.fromCodePoint(TATWEEL);
+    }
     // HarfBuzz guesses only one script per buffer. Hebrew and Arabic can share a directional run.
     const parts = rtl ? text.match(SCRIPT_RUNS) : null;
-    if (parts && parts.length > 1) {
-      return parts.flatMap(part => this.measureRun(part, fvd, fontSize, scale, rtl));
+    const sizes = parts && parts.length > 1 ?
+        parts.flatMap(part => this.measureRun(part, fvd, fontSize, scale, rtl)) :
+        this.measureRun(text, fvd, fontSize, scale, rtl);
+    if (joins?.before) {
+      const stroke = sizes.shift()!;
+      sizes[0].joinBefore = stroke.width;
     }
-    return this.measureRun(text, fvd, fontSize, scale, rtl);
+    if (joins?.after) {
+      const stroke = sizes.pop()!;
+      sizes.at(-1)!.joinAfter = stroke.width;
+    }
+    return sizes;
   }
 
   /**
@@ -75,6 +98,21 @@ export class FontWidthCalculator implements CharSizeProvider {
   hasGlyph(fvd: string, point: number): boolean {
     const font = this.fonts.getFontFromVariationDescription(fvd);
     return font.getName() !== NOT_DEF_FONT && getShapingFont(font).hasGlyph(point);
+  }
+
+  /** Checks the two letters across a style or line break, skipping vowels but respecting a non-joiner. */
+  joinsArabic(points: number[], offset: number, before: string, after: string): boolean {
+    let index = offset - 1;
+    while (index >= 0 && /\p{Mark}/u.test(String.fromCodePoint(points[index]))) {
+      index--;
+    }
+    if (index < 0 || !isArabicLetter(points[index]) || !isArabicLetter(points[offset])) {
+      return false;
+    }
+    const first = getShapingFont(this.fonts.getFontFromVariationDescription(before));
+    const second = getShapingFont(this.fonts.getFontFromVariationDescription(after));
+    return first.hasGlyph(points[index]) && second.hasGlyph(points[offset]) &&
+        first.hasGlyph(TATWEEL) && second.hasGlyph(TATWEEL) && first.joinsArabicLetters(points[index], points[offset]);
   }
 
   /** Measures a single character such as the space that sets the width of a tab. */
@@ -132,6 +170,12 @@ export class FontWidthCalculator implements CharSizeProvider {
       return size;
     });
   }
+}
+
+/** Punctuation and digits in Arabic text do not connect to adjacent letters. */
+function isArabicLetter(point: number): boolean {
+  const char = String.fromCodePoint(point);
+  return /\p{Script_Extensions=Arabic}/u.test(char) && /\p{Letter}/u.test(char);
 }
 
 /** Shares the glyph between two editable letters only when the font gives alef no advance of its own. */

@@ -105,6 +105,12 @@ The paragraph direction tests change direction from both toolbar layouts, drag a
 and check the direction of pasted lines, nested bullets and the text in **Read document**. The command
 and layout specs check selected paragraph breaks, undo, redo and reopening the saved model.
 
+For Arabic, compare a word with the same word after coloring or underlining a middle letter. Its shape
+and width should stay the same. Look at the joins even in a monospaced font, where a disconnected letter
+can have the right width. If lam and alef have different styles, expect two connected forms. Check the
+caret between them and copy the word to verify that the text is unchanged. In كتب, try superscript
+and then subscript on the middle letter. It should keep its connected form in both positions.
+
 After changing the resolver or its tables, run the full Unicode tests as well. Keep the files outside
 the repository. From the [Unicode 18 database](https://www.unicode.org/Public/18.0.0/ucd/), download
 `BidiCharacterTest.txt`, `BidiTest.txt`, `BidiBrackets.txt` and `extracted/DerivedBidiClass.txt` into

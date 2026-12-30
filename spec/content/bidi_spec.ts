@@ -146,6 +146,75 @@ describe('Bidirectional lines', () => {
     expect(style.paddingLeft).toBe('1px');
   });
 
+  it.each([
+    ['كتب', 1], ['كَتَبَ', 2], ['مدينة', 2], ['باب', 1], ['ك\u200cتب', 2], ['אב كتب', 4],
+  ] as const)(
+      'keeps the original letter widths when underlining one Arabic letter in %s', (text, start) => {
+        const plain = paragraph(text);
+        const content = new Content(text, {
+          font: [{variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: text.length}]}],
+          underline: [{offsets: [{start, end: start + 1}]}],
+        });
+        draw(content);
+        const expected = plain.getCharsSizeMap().map(size => size.width);
+        expect(content.getCharsSizeMap().map(size => size.width)).toEqual(expected);
+        const letters = glyphs(line);
+        const origin = line.getElementStrict().getBoundingClientRect().left;
+        expectEdge(origin + line.getCaretBounds(start, 0).left, letters[start].right);
+        expectEdge(origin + line.getCaretBounds(0, 0).left, letters[0].right);
+        expectEdge(origin + line.getCaretBounds(text.length, 0).left, letters.at(-1)!.left);
+        expect(line.getContentRootElement()!.textContent).toBe(text);
+      });
+
+  it('joins a bold middle letter without adding any characters to copied text', () => {
+    const content = new Content('كتب', {font: [
+      {variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: 1}, {start: 2, end: 3}]},
+      {variation: 'DejaVu Sans:n7', size: 24, offsets: [{start: 1, end: 2}]},
+    ]});
+    const bold = new Content('كتب', {font: [
+      {variation: 'DejaVu Sans:n7', size: 24, offsets: [{start: 0, end: 3}]},
+    ]});
+    draw(content);
+    const expected = paragraph('كتب').getCharsSizeMap().map(size => size.width);
+    expected[1] = bold.getOffsetWidth(1, 2);
+    expect(content.getCharsSizeMap().map(size => size.width)).toEqual(expected);
+    const letters = glyphs(line);
+    expectEdge(letters[0].right - letters[2].left, content.getOffsetWidth(0));
+    line.select(1, 2);
+    expectEdge(highlights(line)[0].left, letters[1].left);
+    expectEdge(highlights(line)[0].right, letters[1].right);
+    const copy = document.createElement('div');
+    copy.innerHTML = content.toHtmlString();
+    expect(copy.textContent).toBe('كتب');
+    expect(copy.querySelectorAll('span')).toHaveLength(4);
+  });
+
+  it.each(['لا', 'لأ', 'لإ', 'لآ'])('joins the two letters of %s when only lam is colored', (text) => {
+    const content = new Content(text, {
+      font: [{variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: 2}]}],
+      color: [{color: '#990000', offsets: [{start: 0, end: 1}]}],
+    });
+    draw(content);
+    const [lam, alef] = glyphs(line);
+    expect(content.getOffsetWidth(0, 1)).toBe(paragraph('لـ').getOffsetWidth(0, 1));
+    expect(content.getOffsetWidth(1, 2)).toBe(paragraph('ـ' + text[1]).getOffsetWidth(1, 2));
+    expectEdge(lam.left, alef.right);
+    const origin = line.getElementStrict().getBoundingClientRect().left;
+    expectEdge(origin + line.getCaretBounds(1, 0).left, lam.left);
+    expectEdge(lam.right - alef.left, content.getOffsetWidth(0));
+  });
+
+  it('keeps the original advances when the next font cannot draw the Arabic letter', () => {
+    const content = new Content('تب', {font: [
+      {variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: 1}]},
+      {variation: 'Liberation Sans:n4', size: 24, offsets: [{start: 1, end: 2}]},
+    ]});
+    draw(content);
+    expect(content.getOffsetWidth(0, 1)).toBe(paragraph('ت').getOffsetWidth(0));
+    const [first, second] = glyphs(line);
+    expectEdge(first.right - second.left, content.getOffsetWidth(0));
+  });
+
   it.each(['لا', 'لأ', 'لإ', 'لآ', 'لَّا', 'سلام', 'אב سلام'])(
       'places the caret and both highlight edges inside the lam-alef of %s', (text) => {
         const content = paragraph(text);
@@ -282,6 +351,33 @@ describe('Paragraph direction across lines', () => {
   }
 
   afterEach(() => node.dispose());
+
+  it('keeps a wrapped Arabic word joined and redraws the same line when its neighbor disappears', () => {
+    const content = paragraph('كتب');
+    draw(new Paragraph(content), 1);
+    expect(node.getChildCount()).toBe(3);
+    const middle = node.getChildAt(1)!;
+    expect(middle.getContent().getText()).toBe('ت');
+    expectEdge(glyphs(middle)[0].width, content.getOffsetWidth(1, 2));
+    content.cut(2);
+    node.renderContent(2);
+    expect(node.getChildAt(1)).toBe(middle);
+    expectEdge(glyphs(middle)[0].width, content.getOffsetWidth(1, 2));
+  });
+
+  it('keeps one bullet at the right edge of an Arabic word with a highlighted first letter', () => {
+    const content = new Content('كتب', {
+      font: [{variation: 'DejaVu Sans:n4', size: 24, offsets: [{start: 0, end: 3}]}],
+      backgroundColor: [{color: '#ffcc00', offsets: [{start: 0, end: 1}]}],
+    }, {direction: ParagraphDirection.RTL});
+    draw(new ListItem(content), 400);
+    const root = node.getChildAt(0)!.getContentRootElement()!;
+    const bullets = [...root.children].filter(span => getComputedStyle(span, '::before').content === '""');
+    expect(bullets).toHaveLength(1);
+    const box = bullets[0].getBoundingClientRect();
+    expectEdge(box.right, root.getBoundingClientRect().right);
+    expectEdge(box.width, paragraph('كتب').getOffsetWidth(0, 1));
+  });
 
   it.each([true, false])('reorders the opening bracket several lines before a new closing bracket (visible %s)',
       (visible) => {

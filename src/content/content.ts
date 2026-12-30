@@ -20,7 +20,7 @@ import {BaseNodeStyle, APPLICABLE_AREA} from '../style/node/base_node_style.ts';
 import {BaseTextStyle} from '../style/text/base_text_style.ts';
 import {DIRECTIONS} from '../base.ts';
 import {ContentTextStyleConfiguration, ParagraphDirection, TextAlign} from '../typedefs.ts';
-import {FontWidthCalculator} from '../fonts/font_width_calculator.ts';
+import {FontWidthCalculator, TATWEEL} from '../fonts/font_width_calculator.ts';
 import {TextStyle} from '../style/text/text_style.ts';
 import {LineLayout} from './line_layout.ts';
 import {lineLevels, paragraphLevels, runStarts, visualOrder} from '../i18n/bidi/order.ts';
@@ -568,6 +568,10 @@ export class Content {
           this.getDirection());
       if (offset.endOffset > offset.startOffset) {
         content.charsSizeMapCache = charsSizeMap.slice(offset.startOffset, offset.endOffset);
+        const start = offset.startOffset;
+        if (start > 0 && levels && levels[start] % 2 === 1) {
+          this.joinWrappedWord(fragments[i - 1], content, start);
+        }
       }
       fragments.push(content);
     }
@@ -639,10 +643,14 @@ export class Content {
 
     if (this.hasContent()) {
       const levels = this.getLevels();
+      let before = false;
       this.forEachTextConfigurationSegment((configurations, start, end) => {
         const font = configurations.configuration.get(TextStyle.FONT) as FontConfiguration;
-        const sizes = fontWidthCalculator.measure(this.getTextAt(start, end), font.variation,
-            font.size, configurations.fontScale, levels !== null && levels[start] % 2 === 1);
+        const rtl = levels !== null && levels[start] % 2 === 1;
+        const after = rtl && levels[end] === levels[start] && this.joinsNextStyle(end, font);
+        const sizes = fontWidthCalculator.measure(this.getTextAt(start, end), font.variation, font.size,
+            configurations.fontScale, rtl, before || after ? {before, after} : undefined);
+        before = after;
         if (start === 0 && end === this.getLength()) {
           charsSizeMap = sizes;
         } else {
@@ -1245,6 +1253,16 @@ export class Content {
           closeTag = wrap.closeTag + closeTag;
         }
 
+        if (forDisplay && this.getLevels()) {
+          const sizes = this.getCharsSizeMap();
+          const before = sizes[startOffset].joinBefore;
+          const after = sizes[endOffset - 1].joinAfter;
+          if (before || after) {
+            openTag += joiningSpan(before, after);
+            closeTag = '</span>' + closeTag;
+          }
+        }
+
         textArray.splice(startIndex + textArrayShift, 0, openTag);
         textArray.splice(endIndex + textArrayShift, 0, closeTag);
         textArrayShift += 2;
@@ -1316,11 +1334,13 @@ export class Content {
   }
 
   /**
-   * @return Whether another content has the same text, styles, direction levels and justification.
+   * @return Whether another content has the same text, styles, direction levels, justification and edge joins.
    */
   toEqual(content: Content): boolean {
     return this.text === content.text &&
         this.justifyOffset === content.justifyOffset && this.hasSameLevels(content) &&
+        this.charsSizeMapCache?.[0]?.joinBefore === content.charsSizeMapCache?.[0]?.joinBefore &&
+        this.charsSizeMapCache?.at(-1)?.joinAfter === content.charsSizeMapCache?.at(-1)?.joinAfter &&
         deepEquals(this.styles, content.styles) &&
         deepEquals(this.nodeStyles, content.nodeStyles) &&
         (this.text.length > 0 || deepEquals(this.defaultStyles, content.defaultStyles));
@@ -1357,6 +1377,32 @@ export class Content {
     this.fragmentTextMapCache.clear();
     this.charsSizeMapCache = null;
     this.extentCache = null;
+  }
+
+  /** Whether the letters on both sides of a style change join, each in its own font. */
+  private joinsNextStyle(offset: number, font: FontConfiguration): boolean {
+    const next = this.getTextConfigurationsForOffsets().configurations.get(offset)!;
+    const nextFont = next.configuration.get(TextStyle.FONT) as FontConfiguration;
+    return this.fontWidthCalculator.joinsArabic(this.textCodePoints, offset, font.variation, nextFont.variation);
+  }
+
+  /** A forced break inside one style keeps the paragraph's advances and both connected letter forms. */
+  private joinWrappedWord(previous: Content, next: Content, offset: number): void {
+    // At a style boundary the measurements already include the joining strokes for both fonts.
+    if (this.getTextConfigurationsForOffsets().configurations.has(offset)) {
+      return;
+    }
+    const font = next.defaultStyles[TextStyle.FONT] as FontConfiguration;
+    if (!this.fontWidthCalculator.joinsArabic(this.textCodePoints, offset, font.variation, font.variation)) {
+      return;
+    }
+    const scale = next.getTextConfigurationsForOffsets().configurations.get(0)!.fontScale ?? 1;
+    const width = this.fontWidthCalculator.getCharSizeByCharCode(TATWEEL, font.variation, font.size).width * scale;
+    // The paragraph and other line widths share the original entries.
+    const end = previous.getCharsSizeMap();
+    const start = next.getCharsSizeMap();
+    end[end.length - 1] = {...end.at(-1)!, joinAfter: width};
+    start[0] = {...start[0], joinBefore: width};
   }
 
   private getLineExtent(): LineExtent {
@@ -1685,6 +1731,21 @@ export class Content {
 
     return offsetToIndex;
   }
+}
+
+/** Keep backgrounds, underlines and list bullets on the outer span, within the original letter widths. */
+function joiningSpan(before = 0, after = 0): string {
+  const classes = [];
+  let style = '';
+  if (before) {
+    classes.push('itulau-join-before');
+    style += `margin-inline-start:-${before}px;`;
+  }
+  if (after) {
+    classes.push('itulau-join-after');
+    style += `margin-inline-end:-${after}px;`;
+  }
+  return `<span class="${classes.join(' ')}" style="${style}">`;
 }
 
 /**
