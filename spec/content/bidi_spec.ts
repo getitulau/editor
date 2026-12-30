@@ -146,13 +146,13 @@ describe('Bidirectional lines', () => {
     expect(style.paddingLeft).toBe('1px');
   });
 
-  it.each(['لا', 'لَّا', 'سلام', 'אב سلام'])(
+  it.each(['لا', 'لأ', 'لإ', 'لآ', 'لَّا', 'سلام', 'אב سلام'])(
       'places the caret and both highlight edges inside the lam-alef of %s', (text) => {
         const content = paragraph(text);
         content.setNodeStyle(NodeStyle.DIRECTION, ParagraphDirection.RTL);
         draw(content);
         const lam = text.indexOf('ل');
-        const alef = text.indexOf('ا');
+        const alef = text.search(/[اأإآ]/);
         const letters = glyphs(line);
         const right = letters[lam].right;
         const left = letters[alef].left;
@@ -263,10 +263,10 @@ describe('Wrapping Arabic text', () => {
     expect(content.fragmentText(width * 0.75).map(line => line.getText())).toEqual(['لَا', 'لَا']);
   });
 
-  it('allows a break between lam and alef when the font draws them separately', () => {
-    const content = paragraph('لأ', TextAlign.LEFT, 'DejaVu Sans Mono');
-    const width = content.getOffsetWidth(0, 2);
-    expect(content.fragmentText(width * 0.75).map(line => line.getText())).toEqual(['ل', 'أ']);
+  it('allows a break between lam and alef when a non-joiner separates them', () => {
+    const content = paragraph('ل\u200cا');
+    const width = content.getOffsetWidth(0, 3);
+    expect(content.fragmentText(width * 0.75).map(line => line.getText())).toEqual(['ل\u200c', 'ا']);
   });
 });
 

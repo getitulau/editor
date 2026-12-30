@@ -31,9 +31,10 @@ export interface CharacterSize extends Size {
   continuesLigature?: boolean;
 }
 
-const ARABIC = /\p{Script=Arabic}/u;
-const HEBREW = /\p{Script=Hebrew}/u;
 const NOT_DEF_VARIATION = `${NOT_DEF_FONT}:n4`;
+
+/** Splits right-to-left text into stretches without Arabic and stretches without Hebrew. */
+const SCRIPT_RUNS = /[^\p{Script_Extensions=Arabic}]+|[^\p{Script_Extensions=Hebrew}]+/gu;
 
 export class FontWidthCalculator implements CharSizeProvider {
   private static readonly instance = new FontWidthCalculator();
@@ -50,8 +51,9 @@ export class FontWidthCalculator implements CharSizeProvider {
    */
   measure(text: string, fvd: string, fontSize: number | string, scale = 1, rtl = false): CharacterSize[] {
     // HarfBuzz guesses only one script per buffer. Hebrew and Arabic can share a directional run.
-    if (rtl && ARABIC.test(text) && HEBREW.test(text)) {
-      return splitScripts(text).flatMap(part => this.measureRun(part, fvd, fontSize, scale, rtl));
+    const parts = rtl ? text.match(SCRIPT_RUNS) : null;
+    if (parts && parts.length > 1) {
+      return parts.flatMap(part => this.measureRun(part, fvd, fontSize, scale, rtl));
     }
     return this.measureRun(text, fvd, fontSize, scale, rtl);
   }
@@ -130,26 +132,6 @@ export class FontWidthCalculator implements CharSizeProvider {
       return size;
     });
   }
-}
-
-/** Splits at the first letter of each new script, leaving marks and spaces with the preceding letter. */
-function splitScripts(text: string): string[] {
-  const parts: string[] = [];
-  let start = 0;
-  let wasArabic: boolean | undefined;
-  for (const letter of text.matchAll(/\p{Letter}/gu)) {
-    const arabic = ARABIC.test(letter[0]);
-    if (!arabic && !HEBREW.test(letter[0])) {
-      continue;
-    }
-    if (wasArabic !== undefined && wasArabic !== arabic) {
-      parts.push(text.slice(start, letter.index));
-      start = letter.index;
-    }
-    wasArabic = arabic;
-  }
-  parts.push(text.slice(start));
-  return parts;
 }
 
 /** Shares the glyph between two editable letters only when the font gives alef no advance of its own. */

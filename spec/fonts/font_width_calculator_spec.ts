@@ -48,10 +48,18 @@ describe('FontWidthCalculator', () => {
   });
 
   it('shapes each script separately when Hebrew and Arabic alternate within one RTL run', () => {
-    const parts = ['אב🙂 ', 'كَتَبَ ', 'שָׁלוֹם ', 'سلام'];
+    const parts = ['אב🙂 ', 'ـهَا ', 'שָׁלוֹם ', 'سلام'];
     const font = 'DejaVu Sans:n7';
     const expected = parts.flatMap(part => calculator.measure(part, font, 18, 1, true));
     expect(calculator.measure(parts.join(''), font, 18, 1, true)).toEqual(expected);
+  });
+
+  it.each(['لا', 'لأ', 'لإ', 'لآ'])('gives each letter of %s half of their single glyph', (pair) => {
+    const font = 'DejaVu Sans Mono:n4';
+    const [lam, alef] = calculator.measure(pair, font, 12, 1, true);
+    expect(lam.width + alef.width).toBe(calculator.measure('ل', font, 12, 1, true)[0].width);
+    expect(alef.width).toBe(lam.width);
+    expect(alef.continuesLigature).toBe(true);
   });
 
   it('keeps separate advances for lam and alef with a non-joiner or a missing font glyph', () => {

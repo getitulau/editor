@@ -260,8 +260,10 @@ restores all the letters.
   They are the defaults and what the specs measure with.
 - The browser and HarfBuzz read the same font bytes. The browser draws the text. HarfBuzz shapes each run
   of styled text and gives the advances in font units. Both use the requested weight, normal width and no
-  kerning, common ligatures, optical sizing or synthetic styles. When Hebrew and Arabic share a directional
-  run, HarfBuzz measures each script separately so Arabic letters take their joined forms.
+  kerning, optical sizing or synthetic styles. When Hebrew and Arabic share a directional run, HarfBuzz
+  measures each script separately so Arabic letters take their joined forms.
+- Common ligatures are on only in right-to-left runs. Arabic requires every lam-alef ligature. Fonts can list
+  the ones with a hamza or madda as common ligatures.
 - `FontWidthCalculator` converts advances to CSS pixels at the run's point size. Each entry in the size map
   corresponds to one code point. A letter and a mark shaped into one glyph share an advance at the letter.
   The caret and line breaks use this map. A tab takes its width from the space in the same font.

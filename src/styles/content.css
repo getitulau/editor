@@ -29,10 +29,11 @@
   unicode-bidi: isolate-override;
 }
 
-/* Give mirrored text a distinct font cache key. WebKit can reuse the width of an unmirrored word.
-   Discretionary ligatures are off by default in both directions. */
+/* Arabic requires every lam-alef ligature. Fonts can list the ones with a hamza or madda as common ligatures.
+   The distinct settings also keep WebKit from reusing the width of an unmirrored word for mirrored text. */
 .itulau-line-content > span[dir="rtl"] {
-  font-variant-ligatures: no-common-ligatures no-discretionary-ligatures;
+  font-feature-settings: "kern" 0;
+  font-variant-ligatures: common-ligatures;
 }
 
 /* With no other baseline to align to, the run and its caret take the whole line height. */

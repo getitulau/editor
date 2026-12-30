@@ -9,7 +9,9 @@ import {Blob, Buffer, ClusterLevel, Direction, Face, Feature, Font, Variation, s
 
 // One buffer suffices because shaping is synchronous and the results are copied out before the next run.
 const buffer = new Buffer();
-const features = [new Feature('kern', 0), new Feature('liga', 0), new Feature('clig', 0)];
+/** Arabic requires every lam-alef ligature. Fonts can list the ones with a hamza or madda as common ligatures. */
+const rtlFeatures = [new Feature('kern', 0)];
+const ltrFeatures = [...rtlFeatures, new Feature('liga', 0), new Feature('clig', 0)];
 
 /** A font file shared by all the weights it supplies. */
 export class ShapingFace {
@@ -69,7 +71,7 @@ export class ShapingFont {
     buffer.addCodePoints(points);
     buffer.setDirection(rtl ? Direction.RTL : Direction.LTR);
     buffer.guessSegmentProperties();
-    shape(this.font, buffer, features);
+    shape(this.font, buffer, rtl ? rtlFeatures : ltrFeatures);
 
     // Reading the two arrays separately avoids constructing property descriptors for every glyph.
     const infos = buffer.getGlyphInfos();
