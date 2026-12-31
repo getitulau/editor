@@ -14,6 +14,7 @@ import type {ReactNode} from 'react';
 import type {DocumentModel} from '../index.ts';
 import {EditorSession} from './editor_session.ts';
 import {EditorSessionContext} from './hooks.ts';
+import {ChevronDownIcon} from './icons.tsx';
 import {MenuBar} from './menu_bar.tsx';
 import {PageView} from './page_view.tsx';
 import {ShortcutsDialog} from './shortcuts_dialog.tsx';
@@ -35,10 +36,12 @@ export interface DocumentEditorProps {
   readonly brand?: ReactNode;
 }
 
+/** Keeps the document mounted while a compact editor folds its controls into one panel. */
 export function DocumentEditor({model, defaultTheme = 'light', onThemeChange, brand}: DocumentEditorProps) {
   // The session is created in an effect, so React's strict mode, which mounts twice, disposes the first one.
   const [session, setSession] = useState<EditorSession | null>(null);
   const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
@@ -47,31 +50,54 @@ export function DocumentEditor({model, defaultTheme = 'light', onThemeChange, br
     return () => next.dispose();
   }, [model]);
 
+  /** Applies a theme and lets the host save the choice. */
   const changeTheme = (next: Theme) => {
     setTheme(next);
     onThemeChange?.(next);
   };
 
   return (
-    <div className={`itulau-ui itulau-ui--${theme} iu:relative iu:flex iu:h-full iu:min-h-0 iu:flex-col iu:bg-ground`}>
+    <div className={`itulau-ui itulau-ui--${theme} iu:relative iu:h-full iu:[container:itulau/size] iu:bg-ground`}>
       {session && (
         <ThemeContext.Provider value={theme}>
           <EditorSessionContext.Provider value={session}>
-            <button type="button" className={'iu:focus-ring iu:absolute iu:top-2 iu:left-2 iu:z-10 ' +
+            {/* WebKit can skip native buttons during Tab navigation without an explicit tab index. */}
+            <button type="button" tabIndex={0} className={'iu:focus-ring iu:absolute iu:top-2 iu:left-2 iu:z-10 ' +
                 'iu:-translate-y-[200%] iu:rounded-lg iu:border-0 iu:bg-accent iu:px-3.5 iu:py-2 iu:font-bold ' +
                 'iu:text-on-accent iu:focus:translate-y-0'} onClick={() => session.focus()}>
               Skip to the document
             </button>
-            <div className="iu:flex-none iu:border-0 iu:border-b iu:border-solid iu:border-hairline iu:bg-surface">
-              <TitleBar brand={brand} theme={theme} onThemeChange={changeTheme}/>
-              <MenuBar onShowShortcuts={() => setShortcutsOpen(true)}/>
-              <Toolbar/>
+            {/* In compact views the tools share the document's grid row so opening them keeps the page in place. */}
+            <div className={'iu:grid iu:h-full iu:grid-cols-[auto_minmax(0,1fr)] ' +
+                'iu:grid-rows-[auto_minmax(0,1fr)_auto] iu:compact:grid-rows-[auto_minmax(0,1fr)]'}>
+              <button type="button" tabIndex={0} aria-expanded={toolsOpen} aria-controls="itulau-tools"
+                  className={'iu:focus-ring iu:hidden iu:compact:flex iu:cursor-pointer iu:items-center iu:gap-1 ' +
+                      'iu:border-0 iu:bg-surface iu:px-3 iu:font-bold iu:text-accent ' +
+                      'iu:focus-visible:-outline-offset-4 iu:aria-expanded:[&>svg]:rotate-180'}
+                  onClick={() => setToolsOpen(!toolsOpen)}>
+                Tools <ChevronDownIcon size={16}/>
+              </button>
+              <div id="itulau-tools" className={'iu:contents iu:compact:col-span-full iu:compact:row-start-2 ' +
+                  'iu:compact:z-1 iu:compact:self-start iu:compact:max-h-(--itulau-tools-height) ' +
+                  'iu:compact:[--itulau-tools-height:60cqh] iu:compact:overflow-y-auto ' +
+                  'iu:compact:bg-surface iu:compact:shadow-popover ' +
+                  (toolsOpen ? 'iu:compact:block' : 'iu:compact:hidden')}>
+                <div className={'iu:col-span-full iu:border-0 iu:border-b iu:border-solid ' +
+                    'iu:border-hairline iu:bg-surface'}>
+                  <TitleBar brand={brand} theme={theme} onThemeChange={changeTheme}/>
+                  <MenuBar onShowShortcuts={() => setShortcutsOpen(true)}/>
+                  <Toolbar/>
+                </div>
+                <SidePanel/>
+              </div>
+              <div className="iu:flex iu:min-h-0 iu:min-w-0 iu:compact:col-span-full iu:compact:row-start-2"
+                  onFocus={() => setToolsOpen(false)}>
+                <PageView/>
+              </div>
+              <div className="iu:col-span-full iu:compact:col-start-2 iu:compact:row-start-1">
+                <StatusBar/>
+              </div>
             </div>
-            <div className="iu:flex iu:min-h-0 iu:flex-1">
-              <SidePanel/>
-              <PageView/>
-            </div>
-            <StatusBar/>
             <ShortcutsDialog isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen}/>
           </EditorSessionContext.Provider>
         </ThemeContext.Provider>

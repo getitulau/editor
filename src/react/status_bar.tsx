@@ -24,7 +24,8 @@ export function StatusBar() {
 
   return (
     <footer className={'iu:flex iu:flex-none iu:flex-wrap iu:items-center iu:justify-between iu:gap-x-4 ' +
-        'iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 iu:py-2'}>
+        'iu:border-0 iu:border-t iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 iu:py-2 ' +
+        'iu:compact:px-2 iu:compact:py-1'}>
       <p className={'iu:m-0 iu:text-sm iu:text-muted iu:tabular-nums'}
           >{ready ? parts.join(' · ') : status}</p>
       {ready && <ReadDocumentButton/>}

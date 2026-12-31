@@ -18,6 +18,13 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '../react';
 
+/* Reserve room for text when the side panel or the bars would crowd it out. */
+@custom-variant compact {
+  @container itulau (width < 640px) or (height < 420px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-ground: var(--itulau-ui-ground);
   --color-surface: var(--itulau-ui-surface);

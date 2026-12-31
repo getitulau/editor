@@ -38,9 +38,9 @@ export const SELECT_VALUE = 'iu:min-w-0 iu:flex-1 iu:truncate iu:text-left iu:da
 /** Centers a dialog over the dimmed page. */
 export const DIALOG_OVERLAY = 'iu:fixed iu:inset-0 iu:z-100 iu:grid iu:place-items-center iu:bg-[rgb(14_26_36/0.45)]';
 
-/** A popover that holds a menu, a list or a dialog. */
-export const POPOVER = 'iu:min-w-(--trigger-width) iu:rounded-[10px] iu:border iu:border-solid ' +
-    'iu:border-hairline iu:bg-surface iu:p-1 iu:text-text iu:shadow-popover iu:outline-none';
+/** Menus and lists shrink to the available height. A taller dialog scrolls inside its popover. */
+export const POPOVER = 'iu:flex iu:min-w-(--trigger-width) iu:flex-col iu:overflow-auto iu:rounded-[10px] ' +
+    'iu:border iu:border-solid iu:border-hairline iu:bg-surface iu:p-1 iu:text-text iu:shadow-popover iu:outline-none';
 
 /** A menu in a popover. */
 export const MENU = 'iu:max-h-[min(640px,80vh)] iu:min-w-60 iu:overflow-auto iu:outline-none';

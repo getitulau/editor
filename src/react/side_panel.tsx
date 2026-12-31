@@ -27,6 +27,7 @@ const THUMBNAILS_PER_ROW = 2;
 /** Rows drawn above and below the visible ones, so scrolling finds them ready. */
 const OVERSCAN_ROWS = 4;
 
+/** Shows the layout, paper size and page navigation for the current document. */
 export function SidePanel() {
   const session = useEditorSession();
   const {ready} = useFormat('ready');
@@ -34,7 +35,8 @@ export function SidePanel() {
 
   return (
     <aside aria-labelledby="itulau-ui-side-title" className={'iu:flex iu:w-52 iu:flex-none iu:flex-col ' +
-        'iu:border-0 iu:border-r iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 iu:pt-5'}>
+        'iu:overflow-y-auto iu:border-0 iu:border-r iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 ' +
+        'iu:pt-5 iu:compact:w-auto'}>
       <h2 id="itulau-ui-side-title" className={PANEL_TITLE}>Document</h2>
       <ToggleButtonGroup aria-label="Layout" className={'iu:grid iu:grid-cols-2 iu:gap-0.5 iu:rounded-[10px] ' +
           'iu:border iu:border-solid iu:border-control iu:p-[3px]'} selectionMode="single"
@@ -147,11 +149,12 @@ function PageThumbnails({aspect}: {readonly aspect: number}) {
   const style = {'--itulau-ui-thumbnail-height': `${thumbnailHeight}px`} as CSSProperties;
 
   return (
-    <section aria-labelledby="itulau-ui-pages-title" className="iu:flex iu:min-h-0 iu:flex-1 iu:flex-col">
+    <section aria-labelledby="itulau-ui-pages-title" className="iu:flex iu:min-h-36 iu:flex-1 iu:flex-col">
       <h2 id="itulau-ui-pages-title" className={PANEL_TITLE}>Pages</h2>
+      {/* A taller thumbnail list can leave the focused page behind the edge of the scrolling tools. */}
       <ol className={'iu:m-0 iu:-mx-2 iu:flex iu:min-h-0 iu:flex-1 iu:list-none iu:flex-wrap iu:content-start ' +
-          'iu:overflow-y-auto iu:px-2 iu:pt-1 iu:pb-0'} ref={listRef} style={style}
-          onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+          'iu:overflow-y-auto iu:px-2 iu:pt-1 iu:pb-0 iu:compact:h-(--itulau-tools-height) iu:compact:flex-none'}
+          ref={listRef} style={style} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
         <li aria-hidden="true" className="iu:w-full iu:flex-none" style={{height: firstRow * rowHeight}}/>
         {shown.map((index) => (
           <Thumbnail key={index} index={index} current={page === index + 1} onSelect={goToPage}/>
@@ -173,8 +176,8 @@ interface ThumbnailProps {
 const Thumbnail = memo(function Thumbnail({index, current, onSelect}: ThumbnailProps) {
   return (
     <li className="iu:h-[calc(var(--itulau-ui-thumbnail-height)+34px)] iu:w-1/2 iu:flex-none">
-      <button type="button" className={'iu:focus-ring iu:group iu:flex iu:w-full iu:cursor-pointer iu:flex-col ' +
-          'iu:items-center iu:gap-1.5 iu:rounded-md iu:border-0 iu:bg-transparent iu:p-0 iu:text-[13px] ' +
+      <button type="button" tabIndex={0} className={'iu:focus-ring iu:group iu:flex iu:w-full iu:cursor-pointer ' +
+          'iu:flex-col iu:items-center iu:gap-1.5 iu:rounded-md iu:border-0 iu:bg-transparent iu:p-0 iu:text-[13px] ' +
           'iu:text-muted iu:aria-[current=page]:font-bold iu:aria-[current=page]:text-text'}
           aria-label={`Page ${index + 1}`}
           aria-current={current ? 'page' : undefined} onMouseDown={(e) => e.preventDefault()}

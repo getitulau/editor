@@ -995,6 +995,64 @@ test.describe('the toolbar', () => {
     };
   });
 
+  test('keeps the document and tools usable at 400% zoom', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256});
+    const caret = page.locator('.itulau-caret');
+    await expect(caret).toBeInViewport({ratio: 1});
+    await expect(page.locator('.itulau-line').nth(2)).toBeInViewport();
+    const input = page.locator('.itulau-input');
+    const tools = page.getByRole('button', {name: 'Tools', exact: true});
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+Tab');
+    // Firefox includes the document's scroll container in the tab order.
+    if (await page.locator('#itulau-viewport:focus').count()) {
+      await page.keyboard.press('Shift+Tab');
+    }
+    await expect(tools).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('navigation', {name: 'Menu'})).toBeInViewport();
+    await page.getByRole('button', {name: 'More formatting'}).press('Enter');
+    await expect(page.getByRole('menu', {name: 'More formatting'})).toBeVisible();
+    await page.keyboard.press('End');
+    const indent = page.getByRole('menuitem', {name: 'Increase indent'});
+    await expect(indent).toBeFocused();
+    await expect(indent).toBeInViewport({ratio: 1});
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', {name: 'Page 1', exact: true}).click();
+    await expect(input).toBeFocused();
+    await expect(caret).toBeInViewport({ratio: 1});
+    await expect(tools).toHaveAttribute('aria-expanded', 'false');
+
+    await tools.click();
+    await page.getByRole('button', {name: 'Bold', exact: true}).click();
+    await expect(input).toBeFocused();
+    await page.keyboard.type('X');
+    await expect(page.locator('.itulau-line').first()).toHaveText(/^XBiology/);
+    await expect(caret).toBeInViewport({ratio: 1});
+    await expect(page.getByRole('button', {name: 'Read document'})).toBeInViewport();
+  });
+
+  test('keeps the toolbar and the page list in a short laptop window', async ({page}) => {
+    // A 1366x768 screen at 125% zoom.
+    await page.setViewportSize({width: 1093, height: 500});
+    await expect(page.getByRole('toolbar', {name: 'Formatting'})).toBeInViewport({ratio: 1});
+    await expect(page.getByRole('button', {name: 'Tools', exact: true})).toBeHidden();
+    const thumbnail = page.getByRole('button', {name: 'Page 1', exact: true});
+    await thumbnail.scrollIntoViewIfNeeded();
+    await expect(thumbnail).toBeInViewport({ratio: 0.7});
+  });
+
+  test('can reach the last color control in a short window', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 256});
+    await page.getByRole('button', {name: 'Tools', exact: true}).click();
+    await page.getByRole('button', {name: 'Highlight color'}).click();
+    const custom = page.getByRole('dialog', {name: 'Highlight color'}).locator('input[type="color"]');
+    await custom.scrollIntoViewIfNeeded();
+    await expect(custom).toBeInViewport({ratio: 1});
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('keeps all its controls on one row in a 1147 px window', async ({page}) => {
     await page.setViewportSize({width: 1147, height: 700});
     const {offsets, folded} = await toolbarRow(page);

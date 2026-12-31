@@ -204,6 +204,9 @@ export function SyllabusEditor({model}) {
   To build a reader of your own, call `session.readingText()` when it opens. A `ReadingBlock` is
   `{text, direction}` for a paragraph or list item, or an array of blocks for a list. Put `direction`
   on the element's `dir` attribute. The snapshot preserves spacing and nesting and omits visual styles.
+- **Small windows.** When the editor is narrower than 640 px or shorter than 420 px, open **Tools** to reach
+  the title bar, menus, toolbar and page controls. Scroll inside the panel or use the keyboard. Returning to
+  the document closes the panel. The status bar and **Read document** stay beside **Tools**.
 - **The toolbar's width.** `Toolbar` takes the width its container gives it, as a block does, and never sizes itself
   to its controls. When that width is too narrow for all of them on one row, alignment folds into one menu, and
   subscript, superscript, paragraph direction and the indents go into **More formatting**.
