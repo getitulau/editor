@@ -8,7 +8,7 @@
  * the selection.
  */
 import {TextStyle} from '../../src/style/text/text_style.ts';
-import {TEXT_STYLE_CONFIGURATION_TEMPLATE} from '../helpers.ts';
+import {TEXT_STYLE_CONFIGURATION_TEMPLATE, waitFor} from '../helpers.ts';
 import {createElement, getElementByClass} from '../../src/utils/dom.ts';
 import {getBounds, getSize, setStyle} from '../../src/utils/style.ts';
 import {clone, unsafeClone} from '../../src/utils/object.ts';
@@ -27,6 +27,7 @@ import {RuntimeTextStylesConfigurationEventType} from '../../src/text/runtime_te
 import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
+import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {KeyCodes} from '../../src/events/key_codes.ts';
 import {listenOnce} from '../../src/events/events.ts';
@@ -2690,6 +2691,54 @@ describe('Selection in a long document', () => {
     dispose(doc);
     scroller.remove();
   });
+
+  for (const edge of ['top', 'bottom'] as const) {
+    it(`stays when typing near the ${edge} edge and moves when that edge clips the caret`, async () => {
+      const node = doc.getNodeAt(100)!;
+      const offset = node.getRangeOffsetForOffset(node.getLength())!;
+      doc.getSelection().setAndUpdateSelection(new Range(offset, offset));
+      const view = scroller.getBoundingClientRect();
+      const caret = doc.getSelection().getCaret().getElement()!;
+      const line = caret.getBoundingClientRect();
+      const inside = edge === 'top' ? 3 : -3;
+      scroller.scrollTop += line[edge] - view[edge] - inside;
+      scroller.dispatchEvent(new Event('scroll'));
+      const top = scroller.scrollTop;
+
+      const manager = doc.getCommandManager();
+      manager.executeCommand(new InsertTextCommand('x'));
+      await waitFor(() => !manager.executionInProgress());
+      expect(scroller.scrollTop).toBe(top);
+
+      scroller.scrollTop += 2 * inside;
+      scroller.dispatchEvent(new Event('scroll'));
+      manager.executeCommand(new InsertTextCommand('y'));
+      await waitFor(() => !manager.executionInProgress());
+      const after = caret.getBoundingClientRect();
+      expect(after.top).toBeGreaterThanOrEqual(view.top);
+      expect(after.bottom).toBeLessThanOrEqual(view.bottom);
+    });
+  }
+
+  for (const lines of [0.8, 1.2]) {
+    it(`stays in one place while typing in a view ${lines} lines tall`, async () => {
+      const node = doc.getNodeAt(100)!;
+      const offset = node.getRangeOffsetForOffset(node.getLength())!;
+      doc.getSelection().setAndUpdateSelection(new Range(offset, offset));
+      const line = doc.getSelection().getCaret().getElement()!.getBoundingClientRect();
+      scroller.style.height = `${line.height * lines}px`;
+      window.dispatchEvent(new Event('resize'));
+
+      const manager = doc.getCommandManager();
+      const tops: number[] = [];
+      for (const letter of 'xyz') {
+        manager.executeCommand(new InsertTextCommand(letter));
+        await waitFor(() => !manager.executionInProgress());
+        tops.push(scroller.scrollTop);
+      }
+      expect(tops).toEqual([tops[0], tops[0], tops[0]]);
+    });
+  }
 
   it('keeps the view when a selection put back covers it', () => {
     const last = doc.getNodeAt(199)!;

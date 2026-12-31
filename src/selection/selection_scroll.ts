@@ -7,6 +7,8 @@
  */
 
 export const SelectionScroll = {
+  /** Show the whole caret immediately after typing, without moving a view that already contains it. */
+  TYPING: 'typing',
   /**
    * For a selection a command puts back, as undo does: the view stays while some of the
    * selection is in it, and goes to the start of the selection otherwise.

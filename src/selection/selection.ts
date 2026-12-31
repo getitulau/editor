@@ -962,8 +962,8 @@ export class Selection extends EventTarget {
    * Sets the selection and redraws it: the nodes' highlights and the caret. Dispatches
    * SelectionEventType.SELECTION_CHANGED.
    * @param range The new range.
-   * @param scrollToSelection How to scroll to it: true keeps its end in
-   *    view; SelectionScroll.RESTORE keeps the view while some of it is in view. No scrolling by default.
+   * @param scrollToSelection Pass true to follow the end of the range or a SelectionScroll mode for typing
+   *     or restoring a selection. The view stays put by default.
    */
   setAndUpdateSelection(range: Range, scrollToSelection?: boolean | SelectionScroll): void {
     const caret = this.caret;
@@ -1204,9 +1204,8 @@ export class Selection extends EventTarget {
 
   /**
    * Sets the range without redrawing the selection; setAndUpdateSelection redraws it.
-   * @param scrollToSelection How to scroll to it: true keeps its end in
-   *    view; SelectionScroll.RESTORE keeps the view while some of it is in view, and goes to its start
-   *    otherwise. No scrolling by default, or while a mouse selection is dragged.
+   * @param scrollToSelection Pass true to follow the end of the range or a SelectionScroll mode for typing
+   *     or restoring a selection. The view stays put by default and while dragging a selection.
    */
   setSelectionRange(range: Range, scrollToSelection?: boolean | SelectionScroll): void {
     this.range = range;
@@ -1217,32 +1216,37 @@ export class Selection extends EventTarget {
       if (restored && this.isInView(range)) {
         return;
       }
-      this.scrollIntoView(restored ? range.getStartRangeOffset() : range.getEndRangeOffset());
+      const offset = restored ? range.getStartRangeOffset() : range.getEndRangeOffset();
+      this.scrollIntoView(offset, scrollToSelection === SelectionScroll.TYPING);
     }
   }
 
   /**
-   * Scrolls the view as little as it takes to show the caret at a range offset, a line away from the view's top and
-   * bottom edges; the view stays while the caret is inside those. A scroll within a view's height is instant, so a
-   * key pressed again right away sees where the view is. A longer jump goes most of the way at once and scrolls the
-   * last view smoothly: smooth scrolling takes longer the farther it goes.
+   * Leaves a line of space when bringing the caret into view. Long jumps animate only the last view.
+   * Typing leaves a visible caret in place and jumps immediately to a clipped or offscreen caret.
+   * The browser can interrupt a smooth scroll when it positions the native input.
    */
-  private scrollIntoView(rangeOffset: RangeOffset): void {
+  private scrollIntoView(rangeOffset: RangeOffset, typing: boolean): void {
     const container = this.editorContainerElement!;
     const view = this.getViewBounds();
     const caret = rangeOffset.getViewportBounds();
-    const margin = Math.min(caret.height, view.height / 4);
+    const bottom = caret.top + caret.height;
+    if (typing && caret.top >= view.top && bottom <= view.bottom) {
+      return;
+    }
+    // A view too small for a line of space on both sides shows the caret in its middle.
+    const margin = Math.min(caret.height, (view.height - caret.height) / 2);
     let delta = 0;
     if (caret.top < view.top + margin) {
       delta = caret.top - view.top - margin;
-    } else if (caret.top + caret.height > view.top + view.height - margin) {
-      delta = caret.top + caret.height - (view.top + view.height - margin);
+    } else if (bottom > view.bottom - margin) {
+      delta = bottom - (view.bottom - margin);
     }
     if (delta === 0) {
       return;
     }
     const top = container.scrollTop + delta;
-    if (Math.abs(delta) > view.height) {
+    if (!typing && Math.abs(delta) > view.height) {
       container.scrollTop = top - Math.sign(delta) * view.height;
       container.scrollTo({top, behavior: 'smooth'});
     } else {

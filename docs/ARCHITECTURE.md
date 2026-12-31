@@ -199,10 +199,12 @@ align the last line to the reading side.
 - The visible column stays available for reading under the pointer, including text outside the field.
   **Read document** presents the full document in reading order, including pages outside the view.
 - Focus editor elements with `preventScroll`: the selection scrolls the caret into view itself.
-- The view follows the caret as little as it can: it stays while the caret is more than a line inside its top and
-  bottom edges, and otherwise scrolls just far enough to keep it there. Short scrolls are instant, so a key pressed
-  again right away sees where the view is; a jump longer than the view scrolls its last part smoothly. The selection
-  measures the scroll container each time, as the page around the editor can move it.
+- Navigation, Enter, deleting and pasting keep a line of space above and below the caret. A view too small
+  for that shows the caret in its middle. Short scrolls are instant. A jump longer than the view scrolls its
+  last part smoothly. The selection measures the scroll container each time, as the page around the editor
+  can move it.
+- Typing keeps the view still while the whole caret is visible. If the caret is clipped or out of view,
+  the first letter brings it back immediately. A smooth scroll can stop short during native text input.
 - Tab indents or inserts a tab. After Escape, the next Tab or Shift+Tab moves the keyboard out of the editor, so the
   keyboard is never trapped in the document.
 - A command that puts a selection back, as undo and redo do, passes `SelectionScroll.RESTORE`: the view stays

@@ -207,6 +207,27 @@ for (const layout of ['pages', 'flow']) {
       expect(highlighted).toBeGreaterThan(3);
     });
 
+    for (const side of ['above', 'below']) {
+      test(`brings the caret back on the first letter after scrolling it ${side} the view`, async ({page}) => {
+        const above = side === 'above';
+        await clickLine(page, 250);
+        // A short scroll and a jump longer than the view must both finish on the first key.
+        for (const gap of [50, 1000]) {
+          const {scrollTop, caretTop, caretBottom, viewHeight} = await viewState(page);
+          await scrollTo(page, scrollTop + (above ? caretBottom + gap : caretTop - viewHeight - gap));
+          const away = await viewState(page);
+          expect(above ? away.caretBottom < 0 : away.caretTop > viewHeight).toBe(true);
+
+          await page.keyboard.type('x');
+
+          const back = await viewState(page);
+          expect(back.caretTop).toBeGreaterThanOrEqual(0);
+          expect(back.caretBottom).toBeLessThanOrEqual(viewHeight);
+        }
+        await expect(page.locator('.itulau-input')).toContainText('xx');
+      });
+    }
+
     test('stays while typing in the middle of it', async ({page}) => {
       await clickLine(page, 300);
       await page.keyboard.type('Typing here keeps the view where it is. ');

@@ -10,6 +10,7 @@ import {Content} from '../content/content.ts';
 import {Range} from '../range/range.ts';
 import {RemoveCommand} from './remove_command.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
+import {SelectionScroll} from '../selection/selection_scroll.ts';
 import {SimpleCommandBase} from './simple_command_base.ts';
 import {getCharsCount} from '../i18n/uchar.ts';
 import {forEach, unsafeClone} from '../utils/object.ts';
@@ -133,7 +134,7 @@ export class InsertTextCommand extends SimpleCommandBase {
     node.insertContentAt(content, nodeOffset);
 
     const newRangeOffset = node.getRangeOffsetForOffset(nodeOffset + textLength)!;
-    selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset));
+    selection.setAndUpdateSelection(new Range(newRangeOffset, newRangeOffset), SelectionScroll.TYPING);
 
     return startsUndoStep;
   }
