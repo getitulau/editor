@@ -86,6 +86,29 @@ function lineOutOfPlace(page: Page, layout: string) {
   }, layout === 'flow');
 }
 
+test('keeps earlier lines during two scroll steps and releases them on typing', async ({page}) => {
+  const errors = await open(page, '?copies=10');
+  const lines = page.locator('.itulau-column .itulau-line');
+  const kept = await page.evaluate(async () => {
+    const view = document.getElementById('itulau-viewport')!;
+    const earlier = document.querySelectorAll('.itulau-column .itulau-line')[5];
+    for (let i = 0; i < 2; i++) {
+      await new Promise<void>((done) => {
+        view.addEventListener('scroll', () => done(), {once: true});
+        view.scrollTop += view.clientHeight;
+      });
+    }
+    return earlier.isConnected;
+  });
+  expect(kept).toBe(true);
+  const before = await lines.count();
+
+  await page.keyboard.type('x');
+  await expect(lines.first()).toHaveText(/^xBiology/);
+  await expect.poll(() => lines.count()).toBeLessThan(before);
+  expect(errors).toEqual([]);
+});
+
 for (const layout of ['pages', 'flow']) {
   test.describe(`the view, ${layout === 'pages' ? 'on pages' : 'in the flow layout'}`, () => {
     let errors: string[];

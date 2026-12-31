@@ -64,9 +64,16 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 
 ## The virtual column
 
-Only the top-level nodes near the view, and the ones asked for, are in the DOM. The others keep their components
-and lines out of the document, and spacers hold their place, so a long document costs the browser what a few
-pages do.
+The column normally keeps the top-level nodes near the view and the ones requested for measurement in the
+DOM. The others keep their components and lines outside the document. Spacers hold their place.
+
+Removing text above the view can make VoiceOver skip ahead. On an isolated scroll in either direction, the
+column adds the nodes near the new view and leaves the rest in place. The new window must overlap the loaded
+text. A node requested elsewhere, such as the paragraph with the caret, doesn't count.
+
+VoiceOver can scroll twice to reveal a line. From the third scroll event with less than 150 ms between
+successive events, the column drops distant nodes as usual. A pause of at least 150 ms starts a new sequence.
+Edits that lay out text, a window resize and jumps to a separate window of text use the normal set of nodes.
 
 - Lines of a node out of the DOM keep their content but leave its HTML unbuilt until the node comes in
   (`showContent()`).
@@ -318,6 +325,11 @@ The editor limits work per keystroke, mouse move or scroll frame to what changed
 The virtual column, one layout pass per change and building a line's HTML only when its node comes into
 the DOM keep typing fast in long documents.
 
+During a series of isolated scrolls, the number of loaded nodes grows with the text visited. This can also
+happen when Page Down produces just one scroll event per press. Each step checks the accumulated nodes.
+The first edit or continuous scroll can cost more as it releases them. Page frames stay limited to the view
+and its surroundings.
+
 The browser's work on the native selection is an exception. With all 200 copies of the syllabus selected,
 scrolling in a Chromium comparison took 13.4 ms per frame with the native selection and 2.2 ms without it.
 Selecting the same amount of text added 5.4 ms on a plain page and 5.8 ms in a textarea. Extending a very long
@@ -325,9 +337,11 @@ selection also costs more. Clipping the selection would let an edit delete more 
 
 ## Known limits
 
-- In Safari, VoiceOver can skip sections when reading a long document continuously in the editor. Leaving
-  the editing field with VoiceOver navigation can move the view to the end of the loaded pages. Choose
-  **Read document** to open the full text in reading order.
+- In a Safari check, VoiceOver read all 40 paragraphs in order. It also stepped back without skipping
+  paragraphs that loaded on the way up. Rapid steps can still cause skips if the column removes earlier text.
+  After the last paragraph, VoiceOver can enter the editing field and repeat text near the caret.
+  Leaving the field with VoiceOver navigation can move the view to the end of the loaded pages.
+  Choose **Read document** to open the full text in reading order.
 - The browser's **Find** command can match text near the caret twice, on the page and in the editing field.
 - During Japanese conversion, the editor highlights the active clause in Chromium. Safari reports it after
   the input event and Firefox reports just a caret. In Firefox on macOS, extending a conversion backwards

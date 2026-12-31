@@ -117,6 +117,99 @@ describe('DocumentColumn', () => {
     expect(isAttached(0)).toBe(true);
   });
 
+  /** Scrolls at a given time without waiting for a browser frame. */
+  function scrollAt(top: number, time: number) {
+    scroller.scrollTop = top;
+    const event = new Event('scroll');
+    Object.defineProperty(event, 'timeStamp', {value: time});
+    scroller.dispatchEvent(event);
+  }
+
+  it('keeps the same paragraphs through separate scroll steps in both directions', async () => {
+    await render();
+    scrollAt(600, 0);
+    scrollAt(1200, 150);
+    scrollAt(1800, 300);
+    expect(isAttached(5)).toBe(true);
+
+    const rows = column()!.querySelectorAll('.itulau-paragraph');
+    scrollAt(1200, 450);
+    scrollAt(600, 600);
+    scrollAt(0, 750);
+    const after = column()!.querySelectorAll('.itulau-paragraph');
+    expect(after).toHaveLength(rows.length);
+    rows.forEach((row, i) => expect(after[i]).toBe(row));
+  });
+
+  it('drops distant paragraphs on the third close scroll and through the rest of the gesture', async () => {
+    await render();
+    scrollAt(900, 0);
+    scrollAt(1800, 149);
+    expect(isAttached(5)).toBe(true);
+    scrollAt(1850, 298);
+    expect(isAttached(5)).toBe(false);
+    // The first paragraph stays with the caret. The next one leaves with the window.
+    const earlier = column()!.querySelectorAll('.itulau-paragraph')[1];
+    scrollAt(2750, 310);
+    expect(earlier.isConnected).toBe(false);
+  });
+
+  it('starts a new pair of steps after a pause', async () => {
+    await render();
+    scrollAt(600, 0);
+    scrollAt(1200, 10);
+    scrollAt(1800, 160);
+    scrollAt(2400, 170);
+    expect(isAttached(5)).toBe(true);
+  });
+
+  it('releases earlier paragraphs on the first edit after reading', async () => {
+    await render();
+    scrollAt(900, 0);
+    scrollAt(1800, 200);
+    expect(isAttached(5)).toBe(true);
+    doc.getNodeAt(0)!.appendText(Content.createFromModel(sansText('x')));
+    await Promise.resolve();
+    expect(isAttached(5)).toBe(false);
+  });
+
+  it('releases earlier paragraphs on resize', async () => {
+    await render();
+    scrollAt(900, 0);
+    scrollAt(1800, 200);
+    expect(isAttached(5)).toBe(true);
+    window.dispatchEvent(new Event('resize'));
+    expect(isAttached(5)).toBe(false);
+  });
+
+  it('keeps earlier text through a list with the caret that is taller than the window', async () => {
+    await render();
+    doc.insertNodeAt(doc.nodeFromModel({
+      nodeType: 'list' as const,
+      childNodes: Array.from({length: 120}, () => ({nodeType: 'list-item' as const, content: sansText('item')})),
+    }), 100);
+    await Promise.resolve();
+    // The caret goes to the list while the list is out of the DOM.
+    doc.getNodeAt(100)!.getRangeOffsetForOffset(0);
+    const top = topOf(100);
+    scrollAt(top - 300, 0);
+    expect(isAttached(99)).toBe(true);
+    scrollAt(top + 300, 200);
+    // The window holds only the list.
+    scrollAt(top + 900, 400);
+    expect(isAttached(99)).toBe(true);
+  });
+
+  it('drops the old window on a jump even when the caret already has its paragraph there', async () => {
+    await render();
+    scrollAt(topOf(100), 0);
+    expect(isAttached(100)).toBe(true);
+    expect(isAttached(0)).toBe(true);
+    scrollAt(0, 300);
+    expect(isAttached(100)).toBe(false);
+    expect(isAttached(5)).toBe(true);
+  });
+
   it('draws a selection made out of the DOM when its nodes come into view', async () => {
     await render();
     const last = doc.getNodeAt(199)!;

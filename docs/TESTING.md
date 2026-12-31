@@ -201,7 +201,8 @@ screen reader and versions. Pause after each key and note any missing, interrupt
    and **Final exam**. Select across several items, type a replacement, delete, press Enter and undo.
    Compare the spoken range with the text that changed.
 2. With VoiceOver navigation or NVDA browse mode, move past both ends of the field. Read continuously from
-   the top. Note which lines repeat at the field, separately from the repeated copies of the syllabus.
+   the top in a window about 470 px tall and check that no line is skipped. Pause, step past the view and
+   back, and check again. Note which lines repeat at the field, separately from the repeated copies of the syllabus.
 3. Turn on reading under the pointer or NVDA mouse tracking. Without clicking, point at a wrapped line,
    a list item, a bold heading and a line you edited. Include text outside the field. Check that the caret
    stays put. Restore the original setting.

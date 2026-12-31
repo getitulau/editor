@@ -6,7 +6,8 @@
  * on pages or on one endless page, and keeps only the nodes near the view in the
  * DOM, so a long document costs the browser what a few pages do. The other nodes
  * keep their components and lines out of the document, and spacers hold their
- * place. Changes are laid out in one pass once they are done, so a change to every
+ * place. Nodes that a screen reader passes stay in until the next edit or scroll
+ * gesture. Changes are laid out in one pass once they are done, so a change to every
  * node costs one pass, not one per node. Before code reads a node's geometry, the
  * node asks to be put back, and the pass runs then if it is due. Create a column
  * with the document settings and ColumnOptions, render it, and add the nodes as
@@ -38,6 +39,12 @@ const KEPT_NODES = 3;
 
 /** Space around the view kept in the DOM, in view heights, so scrolling finds it ready. */
 const OVERSCAN = 1;
+
+/** Scroll events less than this many milliseconds apart can be part of one gesture. */
+const SCROLL_INTERVAL_MS = 150;
+
+/** How many of them in a row make a gesture. VoiceOver can scroll twice for one line. */
+const GESTURE_SCROLLS = 3;
 
 /** Where layout last put a line. */
 interface PlacedLine extends LinePlacement {
@@ -104,11 +111,23 @@ export class DocumentColumn extends Component {
   private anchor: Anchor | null = null;
   /** The top of the view, in column coordinates, as of the last update of the nodes in the DOM. */
   private viewTop = 0;
+  /** The part of the column whose nodes are in the DOM, apart from the nodes asked for. */
+  private loaded: Span | null = null;
   private windowUpdatePending = false;
   private flushQueued = false;
   /** Geometry read while a flush runs must not start another. */
   private flushing = false;
-  private readonly handleViewChange = () => {
+  /** When the last scroll event came, and how many came close together up to it. */
+  private lastScrollTime = -Infinity;
+  private scrollCount = 0;
+  private readonly handleScroll = (event: Event) => {
+    const close = event.timeStamp - this.lastScrollTime < SCROLL_INTERVAL_MS;
+    this.scrollCount = close ? this.scrollCount + 1 : 1;
+    this.lastScrollTime = event.timeStamp;
+    this.windowUpdatePending = true;
+    this.flush(this.scrollCount < GESTURE_SCROLLS && !this.layoutPending);
+  };
+  private readonly handleResize = () => {
     this.windowUpdatePending = true;
     this.flush();
   };
@@ -170,16 +189,16 @@ export class DocumentColumn extends Component {
     this.listen(NodeEventType.ATTACH_REQUEST, this.handleAttachRequest, false, this);
     this.listen(NodeEventType.CHILDREN_CHANGE, this.handleChildrenChange, false, this);
     this.scroller = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
-    this.scroller?.addEventListener('scroll', this.handleViewChange, {passive: true});
-    window.addEventListener('resize', this.handleViewChange);
+    this.scroller?.addEventListener('scroll', this.handleScroll, {passive: true});
+    window.addEventListener('resize', this.handleResize);
   }
 
   override exitDocument(): void {
     this.unlisten(NodeEventType.RENDERING_READY, this.handleRenderingReady, false, this);
     this.unlisten(NodeEventType.ATTACH_REQUEST, this.handleAttachRequest, false, this);
     this.unlisten(NodeEventType.CHILDREN_CHANGE, this.handleChildrenChange, false, this);
-    this.scroller?.removeEventListener('scroll', this.handleViewChange);
-    window.removeEventListener('resize', this.handleViewChange);
+    this.scroller?.removeEventListener('scroll', this.handleScroll);
+    window.removeEventListener('resize', this.handleResize);
     this.scroller = null;
     super.exitDocument();
   }
@@ -511,8 +530,9 @@ export class DocumentColumn extends Component {
   /**
    * Brings the layout and the nodes in the DOM up to date: once the current changes are done, and
    * before code reads geometry or pages.
+   * @param keepText Whether the nodes in the DOM stay when the new view is next to them.
    */
-  private flush(): void {
+  private flush(keepText = false): void {
     if (this.flushing) {
       return;
     }
@@ -527,7 +547,7 @@ export class DocumentColumn extends Component {
         }
       }
       if (this.windowUpdatePending) {
-        this.updateWindow();
+        this.updateWindow(keepText);
       }
     } finally {
       this.flushing = false;
@@ -628,8 +648,11 @@ export class DocumentColumn extends Component {
     }
   }
 
-  /** Puts the nodes near the view in the DOM, with the nodes asked for, and takes the others out. */
-  private updateWindow(): void {
+  /**
+   * Puts the nodes near the view in the DOM, with the nodes asked for, and takes the others out.
+   * @param keepText Whether the others stay when the new view is next to them.
+   */
+  private updateWindow(keepText = false): void {
     this.windowUpdatePending = false;
     if (!this.isInDocument() || !this.columnElement) {
       return;
@@ -640,6 +663,15 @@ export class DocumentColumn extends Component {
     const first = view ? firstIndexEndingAfter(this.bottoms, view.top) : 0;
     for (let i = first; i < count && (!view || !(this.tops[i] > view.bottom)); i++) {
       wanted.add(this.getChildAt(i) as Component);
+    }
+    const loaded = this.loaded;
+    this.loaded = view;
+    if (keepText && view && loaded && view.top <= loaded.bottom && view.bottom >= loaded.top) {
+      // Removing earlier text can move VoiceOver to a different line.
+      for (const node of this.attached) {
+        wanted.add(node);
+      }
+      this.loaded = {top: Math.min(view.top, loaded.top), bottom: Math.max(view.bottom, loaded.bottom)};
     }
     for (const node of this.kept) {
       if (node.getParent() === this) {
