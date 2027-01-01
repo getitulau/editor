@@ -168,6 +168,39 @@ test('opens a paper size it does not know on Letter, switches the paper from the
   expect(errors).toEqual([]);
 });
 
+test('keeps the focused page number visible inside the tools and in a short side panel', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page, '?copies=12');
+  await page.getByRole('button', {name: 'Tools', exact: true}).click();
+  const first = page.getByRole('button', {name: 'Page 1', exact: true});
+  await first.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const third = page.getByRole('button', {name: 'Page 3', exact: true});
+  await expect(third).toBeFocused();
+  await expect(third.getByText('3', {exact: true})).toBeInViewport({ratio: 1});
+
+  await page.setViewportSize({width: 1366, height: 540});
+  await first.focus();
+  await expect(first.getByText('1', {exact: true})).toBeInViewport({ratio: 1});
+  expect(errors).toEqual([]);
+});
+
+test('leaves the page list in place when the window gets the focus back', async ({page}) => {
+  const errors = await open(page, '?copies=12');
+  const first = page.getByRole('button', {name: 'Page 1', exact: true});
+  await first.focus();
+  // The browser repeats the focus event for the same button, without a related target.
+  const scrollTop = await first.evaluate((button) => {
+    const list = button.closest('ol')!;
+    list.scrollTop = 60;
+    button.dispatchEvent(new FocusEvent('focusin', {bubbles: true}));
+    return list.scrollTop;
+  });
+  expect(scrollTop).toBe(60);
+  expect(errors).toEqual([]);
+});
+
 test('moves the caret to the page of a thumbnail', async ({page}) => {
   const errors = await open(page, '?copies=3');
   await page.getByRole('button', {name: 'Page 2', exact: true}).click();

@@ -176,11 +176,14 @@ interface ThumbnailProps {
 const Thumbnail = memo(function Thumbnail({index, current, onSelect}: ThumbnailProps) {
   return (
     <li className="iu:h-[calc(var(--itulau-ui-thumbnail-height)+34px)] iu:w-1/2 iu:flex-none">
-      <button type="button" tabIndex={0} className={'iu:focus-ring iu:group iu:flex iu:w-full iu:cursor-pointer ' +
-          'iu:flex-col iu:items-center iu:gap-1.5 iu:rounded-md iu:border-0 iu:bg-transparent iu:p-0 iu:text-[13px] ' +
-          'iu:text-muted iu:aria-[current=page]:font-bold iu:aria-[current=page]:text-text'}
+      <button type="button" tabIndex={0} className={'iu:focus-ring iu:group iu:flex iu:w-full iu:scroll-my-1 ' +
+          'iu:cursor-pointer iu:flex-col iu:items-center iu:gap-1.5 iu:rounded-md iu:border-0 iu:bg-transparent ' +
+          'iu:p-0 iu:text-[13px] iu:text-muted iu:aria-[current=page]:font-bold iu:aria-[current=page]:text-text'}
           aria-label={`Page ${index + 1}`}
           aria-current={current ? 'page' : undefined} onMouseDown={(e) => e.preventDefault()}
+          // The browser can focus part of a thumbnail while its number is still hidden. Returning to the window
+          // focuses it again without a related target and must leave the page in place.
+          onFocus={(e) => e.relatedTarget && e.currentTarget.scrollIntoView({block: 'nearest', inline: 'nearest'})}
           onClick={() => onSelect(index)}>
         <span className={'iu:thumbnail-page iu:h-(--itulau-ui-thumbnail-height) iu:w-14 iu:rounded-[3px] ' +
             'iu:shadow-[0_0_0_1px_var(--itulau-ui-hairline)] ' +
