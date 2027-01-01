@@ -152,8 +152,9 @@ test('keeps earlier lines during two scroll steps and releases them on typing', 
   expect(kept).toBe(true);
   const before = await lines.count();
 
-  await page.keyboard.type('x');
-  await expect(lines.first()).toHaveText(/^xBiology/);
+  // The first letter scrolls back to the caret. That single scroll can keep the lines until the next edit.
+  await page.keyboard.type('xy');
+  await expect(lines.first()).toHaveText(/^xyBiology/);
   await expect.poll(() => lines.count()).toBeLessThan(before);
   expect(errors).toEqual([]);
 });
