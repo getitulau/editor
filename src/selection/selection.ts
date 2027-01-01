@@ -1222,7 +1222,7 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * Leaves a line of space when bringing the caret into view. Long jumps animate only the last view.
+   * Scrolls sideways only when the caret crosses an edge. A long vertical jump animates only the last view.
    * Typing leaves a visible caret in place and jumps immediately to a clipped or offscreen caret.
    * The browser can interrupt a smooth scroll when it positions the native input.
    */
@@ -1230,6 +1230,14 @@ export class Selection extends EventTarget {
     const container = this.editorContainerElement!;
     const view = this.getViewBounds();
     const caret = rangeOffset.getViewportBounds();
+    // The offset gives the insertion point. The drawn caret must fit beside it.
+    const left = caret.left - view.left;
+    const lastLeft = view.width - this.caret.getElement()!.offsetWidth;
+    if (left < 0 || left > lastLeft) {
+      const gap = Math.min(caret.height, lastLeft / 2);
+      container.scrollLeft += left < 0 ? left - gap : left - lastLeft + gap;
+    }
+
     const bottom = caret.top + caret.height;
     if (typing && caret.top >= view.top && bottom <= view.bottom) {
       return;
@@ -1255,21 +1263,28 @@ export class Selection extends EventTarget {
   }
 
   /**
-   * @return The scroll container's bounds in the viewport. They are read each time: the page around the
-   *     editor can move it without resizing the window.
+   * @return The visible part of the scroll container in the viewport, without its borders and scrollbars. It is
+   *     read each time: the page around the editor can move the container without resizing the window.
    */
   private getViewBounds(): DOMRect {
-    return this.editorContainerElement!.getBoundingClientRect();
+    const container = this.editorContainerElement!;
+    const {left, top} = container.getBoundingClientRect();
+    return new DOMRect(left + container.clientLeft, top + container.clientTop,
+        container.clientWidth, container.clientHeight);
   }
 
   /**
-   * @return Whether some of the range is in the view.
+   * @return Whether some of the range is in the view. A range of several lines counts as reaching across the page.
    */
   private isInView(range: Range): boolean {
     const view = this.getViewBounds();
-    const start = range.getStartRangeOffset().getViewportBounds();
-    const end = range.getEndRangeOffset().getViewportBounds();
-    return start.top < view.top + view.height && end.top + end.height > view.top;
+    const startOffset = range.getStartRangeOffset();
+    const endOffset = range.getEndRangeOffset();
+    const start = startOffset.getViewportBounds();
+    const end = endOffset.getViewportBounds();
+    const sameLine = startOffset.getNodeOffsetInfo().getLine() === endOffset.getNodeOffsetInfo().getLine();
+    return start.top < view.bottom && end.top + end.height > view.top &&
+        (!sameLine || Math.min(start.left, end.left) < view.right && Math.max(start.left, end.left) >= view.left);
   }
 
   /**

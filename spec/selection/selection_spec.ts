@@ -4,8 +4,8 @@
 /**
  * @fileoverview Specs for src/selection/selection.ts on a rendered document:
  * selecting with the mouse and the keyboard, the caret, the text styles of the
- * selection, its plain text, HTML and model, and scrolling a long document to
- * the selection.
+ * selection, its plain text, HTML and model, and keeping the caret in view on
+ * long documents and wide pages.
  */
 import {TextStyle} from '../../src/style/text/text_style.ts';
 import {TEXT_STYLE_CONFIGURATION_TEMPLATE, waitFor} from '../helpers.ts';
@@ -28,6 +28,8 @@ import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
+import {RemoveCommand} from '../../src/command/remove_command.ts';
+import {ReturnCommand} from '../../src/command/return_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {KeyCodes} from '../../src/events/key_codes.ts';
 import {listenOnce} from '../../src/events/events.ts';
@@ -2650,6 +2652,122 @@ describe('Selection', () => {
 
       expect(selection.toModelList()).toEqual(expectedResult);
     });
+  });
+});
+
+describe('Selection in a narrow view', () => {
+  const scroller = document.createElement('div');
+  scroller.id = EditorRenderer.EDITOR_CONTENT_ID;
+  scroller.style.cssText = 'width: 240px; height: 320px; overflow: auto; margin-left: 30px; border: 20px solid;';
+  let doc: Document;
+
+  beforeEach(() => {
+    document.body.appendChild(scroller);
+    const english = sansText('A long line that runs past the edge of the window', 18);
+    const hebrew = sansText('שלום עולם שלום עולם שלום עולם שלום עולם', 18);
+    doc = new Document(new KeyHandler(document), flowDocument([
+      {nodeType: 'paragraph', content: english},
+      {nodeType: 'paragraph', content: {...hebrew, nodeStyles: {direction: ParagraphDirection.RTL}}},
+    ]));
+    doc.render(scroller);
+  });
+
+  afterEach(() => {
+    dispose(doc);
+    scroller.remove();
+  });
+
+  /** Places the caret without scrolling to it. */
+  function placeCaret(paragraph: number, offset: number): void {
+    const point = doc.getNodeAt(paragraph)!.getRangeOffsetForOffset(offset)!;
+    doc.getSelection().setAndUpdateSelection(new Range(point, point));
+  }
+
+  /** Checks both sides of the drawn caret against the scrollable area. */
+  function expectCaretInView(): void {
+    const caret = doc.getSelection().getCaret().getElement()!.getBoundingClientRect();
+    const left = scroller.getBoundingClientRect().left + scroller.clientLeft;
+    expect(caret.left).toBeGreaterThanOrEqual(left);
+    expect(caret.right).toBeLessThanOrEqual(left + scroller.clientWidth);
+  }
+
+  it('follows the arrows past either edge and stays while the caret is visible', () => {
+    placeCaret(0, 0);
+    for (const key of [KeyCodes.RIGHT, KeyCodes.LEFT]) {
+      for (let i = 0; i < 30; i++) {
+        const before = scroller.scrollLeft;
+        fireKeySequence(doc.getElementStrict(), key);
+        expectCaretInView();
+        if (i === 0) {
+          expect(scroller.scrollLeft).toBe(before);
+        }
+      }
+    }
+  });
+
+  it('follows Home and End on a right-to-left line', () => {
+    placeCaret(1, 2);
+    fireKeySequence(doc.getElementStrict(), KeyCodes.HOME);
+    expectCaretInView();
+    const right = scroller.scrollLeft;
+    fireKeySequence(doc.getElementStrict(), KeyCodes.END);
+    expectCaretInView();
+    expect(scroller.scrollLeft).toBeLessThan(right);
+  });
+
+  it('shows the first letter typed beyond the edge and the new line after Enter', async () => {
+    placeCaret(0, 30);
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new InsertTextCommand('x'));
+    await waitFor(() => !manager.executionInProgress());
+    expectCaretInView();
+    const right = scroller.scrollLeft;
+    manager.executeCommand(new ReturnCommand());
+    await waitFor(() => !manager.executionInProgress());
+    expectCaretInView();
+    expect(scroller.scrollLeft).toBeLessThan(right);
+  });
+
+  it('brings the caret back sideways when Undo restores it on the same line', async () => {
+    placeCaret(0, 30);
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new InsertTextCommand('x'));
+    await waitFor(() => !manager.executionInProgress());
+    fireKeySequence(doc.getElementStrict(), KeyCodes.HOME);
+    expectCaretInView();
+    const top = scroller.scrollTop;
+
+    manager.undo();
+    await waitFor(() => !manager.executionInProgress());
+
+    expectCaretInView();
+    expect(scroller.scrollTop).toBe(top);
+  });
+
+  it('brings deleted text back sideways when Undo restores it on the same line', async () => {
+    const line = doc.getNodeAt(0)!;
+    doc.getSelection().setAndUpdateSelection(
+        new Range(line.getRangeOffsetForOffset(40)!, line.getRangeOffsetForOffset(46)!));
+    const manager = doc.getCommandManager();
+    manager.executeCommand(new RemoveCommand());
+    await waitFor(() => !manager.executionInProgress());
+    fireKeySequence(doc.getElementStrict(), KeyCodes.HOME);
+
+    manager.undo();
+    await waitFor(() => !manager.executionInProgress());
+
+    const start = doc.getSelection().getSelectionRange()!.getStartRangeOffset().getViewportBounds().left -
+        scroller.getBoundingClientRect().left - scroller.clientLeft;
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(start).toBeLessThan(scroller.clientWidth);
+  });
+
+  it('leaves a page that fits in place', () => {
+    scroller.style.width = '1100px';
+    placeCaret(0, 0);
+    fireKeySequence(doc.getElementStrict(), KeyCodes.END);
+    expectCaretInView();
+    expect(scroller.scrollLeft).toBe(0);
   });
 });
 

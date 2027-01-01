@@ -203,6 +203,9 @@ align the last line to the reading side.
   for that shows the caret in its middle. Short scrolls are instant. A jump longer than the view scrolls its
   last part smoothly. The selection measures the scroll container each time, as the page around the editor
   can move it.
+- When the paper is wider than the view, the view stays still sideways until the caret crosses an edge.
+  It then scrolls immediately, leaving up to one line of space beside the caret. The drawn position sets
+  which way to scroll, including on right-to-left lines and after Enter.
 - Typing keeps the view still while the whole caret is visible. If the caret is clipped or out of view,
   the first letter brings it back immediately. A smooth scroll can stop short during native text input.
 - Tab indents or inserts a tab. After Escape, the next Tab or Shift+Tab moves the keyboard out of the editor, so the

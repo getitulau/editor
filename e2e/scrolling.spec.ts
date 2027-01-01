@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Interface tests of how the view follows the caret: it stays while the caret moves inside it, and
- * scrolls only as far as it takes to keep the caret a line inside its top and bottom edges, and the text that Enter
- * moves down stays in place. On a document of ten copies of the syllabus, on pages and in the flow layout.
+ * @fileoverview How the document follows the caret in the page and flow layouts, including after Enter
+ * and while typing or navigating across a line wider than the view.
  */
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
@@ -85,6 +84,23 @@ function lineOutOfPlace(page: Page, layout: string) {
     return '';
   }, layout === 'flow');
 }
+
+test('keeps the caret on screen across a wide line and back to the start after Enter', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page);
+  const caret = page.locator('.itulau-caret');
+  await pressTimes(page, 'ArrowRight', 24);
+  await expect(caret).toBeInViewport({ratio: 1});
+  await page.keyboard.press('Home');
+  await expect(caret).toBeInViewport({ratio: 1});
+  await page.keyboard.press('End');
+  await expect(caret).toBeInViewport({ratio: 1});
+  await page.keyboard.press('Enter');
+  await expect(caret).toBeInViewport({ratio: 1});
+  await page.keyboard.type('Notes for the first week');
+  await expect(caret).toBeInViewport({ratio: 1});
+  expect(errors).toEqual([]);
+});
 
 test('keeps earlier lines during two scroll steps and releases them on typing', async ({page}) => {
   const errors = await open(page, '?copies=10');
