@@ -125,6 +125,28 @@ export class Editor extends Component {
     return this.document;
   }
 
+  /** Copies the complete document for saving. Returns null unless the editor is open and the edit is complete. */
+  toModel(): DocumentModel | null {
+    const doc = this.document;
+    if (!this.ready || this.isDisposed() || this.typingHandler?.hasPendingInput() ||
+        doc.getCommandManager().executionInProgress()) {
+      return null;
+    }
+
+    const settings = doc.getDocumentSettings();
+    const content = Array.from({length: doc.getNodeCount()}, (_, index) => doc.getNodeAt(index)!.toModel());
+    return {
+      title: doc.getDocumentTitle(),
+      settings: {
+        type: settings.getDocumentType(),
+        paperSize: settings.getPaperSizeName(),
+        margins: settings.getMargins(),
+      },
+      // Every top-level leaf is a paragraph. A leaf's return type also includes list items.
+      content: content as DocumentModel['content'],
+    };
+  }
+
   /** Reports whether the fonts are loaded and the document can be edited. */
   isReady(): boolean {
     return this.ready;

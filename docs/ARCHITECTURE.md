@@ -237,12 +237,25 @@ align the last line to the reading side.
   the caret stays at the end of the last pasted item. Pasting after the text of a list item
   uses the existing break before the next item and preserves any empty items that follow.
 
+## Saving a document
+
+`Editor.toModel()` reads the title, layout, paper size and margins and copies every top-level node in order.
+The nodes supply their own models, including nested lists and styles. The copy is independent of the DOM,
+the selection and the editing history. The editor returns `null` while closed, loading, composing text,
+collecting the parts of a native insertion or executing commands.
+
+`EditorSession.toModel()` calls the same method. A paper or layout change uses this copy to reopen the
+document with new settings. It waits for queued commands so the new document includes the whole edit.
+
 ## Commands and history
 
 Every change to the document is a command. `CommandManager` runs commands one at a time, in order, and keeps the
 undo and redo history. A command that runs other commands from its `execute()` queues them after itself. Get the
 manager with `getCommandManager()` on the document. A command can change the selection before it enters the
 history. The manager signals changes in undo and redo availability after updating both stacks.
+
+`whenIdle()` runs every waiting callback once when the queue empties. Refreshing the native field and taking
+a copy of the document can both follow the same edit. Disposing the manager cancels the callbacks.
 
 Adjacent keystrokes share one undo entry until the inserted text ends in whitespace. The first insert saves
 the paragraph or list. Each following key extends the text to redo. Typing after undo starts a new entry
@@ -366,7 +379,6 @@ selection also costs more. Clipping the selection would let an edit delete more 
 - Paragraphs and bulleted lists are the only nodes so far.
 - The column mounts whole top-level nodes. A visible list puts all its items in the DOM, even those off screen.
   Typing can slow down in a list with thousands of items.
-- There is no single method yet that returns a whole document as JSON; each node has `toModel()`.
 
 ## Third-party code
 

@@ -1,8 +1,8 @@
 # Document format
 
-A document is plain JSON. The editor loads it with `new Document(keyHandler, model)`, and every node returns its
-part with `toModel()`. There is no single method yet that returns a whole document. The types are defined
-in [`src/typedefs.ts`](../src/typedefs.ts).
+A document is plain JSON. Open a `DocumentModel` with `new Editor(model)`. Call `editor.toModel()` or
+`session.toModel()` to get a complete copy for saving. See [Saving a document](INTEGRATION.md#saving-a-document)
+for when the copy is available. The types are defined in [`src/typedefs.ts`](../src/typedefs.ts).
 
 ```json
 {
@@ -30,6 +30,9 @@ in [`src/typedefs.ts`](../src/typedefs.ts).
 | `title` | string | The document's title. |
 | `settings` | object | How the document is laid out; see below. |
 | `content` | array of nodes | The document's top-level nodes, in reading order: paragraphs and lists. |
+
+The saved model includes the effective paper size and all four margins. A blank document has one empty
+paragraph. The selection, scroll position and undo history belong to the editing session and stay out of the file.
 
 ### Settings
 

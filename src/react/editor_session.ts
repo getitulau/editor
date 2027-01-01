@@ -233,6 +233,11 @@ export class EditorSession {
 
   readonly getInfo = (): DocumentInfo => this.info;
 
+  /** Returns a detached copy for saving, or null while the editor is closed or an edit is incomplete. */
+  toModel(): DocumentModel | null {
+    return this.editor.toModel();
+  }
+
   /** Reads the live text on demand. The outline collapses spaces and can lag behind an edit. */
   readingText(): ReadingBlock[] {
     const doc = this.editor.getDocument();
@@ -408,29 +413,23 @@ export class EditorSession {
     if (!this.format.ready || !this.mountElement) {
       return;
     }
-    const document = this.editor.getDocument();
-    const content = [];
-    for (let i = 0; i < document.getNodeCount(); i++) {
-      content.push(document.getNodeAt(i)?.toModel(false));
-    }
-    const model: DocumentModel = {
-      title: document.getDocumentTitle(),
-      settings: {
-        type: pageless ? DocumentType.PAGELESS : DocumentType.PAGES,
-        paperSize: paperName,
-        margins: document.getDocumentSettings().getMargins(),
-      },
-      // A top-level leaf is always a paragraph. The return type of toModel() also includes list items.
-      content: content as DocumentModel['content'],
-    };
+    // Disposing the editor before a command chain finishes would discard the remaining edits.
+    this.editor.getDocument().getCommandManager().whenIdle(() => {
+      const model = this.toModel();
+      if (!model) {
+        return;
+      }
+      model.settings.type = pageless ? DocumentType.PAGELESS : DocumentType.PAGES;
+      model.settings.paperSize = paperName;
 
-    this.caretToRestore = this.readCaret();
-    this.editor.dispose();
-    this.editor = new Editor(model);
-    this.info = this.readInfo();
-    this.format = INITIAL_FORMAT;
-    this.notify();
-    this.start();
+      this.caretToRestore = this.readCaret();
+      this.editor.dispose();
+      this.editor = new Editor(model);
+      this.info = this.readInfo();
+      this.format = INITIAL_FORMAT;
+      this.notify();
+      this.start();
+    });
   }
 
   private applyFont(details: FontDetails): void {

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests the session's font list, formatting history, reading order, counts, layout and paper size.
+ * @fileoverview Tests the session's font list, formatting history, reading order, counts, layout and saved documents.
  * A host can replace the font list or set a paper size the paper pickers don't offer.
  */
 import {EditorRenderer} from '../../src/editor_renderer.ts';
@@ -162,6 +162,32 @@ describe('EditorSession', () => {
     expect(session.getFormat().ready).toBe(false);
     await waitFor(() => session.getFormat().ready);
     expect(session.getInfo()).toEqual(expect.objectContaining({paperName: 'Letter', pageWidth: 8.5, pageHeight: 11}));
+  });
+
+  it('saves the current layout and the paper size to use when returning to pages', async () => {
+    await open('Letter', [paragraph('A  title'), list(item('one'), list(item('two')))]);
+    const before = session.toModel()!;
+    session.setPaperSize('A4');
+    expect(session.toModel()).toBeNull();
+    await waitFor(() => session.getFormat().ready);
+    session.setLayout(true);
+    await waitFor(() => session.getFormat().ready);
+    expect(session.toModel()).toEqual({
+      ...before, settings: {...before.settings, type: 'pageless', paperSize: 'A4'},
+    });
+    expect(before.settings).toMatchObject({type: 'pages', paperSize: 'Letter'});
+  });
+
+  it('keeps queued formatting when changing paper in the same task', async () => {
+    await open('Letter');
+    session.setDirection(ParagraphDirection.RTL);
+    session.setAlignment('right');
+    session.setPaperSize('A4');
+    await waitFor(() => session.getFormat().ready && session.getInfo().paperName === 'A4');
+    expect(session.getFormat()).toMatchObject({direction: 'rtl', align: 'right'});
+    expect(session.toModel()!.content[0]).toMatchObject({
+      content: {nodeStyles: {direction: 'rtl', textAlign: 'right'}},
+    });
   });
 
   it('keeps the editor and its history when set on a paper size it does not know while on Letter', async () => {

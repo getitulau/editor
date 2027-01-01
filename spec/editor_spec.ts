@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Tests opening a host's model, loading fonts, rendering in a scroll container, input method
+ * @fileoverview Tests opening and saving a host's model, loading fonts, rendering in a scroll container, input method
  * composition and when the editor handles Tab or leaves it to the browser.
  */
 import {Editor, EditorEventType} from '../src/editor.ts';
 import {EditorRenderer} from '../src/editor_renderer.ts';
 import {FontLoadError, registerFontFamily} from '../src/index.ts';
 import {FontsManager} from '../src/fonts/fonts_manager.ts';
+import {InsertTextCommand} from '../src/command/insert_text_command.ts';
 import {KeyCodes} from '../src/events/key_codes.ts';
 import {Range} from '../src/range/range.ts';
 import {TextStyle} from '../src/style/text/text_style.ts';
@@ -53,6 +54,57 @@ describe('Opening an editor', () => {
   afterEach(() => {
     editor.dispose();
     container.remove();
+  });
+
+  it('saves only an open editor, including a blank document and its effective page settings', async () => {
+    editor = new Editor({title: '', settings: {type: 'pages', paperSize: 'B5', margins: {left: 0.5}}, content: []});
+    expect(editor.toModel()).toBeNull();
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+    const saved = editor.toModel()!;
+    expect(saved.title).toBe('');
+    expect(saved.settings).toEqual({
+      type: 'pages', paperSize: 'Letter', margins: {top: 1, right: 1, bottom: 1, left: 0.5},
+    });
+    expect(saved.content).toHaveLength(1);
+    expect(saved.content[0]).toMatchObject({nodeType: 'paragraph', content: {text: '', defaultStyles: {font: {}}}});
+    editor.dispose();
+    expect(editor.toModel()).toBeNull();
+  });
+
+  it('reopens offscreen text, nested lists, empty items and styled text after a JSON round trip', async () => {
+    const first = paragraph('A👩‍💻 لا');
+    first.content.styles.font![0].variation = 'DejaVu Sans:n4';
+    first.content.styles.underline = [{offsets: [{start: 1, end: 4}]}];
+    const model: DocumentModel = {
+      title: 'Notes', settings: {type: 'pages', paperSize: 'A4', margins: {top: 0.25, bottom: 1.5}},
+      content: [first, ...Array.from({length: 150}, () => paragraph('Next')), {
+        nodeType: 'list', nodeStyles: {indent: 100}, childNodes: [
+          {nodeType: 'list-item', content: paragraph('One').content},
+          {nodeType: 'list', nodeStyles: {indent: 0}, childNodes: [
+            {nodeType: 'list-item', content: {...paragraph('שלום').content, nodeStyles: {direction: 'rtl'}}},
+            {nodeType: 'list-item', content: {
+              text: '', styles: {}, defaultStyles: {font: {variation: 'Liberation Sans:i7', size: '16'}},
+            }},
+          ]},
+        ],
+      }],
+    };
+    editor = new Editor(model);
+    container.style.height = '320px';
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+    expect(container.querySelectorAll('.itulau-line').length).toBeLessThan(model.content.length);
+    const saved = editor.toModel()!;
+    expect(saved.content).toHaveLength(model.content.length);
+    expect(saved.content[0]).toMatchObject(first);
+    expect(saved.content.at(-1)).toMatchObject(model.content.at(-1)!);
+
+    editor.dispose();
+    editor = new Editor(JSON.parse(JSON.stringify(saved)));
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+    expect(editor.toModel()).toEqual(saved);
   });
 
   it('keeps the host model and repeated paragraphs independent when pasting', async () => {
@@ -104,6 +156,7 @@ describe('Opening an editor', () => {
     expect(error.families).toEqual(['Book', 'Notes']);
     expect(container.querySelector('.itulau-line')).toBeNull();
     expect(editor.isReady()).toBe(false);
+    expect(editor.toModel()).toBeNull();
 
     const bytes = await (await fetch(regular)).arrayBuffer();
     await Promise.all(error.families.map((name) => registerFontFamily(name, [{source: bytes}])));
@@ -192,11 +245,88 @@ describe('Editor', () => {
     expect(container.querySelector('.itulau-line')!.textContent).toContain('Hello world');
   });
 
+  it('keeps snapshots independent of edits and of changes made by the host', async () => {
+    const saved = editor.toModel()!;
+    const copy = structuredClone(saved);
+    const first = saved.content[0];
+    assert(first.nodeType === 'paragraph');
+    first.content.styles.font![0].offsets[0].end = 1;
+    first.content.nodeStyles!.textAlign = 'right';
+    saved.settings.margins!.left = 4;
+    expect(editor.toModel()).toEqual(copy);
+    const before = editor.toModel();
+    const commands = editor.getDocument().getCommandManager();
+    commands.executeCommand(new InsertTextCommand('X'));
+    await waitFor(() => !commands.executionInProgress());
+    expect(before).toEqual(copy);
+    expect(editor.toModel()!.content[0]).toMatchObject({content: {text: 'XHello world'}});
+  });
+
+  it('saves the whole document around a replacement, undo and redo, never an intermediate edit', async () => {
+    const doc = editor.getDocument();
+    const node = doc.getNodeAt(0)!;
+    doc.getSelection().setAndUpdateSelection(
+        new Range(node.getRangeOffsetForOffset(0)!, node.getRangeOffsetForOffset(5)!));
+    const before = editor.toModel()!;
+    expect(before.content[0]).toMatchObject(paragraph('Hello world'));
+    const commands = doc.getCommandManager();
+    commands.executeCommand(new InsertTextCommand('New'));
+    expect(editor.toModel()).toBeNull();
+    const save = vi.fn(() => editor.toModel());
+    commands.whenIdle(save);
+    await waitFor(() => !commands.executionInProgress());
+    const after = editor.toModel()!;
+    expect(save).toHaveReturnedWith(after);
+    expect(after.content[0]).toMatchObject({content: {text: 'New world'}});
+    expect(container.querySelector('.itulau-input')!.textContent).toBe('New world');
+    commands.undo();
+    expect(editor.toModel()).toBeNull();
+    await waitFor(() => !commands.executionInProgress());
+    expect(editor.toModel()).toEqual(before);
+    commands.redo();
+    await waitFor(() => !commands.executionInProgress());
+    expect(editor.toModel()).toEqual(after);
+  });
+
   /** Sends a draft through the editor input and waits for the document to reflect it. */
   async function draft(input: HTMLElement, value: string) {
     input.dispatchEvent(new InputEvent('input', {inputType: 'insertCompositionText', data: value, isComposing: true}));
     await waitFor(() => !editor.getDocument().getCommandManager().executionInProgress());
   }
+
+  it('waits for all the fragments of a native multiline insertion', async () => {
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    const next = document.createElement('div');
+    input.appendChild(next);
+    window.getSelection()!.collapse(next, 0);
+    input.dispatchEvent(new InputEvent('input', {inputType: 'insertText', data: null}));
+    expect(editor.toModel()).toBeNull();
+    await waitFor(() => editor.toModel() !== null);
+    expect(editor.toModel()!.content).toHaveLength(2);
+  });
+
+  it('never saves a composition draft or its temporary underline', async () => {
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, 'k');
+    expect(editor.toModel()).toBeNull();
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: 'か'}));
+    await waitFor(() => !editor.getDocument().getCommandManager().executionInProgress());
+    const saved = editor.toModel()!.content[0];
+    assert(saved.nodeType === 'paragraph');
+    expect(saved.content.text).toBe('かHello world');
+    expect(saved.content.styles).not.toHaveProperty('ime');
+  });
+
+  it('saves the original text after cancelling an input method draft at the caret', async () => {
+    const before = editor.toModel();
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, 'k');
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: ''}));
+    await waitFor(() => !editor.getDocument().getCommandManager().executionInProgress());
+    expect(editor.toModel()).toEqual(before);
+  });
 
   it('takes one undo snapshot for a composition, only when it is committed', async () => {
     caretAt(5);

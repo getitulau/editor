@@ -78,12 +78,12 @@ describe('CommandManager', () => {
     manager = new CommandManager(documentStub as Document);
   });
 
-  it('runs the latest requested update after the whole edit and each grouped undo or redo', async () => {
+  it('runs an update once after the whole edit and each grouped undo or redo', async () => {
     const snapshots: string[][] = [];
     const update = () => snapshots.push(names(manager.undoStack()));
     manager.whenIdle(update);
     manager.executeCommand(command('remove'), true);
-    manager.whenIdle(() => log.push('intermediate'));
+    manager.whenIdle(update);
     manager.executeCommand(command('insert'));
     manager.whenIdle(update);
     await settle();
@@ -94,7 +94,17 @@ describe('CommandManager', () => {
     manager.whenIdle(update);
     await settle();
     expect(snapshots).toEqual([[], ['remove', 'insert'], [], ['remove', 'insert']]);
-    expect(log).not.toContain('intermediate');
+  });
+
+  it('runs every waiting update, each after the edits started by the one before', async () => {
+    manager.executeCommand(command('edit'));
+    manager.whenIdle(() => {
+      log.push('first');
+      manager.executeCommand(command('finish'));
+    });
+    manager.whenIdle(() => log.push(manager.executionInProgress() ? 'busy' : 'second'));
+    await settle();
+    expect(log).toEqual(['execute edit', 'first', 'execute finish', 'second']);
   });
 
   it('drops a pending update on disposal', async () => {

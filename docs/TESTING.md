@@ -58,6 +58,9 @@ Review comments by hand. Check that each module explains its purpose and each me
   satisfy `@ts-expect-error` even when the type is correct.
 - `spec/package/` imports the built package by name in a separate TypeScript project. It checks the declarations
   with strict checking and without Vite or Vitest globals.
+- `spec/editor_spec.ts` checks that a saved model reopens after a JSON round trip, including offscreen text and
+  nested lists. It covers unfinished edits, input methods and undo. `spec/react/editor_session_spec.ts` checks
+  the copy after changing the layout or paper size.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

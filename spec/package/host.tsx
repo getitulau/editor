@@ -11,8 +11,16 @@ import {DocumentEditor, EditorSession} from '@itulau/editor/react';
 const model: DocumentModel = {title: 'Notes', settings: {type: DocumentType.PAGES}, content: []};
 const editor = new Editor(model);
 listen(editor, EditorEventType.READY, () => editor.getDocument().getNodeCount());
-new EditorSession(model).getFormat();
-<DocumentEditor model={model}/>;
+const session = new EditorSession(model);
+session.getFormat();
+const saved: DocumentModel | null = editor.toModel();
+if (saved) {
+  new Editor(saved);
+}
+const copy = session.toModel();
+if (copy) {
+  <DocumentEditor model={copy}/>;
+}
 
 // @ts-expect-error A document title is text.
 new Editor({...model, title: 123});

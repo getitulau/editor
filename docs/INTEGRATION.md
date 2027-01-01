@@ -46,6 +46,30 @@ the same arguments, including the original callback.
 Call `editor.dispose()` to remove the editor. You can do this while fonts are loading. In that case the editor
 won't take focus or fire `EditorEventType.READY` when they finish loading.
 
+## Saving a document
+
+Call `editor.toModel()` to take an independent copy of the [document](DOCUMENT_FORMAT.md). In a React control,
+get the session with `useEditorSession()` and call `session.toModel()` when the user saves. Both methods return
+`DocumentModel | null`. The copy includes offscreen text, styles, lists and page settings. Later edits leave it
+unchanged. Taking a copy reads the whole document, so do it only when you need one.
+
+```ts
+import type {Editor} from '@itulau/editor';
+
+function documentText(editor: Editor): string | null {
+  const model = editor.toModel();
+  return model === null ? null : JSON.stringify(model);
+}
+```
+
+Keep the last saved copy if you get `null`. This happens before opening finishes, after disposal, during input
+method composition and while an edit is incomplete. Try again after the edit finishes. For a group of commands,
+call `editor.getDocument().getCommandManager().whenIdle(callback)` to run your callback after the group.
+A function you pass several times before the group finishes runs once.
+
+To reopen, parse the JSON and pass the model to a new editor or React session. Replacing a mounted React
+component's `model` starts a new session and clears its history. Keep the saved copy separate while editing.
+
 ## Configuring fonts
 
 The editor loads its bundled fonts automatically. To supply your own, register each family once on the page,

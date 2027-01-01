@@ -68,6 +68,9 @@ export class TypingHandler extends Component {
   /** Length in code points of the composed text already in the document. */
   private imePrevContentLength = 0;
 
+  /** Shows the finished edit in the field. A single function, so a chain of commands shows it once. */
+  private readonly showResult = () => this.showSelection();
+
   /** Connects the input to a rendered document and its selection. */
   constructor(doc: Document) {
     super();
@@ -115,6 +118,11 @@ export class TypingHandler extends Component {
     return this.lastImeHandlerEventType !== ImeEventType.END;
   }
 
+  /** Whether the field holds a draft or is still collecting a multiline insertion. */
+  hasPendingInput(): boolean {
+    return this.isImeActive() || this.pendingText !== null;
+  }
+
   /** A chained removal and insertion must expose only the final replacement to the screen reader. */
   private syncInput(): void {
     if (this.readingInput) {
@@ -122,7 +130,7 @@ export class TypingHandler extends Component {
     }
     const manager = this.document.getCommandManager();
     if (manager.executionInProgress()) {
-      manager.whenIdle(() => this.showSelection());
+      manager.whenIdle(this.showResult);
     } else {
       this.showSelection(true);
     }
@@ -290,7 +298,7 @@ export class TypingHandler extends Component {
       this.readEdit('', event.inputType);
       this.executeNativeCommand(event.inputType);
     }
-    this.document.getCommandManager().whenIdle(() => this.showSelection());
+    this.document.getCommandManager().whenIdle(this.showResult);
   }
 
   /** A script can send one input event per fragment and break, all after the last block is in place. */

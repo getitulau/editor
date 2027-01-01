@@ -42,8 +42,8 @@ export class CommandManager extends EventTarget {
   /** The command or request running now. */
   private activePendingCommand: ActionType | Command | null = null;
 
-  /** Only the last requested update needs to see the final state of a chain of commands. */
-  private pendingUpdate: (() => void) | null = null;
+  /** Functions that wait for the final state of a chain of commands. */
+  private readonly pendingUpdates = new Set<() => void>();
 
   /**
    * @param document Editor document instance
@@ -105,10 +105,10 @@ export class CommandManager extends EventTarget {
     return !(this.activePendingCommand === null && this.pendingCommands.length === 0);
   }
 
-  /** Runs the latest update once the queue drains, or immediately if it is empty. */
+  /** Runs a function once the queue drains, or immediately if it is empty. Repeated requests run it once. */
   whenIdle(update: () => void): void {
     if (this.executionInProgress()) {
-      this.pendingUpdate = update;
+      this.pendingUpdates.add(update);
     } else {
       update();
     }
@@ -121,7 +121,7 @@ export class CommandManager extends EventTarget {
     this.redoCommands.length = 0;
     this.pendingCommands.length = 0;
     this.activePendingCommand = null;
-    this.pendingUpdate = null;
+    this.pendingUpdates.clear();
   }
 
   /**
@@ -206,10 +206,14 @@ export class CommandManager extends EventTarget {
     this.activePendingCommand = null;
     if (this.pendingCommands.length) {
       this.executePendingCommands();
-    } else if (this.pendingUpdate) {
-      const update = this.pendingUpdate;
-      this.pendingUpdate = null;
-      update();
+    } else {
+      for (const update of this.pendingUpdates) {
+        this.pendingUpdates.delete(update);
+        update();
+        if (this.executionInProgress()) {
+          break;
+        }
+      }
     }
   }
 }
