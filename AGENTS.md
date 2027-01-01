@@ -129,9 +129,10 @@ Update this section whenever the commands change.
   `?paper=A4` sets the paper.
 - `npm run lint` runs Oxlint with the type-aware checks in `.oxlintrc.json`.
 - `npm run typecheck` checks the editor, example, specs and interface tests with `tsc`.
-- `npm run build` runs `tsc`, then Vite builds the library into `dist/editor.js` and `dist/react.js`. The Tailwind CLI
-  compiles the interface's styles into `dist/ui.css`. `npm run build:site` builds the example site into `example/dist`.
-  `npm run preview:site` serves it.
+- `npm run build` runs `tsc`, then Vite builds the library into `dist/editor.js` and `dist/react.js`. The build runs
+  `npm run build:types` to write declarations in `dist/types` and check both entry points in `spec/package/`.
+  The Tailwind CLI compiles the interface's styles into `dist/ui.css`. `npm run build:site` builds the example site
+  into `example/dist`. `npm run preview:site` serves it.
 - `npm run test:e2e` runs Playwright Test on the example site built and served on port 15110. It uses Chrome
   locally and Chromium on CI. The input tests also run in Firefox and WebKit. For a local run, install both
   with `npx playwright install firefox webkit`.

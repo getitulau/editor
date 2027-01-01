@@ -29,5 +29,6 @@
     "spec",
     "e2e",
     "example"
-  ]
+  ],
+  "exclude": ["spec/package"]
 }

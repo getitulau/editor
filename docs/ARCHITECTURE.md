@@ -4,8 +4,8 @@ The Itulau editor lays out and draws its own document model, lines, pages, caret
 `contenteditable` field mirrors the selection and nearby text for keyboards, input methods and assistive
 technology. Document commands apply the edits.
 
-The engine and React interface use plain ES modules and strict TypeScript. The public entry point is
-[`src/index.ts`](../src/index.ts).
+The engine and React interface use plain ES modules and strict TypeScript. The package exports
+[`src/index.ts`](../src/index.ts) and [`src/react/index.ts`](../src/react/index.ts) with their type declarations.
 
 ## The pipeline
 
@@ -367,7 +367,6 @@ selection also costs more. Clipping the selection would let an edit delete more 
 - The column mounts whole top-level nodes. A visible list puts all its items in the DOM, even those off screen.
   Typing can slow down in a list with thousands of items.
 - There is no single method yet that returns a whole document as JSON; each node has `toModel()`.
-- The library build has no type declarations yet.
 
 ## Third-party code
 

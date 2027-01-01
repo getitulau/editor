@@ -42,6 +42,7 @@ export class ShapingFont {
   /** Cache glyph coverage so repeated letters need only one lookup across the WebAssembly boundary. */
   private readonly glyphs = new Map<number, boolean>();
 
+  /** @internal The HarfBuzz face and its WebAssembly types are private to this module. */
   constructor(face: Face, weight: number) {
     this.font = new Font(face);
     this.units = face.upem;

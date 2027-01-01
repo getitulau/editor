@@ -24,6 +24,7 @@ install scripts for `@parcel/watcher` and `fsevents`.
 | `npx vitest run -t "should split"` | Runs the specs whose names match. |
 | `npm run lint` | Checks the editor, example, tests and build scripts with Oxlint. |
 | `npm run typecheck` | Checks the editor, the example, the specs and the interface tests, including `spec/types/`. |
+| `npm run build:types` | Writes declarations and checks both entry points. Runs as part of `npm run build`. |
 | `npm run test:coverage` | Runs the specs and reports which lines of the engine they run: a summary in the terminal and an HTML report in `coverage/`. The interface in `src/react/` is left out; the interface tests cover it. |
 | `npm run test:e2e` | Builds the example site, serves it on port 15110 and runs the interface tests. Failures leave a trace and screenshots in `e2e/output/`. |
 | `npx playwright test -g "the caret"` | Runs the interface tests whose names match. `--repeat-each=3` shows a flaky one. |
@@ -55,6 +56,8 @@ Review comments by hand. Check that each module explains its purpose and each me
   which `npm run typecheck` compiles and nothing runs. The line after each `@ts-expect-error` comment must not
   compile. Use `assertType<T>(value)` to check that a value fits a type. An unused variable on that line can
   satisfy `@ts-expect-error` even when the type is correct.
+- `spec/package/` imports the built package by name in a separate TypeScript project. It checks the declarations
+  with strict checking and without Vite or Vitest globals.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

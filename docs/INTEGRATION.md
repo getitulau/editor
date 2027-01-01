@@ -1,16 +1,18 @@
 # Integration
 
-How to put the editor on a page, load a document, change it and follow its state. The editor isn't published to
-npm yet. Build it from this repository: `npm run build` writes `dist/editor.js` and `dist/react.js`, which the
-package exports as `@itulau/editor` and `@itulau/editor/react`, with the stylesheets as `@itulau/editor/styles/*`.
-The build has no type declarations yet.
+The package exports the engine as `@itulau/editor`, the React interface as `@itulau/editor/react` and the styles
+under `@itulau/editor/styles/`. Both entry points include TypeScript declarations. Use `bundler`, `node16` or
+`nodenext` module resolution so TypeScript reads the package exports.
+
+The editor isn't published to npm yet. Run `npm run build` and `npm pack` in this repository. In the host project,
+run `npm install` with the path to the resulting `.tgz` file.
 
 The editor measures text with HarfBuzz. The host's bundler must resolve the `harfbuzzjs` dependency and serve
 its WebAssembly file with the module. Serve `.wasm` as `application/wasm`.
 
 ## The page
 
-1. **Styles.** Load `src/styles/page.css` and `src/styles/editor.css` on the page.
+1. **Styles.** Load `@itulau/editor/styles/page.css` and `@itulau/editor/styles/editor.css` on the page.
 2. **The scroll container.** Give the page one element with the id `itulau-viewport`
    (`EditorRenderer.EDITOR_CONTENT_ID`) and a height. The editor scrolls it to keep the caret in view, and the
    column keeps only the part of the document in it in the DOM.

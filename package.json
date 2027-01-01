@@ -22,8 +22,14 @@
     "fsevents": false
   },
   "exports": {
-    ".": "./dist/editor.js",
-    "./react": "./dist/react.js",
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/editor.js"
+    },
+    "./react": {
+      "types": "./dist/types/react/index.d.ts",
+      "default": "./dist/react.js"
+    },
     "./styles/ui.css": "./dist/ui.css",
     "./styles/*": "./src/styles/*"
   },
@@ -38,7 +44,8 @@
   ],
   "scripts": {
     "dev": "vite example",
-    "build": "tsc && vite build && tailwindcss -i src/styles/ui.css -o dist/ui.css --minify",
+    "build": "tsc && vite build && npm run build:types && tailwindcss -i src/styles/ui.css -o dist/ui.css --minify",
+    "build:types": "tsc -p tsconfig.build.json && tsc -p spec/package",
     "build:site": "vite build example",
     "preview:site": "vite preview example",
     "lint": "oxlint --deny-warnings",

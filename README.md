@@ -109,7 +109,7 @@ npm ci
 | `npm run test:e2e` | Builds the example site and runs the interface tests. The input tests also run in Firefox and WebKit. Install them first with `npx playwright install firefox webkit`. |
 | `npm run lint` | Checks the editor, example, tests and build scripts with Oxlint |
 | `npm run typecheck` | Type-checks the TypeScript code |
-| `npm run build` | Type-checks, then builds the library: `dist/editor.js`, the React entry point `dist/react.js` and the interface's compiled styles `dist/ui.css` |
+| `npm run build` | Builds `dist/editor.js`, `dist/react.js` and `dist/ui.css`, and checks both entry points' types |
 | `npm run build:site` | Builds the example site into `example/dist` |
 | `npm run preview:site` | Serves the built example site |
 | `npm run bench` | Builds the example site, serves it on a free port and times opening, typing, pressing Enter, typing until a line wraps, pasting, selecting all, formatting and scrolling on long documents, in Chrome. `-- --copies 1,10,55` sets the sizes, `--runs 3` the runs, `--layout flow` opens the documents in the flow layout, and `--url name=http://...` compares sites already running, such as a build of an earlier revision. See [Testing](docs/TESTING.md). |
