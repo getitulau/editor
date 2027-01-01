@@ -492,57 +492,19 @@ describe('Selection', () => {
   });
 
   describe('test .handleMouseMove', () => {
-    it('should select part of the document by mouse', () => new Promise<void>((done) => {
-      setTimeout(() => {
-        const firstNode = doc.getNodeAt(0)!;
-        const rangeOffset = firstNode.getRangeOffsetForOffset(0)!;
+    it('should select part of the document by mouse', () => {
+      const start = doc.getNodeAt(0)!.getRangeOffsetForOffset(0)!;
+      selection.setAndUpdateSelection(new Range(start, start));
+      const {left, top} = getBounds(caret);
 
-        // Continue once the selection has changed.
-        listenOnce(
-            selection,
-            SelectionEventType.SELECTION_CHANGED,
-            () => {
-              setTimeout(() => {
-                const initialCaretBounds = getBounds(caret);
+      fireMouseDownEvent(docElement, MouseButton.LEFT, {x: left + 50, y: top + 50}, {detail: 1});
+      fireMouseMoveEvent(docElement, {x: left + 550, y: top + 550});
+      fireMouseUpEvent(docElement, MouseButton.LEFT);
 
-                const mouseButton = MouseButton.LEFT;
-                const mouseX = initialCaretBounds.left + 50;
-                const mouseY = initialCaretBounds.top + 50;
-                const coordinate = {x: mouseX, y: mouseY};
-                const eventsProperties = {detail: 1};
-
-                fireMouseDownEvent(docElement,
-                    mouseButton, coordinate, eventsProperties);
-
-                setTimeout(() => {
-                  const mouseDownCaretBounds = getBounds(caret);
-                  const clientX = mouseDownCaretBounds.left + 500;
-                  const clientY = mouseDownCaretBounds.top + 500;
-                  const coordinate = {x: clientX, y: clientY};
-
-                  fireMouseMoveEvent(
-                      docElement, coordinate);
-
-                  setTimeout(() => {
-                    fireMouseUpEvent(
-                        docElement, mouseButton);
-
-                    const range = selection.getSelectionRange()!;
-                    const startRangeOffset = range.getStartRangeOffset();
-                    const endRangeOffset = range.getEndRangeOffset();
-                    expect(range.isCollapsed()).toBe(false);
-                    expect(startRangeOffset.getNode()).not.toEqual(
-                        endRangeOffset.getNode());
-                    done();
-                  }, 3000);
-                }, 3000);
-              }, 3000);
-            });
-        setTimeout(() => {
-          selection.setAndUpdateSelection(new Range(rangeOffset, rangeOffset));
-        }, 3000);
-      }, 3000);
-    }), 20000);
+      const range = selection.getSelectionRange()!;
+      expect(range.isCollapsed()).toBe(false);
+      expect(range.getStartRangeOffset().getNode()).not.toBe(range.getEndRangeOffset().getNode());
+    });
   });
 
   describe('test .handleKeyEvent', () => {

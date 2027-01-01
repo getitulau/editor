@@ -28,6 +28,8 @@ export default defineConfig({
     restoreMocks: true,
     testTimeout: 20000,
     hookTimeout: 60000,
+    // Spec files open at once in each browser. With many more, a click in Firefox takes seconds.
+    maxWorkers: 3,
     // `npm run test:coverage`: which lines of the engine the specs run, as text and as HTML in coverage/.
     coverage: {
       provider: 'v8',
