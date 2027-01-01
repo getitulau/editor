@@ -205,7 +205,12 @@ align the last line to the reading side.
   can move it.
 - When the paper is wider than the view, the view stays still sideways until the caret crosses an edge.
   It then scrolls immediately, leaving up to one line of space beside the caret. The drawn position sets
-  which way to scroll, including on right-to-left lines and after Enter.
+  which way to scroll, including on right-to-left lines and after Enter. After a change of alignment,
+  direction or indent, a caret or selected text on a visible line comes back sideways without moving the
+  page vertically.
+- Holding a mouse selection near an edge scrolls toward it. A corner can move both axes in the same frame.
+  Releasing the button stops the scroll. A click near an edge leaves the view in place, even if the pointer
+  moves by a few pixels.
 - Typing keeps the view still while the whole caret is visible. If the caret is clipped or out of view,
   the first letter brings it back immediately. A smooth scroll can stop short during native text input.
 - Tab indents or inserts a tab. After Escape, the next Tab or Shift+Tab moves the keyboard out of the editor, so the

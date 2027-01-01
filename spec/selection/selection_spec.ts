@@ -28,6 +28,7 @@ import {SelectionEventType} from '../../src/selection/selection_event_type.ts';
 import {SelectionScroll} from '../../src/selection/selection_scroll.ts';
 import {SelectionOverlay} from '../../src/selection/selection_overlay.ts';
 import {InsertTextCommand} from '../../src/command/insert_text_command.ts';
+import {DirectionCommand, JustifyCommand} from '../../src/command/paragraph_style_command.ts';
 import {RemoveCommand} from '../../src/command/remove_command.ts';
 import {ReturnCommand} from '../../src/command/return_command.ts';
 import {KeyHandler} from '../../src/events/key_handler.ts';
@@ -36,7 +37,7 @@ import {listenOnce} from '../../src/events/events.ts';
 import {fireKeySequence, fireMouseDownEvent, fireMouseMoveEvent, fireMouseUpEvent} from '../test_events.ts';
 import {MouseButton} from '../../src/events/browser_event.ts';
 import {flowDocument, sansText} from '../fixtures/editing.ts';
-import {ParagraphDirection} from '../../src/typedefs.ts';
+import {ParagraphDirection, TextAlign} from '../../src/typedefs.ts';
 import type {Selection} from '../../src/selection/selection.ts';
 import type {BranchNodeModel, DocumentModel, ParagraphModel} from '../../src/typedefs.ts';
 
@@ -483,10 +484,10 @@ describe('Selection', () => {
       const eventsProperties = {detail: 1};
 
       fireMouseDownEvent(docElement, actionButton, null, eventsProperties);
-      expect(selection['isSelectionUsingMouseInProgress']).toBeTruthy();
+      expect(selection['pressEvent']).toBeTruthy();
 
       fireMouseUpEvent(docElement, actionButton);
-      expect(selection['isSelectionUsingMouseInProgress']).toBeFalsy();
+      expect(selection['pressEvent']).toBeFalsy();
     });
   });
 
@@ -2760,6 +2761,133 @@ describe('Selection in a narrow view', () => {
         scroller.getBoundingClientRect().left - scroller.clientLeft;
     expect(start).toBeGreaterThanOrEqual(0);
     expect(start).toBeLessThan(scroller.clientWidth);
+  });
+
+  for (const style of ['alignment', 'direction']) {
+    it(`follows a change of ${style} sideways on an empty line without scrolling vertically`, async () => {
+      scroller.style.height = '54px';
+      doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: {...sansText(''), nodeStyles: {}}}), 1);
+      placeCaret(1, 0);
+      const caret = doc.getSelection().getCaret().getElement()!;
+      const viewTop = scroller.getBoundingClientRect().top + scroller.clientTop;
+      scroller.scrollTop = caret.getBoundingClientRect().top - viewTop;
+      const top = scroller.scrollTop;
+      expect(top).toBeGreaterThan(0);
+      const manager = doc.getCommandManager();
+
+      manager.executeCommand(style === 'alignment' ?
+          new JustifyCommand(TextAlign.RIGHT) : new DirectionCommand(ParagraphDirection.RTL));
+      await waitFor(() => !manager.executionInProgress());
+      expectCaretInView();
+      expect(scroller.scrollTop).toBe(top);
+
+      manager.undo();
+      await waitFor(() => !manager.executionInProgress());
+      expectCaretInView();
+      expect(scroller.scrollTop).toBe(top);
+    });
+  }
+
+  it('follows a selected word sideways when its line is aligned', async () => {
+    doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: sansText('Labs', 18)}), 1);
+    const line = doc.getNodeAt(1)!;
+    doc.getSelection().setAndUpdateSelection(
+        new Range(line.getRangeOffsetForOffset(0)!, line.getRangeOffsetForOffset(4)!));
+    const manager = doc.getCommandManager();
+
+    manager.executeCommand(new JustifyCommand(TextAlign.RIGHT));
+    await waitFor(() => !manager.executionInProgress());
+
+    const range = doc.getSelection().getSelectionRange()!;
+    const left = scroller.getBoundingClientRect().left + scroller.clientLeft;
+    expect(range.getStartRangeOffset().getViewportBounds().left).toBeGreaterThanOrEqual(left);
+    expect(range.getEndRangeOffset().getViewportBounds().left).toBeLessThanOrEqual(left + scroller.clientWidth);
+  });
+
+  it('leaves the view in place when the aligned line is above it', async () => {
+    scroller.style.height = '30px';
+    doc.insertNodeAt(doc.nodeFromModel({nodeType: 'paragraph', content: sansText('', 18)}), 0);
+    placeCaret(0, 0);
+    scroller.scrollTop = scroller.scrollHeight;
+    const caret = doc.getSelection().getCaret().getElement()!;
+    expect(caret.getBoundingClientRect().bottom).toBeLessThan(scroller.getBoundingClientRect().top);
+    const manager = doc.getCommandManager();
+
+    manager.executeCommand(new JustifyCommand(TextAlign.RIGHT));
+    await waitFor(() => !manager.executionInProgress());
+
+    expect(scroller.scrollLeft).toBe(0);
+  });
+
+  it('leaves the view in place when the pointer moves a pixel during a click at a corner', async () => {
+    scroller.style.height = '90px';
+    const target = doc.getElementStrict();
+    const view = scroller.getBoundingClientRect();
+    const x = view.left + scroller.clientLeft + scroller.clientWidth - 10;
+    const y = view.top + scroller.clientTop + scroller.clientHeight - 10;
+    fireMouseDownEvent(target, MouseButton.LEFT, {x, y}, {detail: 1});
+    fireMouseMoveEvent(target, {x: x + 1, y});
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    fireMouseUpEvent(target);
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it('selects the text up to the pointer when the button is released while the view scrolls', () => {
+    const target = doc.getElementStrict();
+    placeCaret(0, 5);
+    const selection = doc.getSelection();
+    const caret = selection.getCaret().getElement()!.getBoundingClientRect();
+    const y = caret.top + caret.height / 2;
+    const right = scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth;
+    fireMouseDownEvent(target, MouseButton.LEFT, {x: caret.left, y}, {detail: 1});
+    fireMouseMoveEvent(target, {x: right - 24, y});
+    fireMouseMoveEvent(target, {x: right + 40, y});
+    fireMouseUpEvent(target);
+    expect(selection.getSelectionRange()!.getEndRangeOffset().equalTo(
+        selection.getRangeOffsetFromPoint(right + 40, y)!)).toBe(true);
+  });
+
+  it('extends a drag past the right and left edges without another mouse move', async () => {
+    const target = doc.getElementStrict();
+    placeCaret(0, 5);
+    const caret = doc.getSelection().getCaret().getElement()!.getBoundingClientRect();
+    const y = caret.top + caret.height / 2;
+    const left = scroller.getBoundingClientRect().left + scroller.clientLeft;
+    const end = () => doc.getSelection().getSelectionRange()!.getEndRangeOffset().getNodeOffsetInfo().getNodeOffset();
+    fireMouseDownEvent(target, MouseButton.LEFT, {x: caret.left, y}, {detail: 1});
+    try {
+      fireMouseMoveEvent(target, {x: left + scroller.clientWidth + 5, y});
+      await waitFor(() => end() === doc.getNodeAt(0)!.getLength(), 3000);
+      expect(scroller.scrollLeft).toBeGreaterThan(0);
+      fireMouseMoveEvent(target, {x: left - 5, y});
+      await waitFor(() => scroller.scrollLeft === 0, 3000);
+      expect(end()).toBe(0);
+    } finally {
+      fireMouseUpEvent(target);
+    }
+  });
+
+  it('scrolls both ways at a corner and stops on mouseup', async () => {
+    scroller.style.height = '90px';
+    placeCaret(0, 5);
+    const target = doc.getElementStrict();
+    const caret = doc.getSelection().getCaret().getElement()!.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    fireMouseDownEvent(target, MouseButton.LEFT, {x: caret.left, y: caret.top + caret.height / 2}, {detail: 1});
+    fireMouseMoveEvent(target, {
+      x: view.left + scroller.clientLeft + scroller.clientWidth - 5,
+      y: view.top + scroller.clientTop + scroller.clientHeight - 5,
+    });
+    await new Promise(requestAnimationFrame);
+    fireMouseUpEvent(target);
+    const {scrollLeft, scrollTop} = scroller;
+    expect(scrollLeft).toBeGreaterThan(0);
+    expect(scrollTop).toBeGreaterThan(0);
+    await new Promise(requestAnimationFrame);
+    expect(scroller.scrollLeft).toBe(scrollLeft);
+    expect(scroller.scrollTop).toBe(scrollTop);
   });
 
   it('leaves a page that fits in place', () => {

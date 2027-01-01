@@ -59,11 +59,11 @@ interface SelectionTextStyles {
 // TODO: Move and extend the selection by page with Page Up and Page Down.
 // TODO: Place the caret more precisely in small, thin and italic text.
 
-/**
- * Distance in pixels from the top or bottom of the scroll container within which the document scrolls:
- * while a mouse selection is dragged there, and to keep the caret off the edge.
- */
-const DOCUMENT_CONTENT_SCROLL_DELTA = 25;
+/** A drag within this many pixels of an edge scrolls toward it. */
+const DRAG_SCROLL_MARGIN = 25;
+
+/** How far the pointer moves from the press before a drag scrolls, in pixels. A hand can move during a click. */
+const DRAG_SCROLL_DISTANCE = 5;
 
 export class Selection extends EventTarget {
   private readonly document: Document;
@@ -73,17 +73,14 @@ export class Selection extends EventTarget {
   private readonly keyHandler: KeyHandler;
   private readonly caret: Caret;
 
-  /** Whether a mouse selection is being dragged. */
-  private isSelectionUsingMouseInProgress: boolean;
+  /** Where the mouse button went down to start a selection, while it is held. */
+  private pressEvent?: BrowserEvent;
 
   /** The element the document scrolls in. */
   private readonly editorContainerElement: HTMLElement | null;
 
-  /** The last mouse move of a selection drag, which the auto-scroll loop reads on each frame. */
-  private scrollDocumentContentBrowserEvent?: BrowserEvent;
-
-  /** Whether the auto-scroll loop of a selection drag runs. */
-  private scrollLoopInProgress: boolean;
+  /** The latest pointer position while a selection drag is active. */
+  private dragEvent?: BrowserEvent;
 
   /** Null before the first selection and while the document is unselected. */
   private range: Range | null;
@@ -110,9 +107,7 @@ export class Selection extends EventTarget {
     this.eventTarget = doc.getElement();
     this.keyHandler = keyHandler;
     this.caret = new Caret();
-    this.isSelectionUsingMouseInProgress = false;
     this.editorContainerElement = document.getElementById(EditorRenderer.EDITOR_CONTENT_ID);
-    this.scrollLoopInProgress = false;
     this.range = null;
     this.scrollFrameRequested = false;
     this.verticalCaretX = null;
@@ -125,6 +120,8 @@ export class Selection extends EventTarget {
   protected override disposeInternal(): void {
     super.disposeInternal();
 
+    this.pressEvent = undefined;
+    this.dragEvent = undefined;
     dispose(this.keyHandler);
     dispose(this.caret);
 
@@ -745,7 +742,7 @@ export class Selection extends EventTarget {
       let newRange: Range | null | undefined;
 
       if (browserEvent.detail === 1) {
-        this.isSelectionUsingMouseInProgress = true;
+        this.pressEvent = e;
         const rangeOffset = this.getRangeOffsetFromPoint(e.clientX, e.clientY);
 
         if (rangeOffset) {
@@ -796,71 +793,45 @@ export class Selection extends EventTarget {
     e.preventDefault();
   }
 
-  /**
-   * Extends a mouse selection to the pointer, and scrolls while the pointer is near the top or bottom
-   * of the scroll container.
-   * @param e Mouse event to handle.
-   */
+  /** Extends the selection to the pointer, or leaves it to the next frame while the view scrolls. */
   private handleMouseMove(e: BrowserEvent): void {
-    this.scrollDocumentContentBrowserEvent = e;
-
-    if (this.isSelectionUsingMouseInProgress) {
-      const containerBounds = this.getViewBounds();
-      const containerElement = this.editorContainerElement!;
-      const containerScrollTop = containerElement.scrollTop;
-      const containerScrollHeight = containerElement.scrollHeight;
-      const containerClientHeight = containerElement.clientHeight;
-      const isScrollBottom = containerScrollHeight - containerScrollTop === containerClientHeight;
-      const delta = DOCUMENT_CONTENT_SCROLL_DELTA;
-      const isScrollDocumentContent =
-          e.clientY <= containerBounds.top + delta && containerScrollTop > 0 ||
-          e.clientY >= containerBounds.top + containerBounds.height - delta && !isScrollBottom;
-
-      if (isScrollDocumentContent) {
-        this.scrollLoopInProgress = true;
-        this.scrollDocumentByMouseMove();
-      } else {
-        this.scrollLoopInProgress = false;
-        this.expandSelectionToPoint(e.clientX, e.clientY);
+    if (this.pressEvent) {
+      this.dragEvent = e;
+      if (!this.scrollFrameRequested) {
+        this.followDrag();
       }
     }
   }
 
-  /**
-   * The auto-scroll loop of a mouse selection: while the pointer stays near the top or bottom edge,
-   * scrolls once per animation frame, faster the further out the pointer is, and extends the selection
-   * to the pointer.
-   */
-  private scrollDocumentByMouseMove(): void {
-    if (!this.scrollLoopInProgress || this.scrollFrameRequested) {
-      return;
+  /** Scrolls a step if the pointer is near an edge and extends the selection to it. Repeats while the view moves. */
+  private followDrag(): void {
+    const {clientX, clientY} = this.dragEvent!;
+    const moved = this.scrollTowardPointer(clientX, clientY);
+    this.expandSelectionToPoint(clientX, clientY);
+    if (moved) {
+      this.scrollFrameRequested = true;
+      requestAnimationFrame(() => {
+        this.scrollFrameRequested = false;
+        if (this.dragEvent) {
+          this.followDrag();
+        }
+      });
     }
+  }
 
-    this.scrollFrameRequested = true;
-    requestAnimationFrame(() => {
-      this.scrollFrameRequested = false;
-      if (!this.scrollLoopInProgress) {
-        return;
-      }
-
-      const containerBounds = this.getViewBounds();
-      const e = this.scrollDocumentContentBrowserEvent!;
-      const cursorY = e.clientY;
-      const delta = DOCUMENT_CONTENT_SCROLL_DELTA;
-      let deltaY = 0;
-
-      if (cursorY <= containerBounds.top + delta) {
-        deltaY = -Math.abs(containerBounds.top - cursorY + delta);
-      } else if (cursorY >= containerBounds.top + containerBounds.height - delta) {
-        deltaY = Math.abs((cursorY - containerBounds.height - containerBounds.top + delta) * 2);
-      }
-
-      if (deltaY !== 0) {
-        this.editorContainerElement!.scrollTop += deltaY;
-        this.expandSelectionToPoint(e.clientX, e.clientY);
-        this.scrollDocumentByMouseMove();
-      }
-    });
+  /** @return Whether the view moved. It stays still until the pointer has left the place of the press. */
+  private scrollTowardPointer(x: number, y: number): boolean {
+    const {clientX, clientY} = this.pressEvent!;
+    const view = this.getViewBounds();
+    const dx = dragScroll(x, view.left, view.right);
+    const dy = dragScroll(y, view.top, view.bottom);
+    if (!dx && !dy || Math.hypot(x - clientX, y - clientY) < DRAG_SCROLL_DISTANCE) {
+      return false;
+    }
+    const container = this.editorContainerElement!;
+    const {scrollLeft, scrollTop} = container;
+    container.scrollBy({left: dx, top: dy > 0 ? dy * 2 : dy, behavior: 'instant'});
+    return container.scrollLeft !== scrollLeft || container.scrollTop !== scrollTop;
   }
 
   /** Selects the whole document. */
@@ -1022,9 +993,13 @@ export class Selection extends EventTarget {
 
   /** Announces the end of a mouse selection. */
   private handleMouseUp(e: BrowserEvent): void {
-    if (e.isMouseActionButton() && this.isSelectionUsingMouseInProgress) {
-      this.isSelectionUsingMouseInProgress = false;
-      this.scrollLoopInProgress = false;
+    if (e.isMouseActionButton() && this.pressEvent) {
+      // While the view scrolls, the last position of the pointer waits for the next frame.
+      if (this.scrollFrameRequested && this.dragEvent) {
+        this.expandSelectionToPoint(this.dragEvent.clientX, this.dragEvent.clientY);
+      }
+      this.pressEvent = undefined;
+      this.dragEvent = undefined;
 
       if (this.range !== null) {
         this.dispatchEvent(new SelectionChangedEvent(this, SelectionSource.MOUSE));
@@ -1151,6 +1126,7 @@ export class Selection extends EventTarget {
     const endOffset = endNode.getRangeOffsetForOffset(endNodeOffset)!;
     const updatedRange = new Range(startOffset, endOffset);
 
+    this.followSideways(updatedRange);
     if (refreshSelection) {
       this.setAndUpdateSelection(updatedRange);
     } else {
@@ -1211,9 +1187,9 @@ export class Selection extends EventTarget {
     this.range = range;
     this.verticalCaretX = null;
 
-    if (scrollToSelection && !this.isSelectionUsingMouseInProgress) {
+    if (scrollToSelection && !this.pressEvent) {
       const restored = scrollToSelection === SelectionScroll.RESTORE;
-      if (restored && this.isInView(range)) {
+      if (restored && this.isOnVisibleLine(range) && this.isInViewSideways(range)) {
         return;
       }
       const offset = restored ? range.getStartRangeOffset() : range.getEndRangeOffset();
@@ -1230,13 +1206,7 @@ export class Selection extends EventTarget {
     const container = this.editorContainerElement!;
     const view = this.getViewBounds();
     const caret = rangeOffset.getViewportBounds();
-    // The offset gives the insertion point. The drawn caret must fit beside it.
-    const left = caret.left - view.left;
-    const lastLeft = view.width - this.caret.getElement()!.offsetWidth;
-    if (left < 0 || left > lastLeft) {
-      const gap = Math.min(caret.height, lastLeft / 2);
-      container.scrollLeft += left < 0 ? left - gap : left - lastLeft + gap;
-    }
+    this.scrollHorizontally(caret, view);
 
     const bottom = caret.top + caret.height;
     if (typing && caret.top >= view.top && bottom <= view.bottom) {
@@ -1263,6 +1233,30 @@ export class Selection extends EventTarget {
   }
 
   /**
+   * Brings a caret or a selected part of a line back sideways after a paragraph style moved it out of the view.
+   * Leaves the vertical position alone, and does nothing when the line is above or below the view.
+   */
+  private followSideways(range: Range): void {
+    if (!this.isInViewSideways(range) && this.isOnVisibleLine(range)) {
+      // The start comes last, so it is in view even if the selection is wider.
+      for (const offset of [range.getEndRangeOffset(), range.getStartRangeOffset()]) {
+        this.scrollHorizontally(offset.getViewportBounds(), this.getViewBounds());
+      }
+    }
+  }
+
+  /** Keeps the whole caret in view without changing the vertical position. */
+  private scrollHorizontally(caret: Rect, view: DOMRect): void {
+    // The offset gives the insertion point. The drawn caret must fit beside it.
+    const left = caret.left - view.left;
+    const lastLeft = view.width - this.caret.getElement()!.offsetWidth;
+    if (left < 0 || left > lastLeft) {
+      const gap = Math.min(caret.height, lastLeft / 2);
+      this.editorContainerElement!.scrollLeft += left < 0 ? left - gap : left - lastLeft + gap;
+    }
+  }
+
+  /**
    * @return The visible part of the scroll container in the viewport, without its borders and scrollbars. It is
    *     read each time: the page around the editor can move the container without resizing the window.
    */
@@ -1273,18 +1267,25 @@ export class Selection extends EventTarget {
         container.clientWidth, container.clientHeight);
   }
 
-  /**
-   * @return Whether some of the range is in the view. A range of several lines counts as reaching across the page.
-   */
-  private isInView(range: Range): boolean {
+  /** @return Whether some of the range is between the top and the bottom of the view. */
+  private isOnVisibleLine(range: Range): boolean {
     const view = this.getViewBounds();
+    const start = range.getStartRangeOffset().getViewportBounds();
+    const end = range.getEndRangeOffset().getViewportBounds();
+    return start.top < view.bottom && end.top + end.height > view.top;
+  }
+
+  /** @return Whether some of the range is between the sides of the view. Several lines count as reaching across. */
+  private isInViewSideways(range: Range): boolean {
     const startOffset = range.getStartRangeOffset();
     const endOffset = range.getEndRangeOffset();
-    const start = startOffset.getViewportBounds();
-    const end = endOffset.getViewportBounds();
-    const sameLine = startOffset.getNodeOffsetInfo().getLine() === endOffset.getNodeOffsetInfo().getLine();
-    return start.top < view.bottom && end.top + end.height > view.top &&
-        (!sameLine || Math.min(start.left, end.left) < view.right && Math.max(start.left, end.left) >= view.left);
+    if (startOffset.getNodeOffsetInfo().getLine() !== endOffset.getNodeOffsetInfo().getLine()) {
+      return true;
+    }
+    const view = this.getViewBounds();
+    const start = startOffset.getViewportBounds().left;
+    const end = endOffset.getViewportBounds().left;
+    return Math.min(start, end) < view.right && Math.max(start, end) >= view.left;
   }
 
   /**
@@ -1614,6 +1615,15 @@ export class Selection extends EventTarget {
 
     this.forEachNodeInSelection((node, index, start, end) => visit(node, start, end));
   }
+}
+
+/** Distance to scroll in one frame, increasing as a drag passes the edge of the view. */
+function dragScroll(point: number, start: number, end: number): number {
+  const margin = Math.min(DRAG_SCROLL_MARGIN, (end - start) / 2);
+  if (point < start + margin) {
+    return point - start - margin;
+  }
+  return Math.max(0, point - end + margin);
 }
 
 /**

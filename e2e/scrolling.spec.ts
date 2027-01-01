@@ -7,7 +7,7 @@
  */
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
-import {clickAt, open} from './helpers.ts';
+import {clickAt, open, pointAt, texts} from './helpers.ts';
 
 /** Where the document is scrolled to before each test: the middle of the second page. */
 const START = 1500;
@@ -99,6 +99,39 @@ test('keeps the caret on screen across a wide line and back to the start after E
   await expect(caret).toBeInViewport({ratio: 1});
   await page.keyboard.type('Notes for the first week');
   await expect(caret).toBeInViewport({ratio: 1});
+  expect(errors).toEqual([]);
+});
+
+test('keeps the caret in view after realigning an empty line in Tools', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await texts(page))[1]).toBe('');
+  const top = (await viewState(page)).scrollTop;
+  for (const side of ['right', 'left']) {
+    await page.getByRole('button', {name: 'Tools', exact: true}).click();
+    await page.getByRole('button', {name: /^Alignment:/}).click();
+    await page.getByRole('menuitemradio', {name: `Align ${side}`}).click();
+    await expect(page.locator('.itulau-input')).toBeFocused();
+    await expect(page.locator('.itulau-caret')).toBeInViewport({ratio: 1});
+    expect((await viewState(page)).scrollTop).toBe(top);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('selects the rest of a wide line by holding the mouse at the right edge', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page);
+  const start = await pointAt(page, 'Biology 101', 8);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(319, start.y);
+  await expect.poll(() => page.locator('#itulau-viewport').evaluate(
+      view => view.scrollWidth - view.clientWidth - view.scrollLeft)).toBeLessThan(1);
+  await page.mouse.up();
+  await page.keyboard.type('II');
+  expect((await texts(page))[0]).toBe('Biology II');
   expect(errors).toEqual([]);
 });
 
