@@ -65,8 +65,10 @@ this repository. Keep every agent rule here.
   shows real duplication or a real replacement boundary.
 - Before building a non-trivial moving part, explain why it is needed and why simpler existing mechanisms are not
   enough.
-- Remove superseded code and stale documentation in the same change. Nothing has been released yet, so keep no
-  compatibility or migration paths for old states. Browser and web API fallbacks are outside this rule and stay.
+- Remove superseded code and stale documentation in the same change. Keep no compatibility or migration paths for
+  unreleased states. Browser and web API fallbacks stay.
+- Before 1.0.0, a minor release may change the API without a migration path. A document saved with any released
+  version must keep opening.
 - No third-party runtime dependencies without discussion.
 
 ## The engine, the interface and hosts
@@ -141,8 +143,10 @@ Update this section whenever the commands change.
 - Baseline: 1,056 specs in 61 files and 378 interface runs for 264 tests. The scrolling tests run again in a
   1076×700 window. `npm run test:coverage` reports engine coverage. The interface tests cover `src/react/`.
 - `.github/workflows/ci.yml` runs lint, the typecheck, the specs, the build and the interface tests on each push to
-  `main` and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started
-  by hand.
+  `main`, every pull request and every release.
+- Use the **Release** action on `main` for patch, minor and major releases. It verifies the first local publication,
+  publishes subsequent versions through npm trusted publishing and runs **Pages** from the tagged commit.
+  **Pages** can also run on its own. See [Releasing](docs/RELEASING.md).
 - Something new the editor renders, such as a text style or a kind of node, goes into the showcase
   (`example/showcase_document.ts`), whose interface tests open it on every paper size and in the flow layout.
 - A change to how the editor lays out, edits, selects or scrolls also gets an interface test, and a change that can

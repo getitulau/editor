@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-banner-dark.svg">
-  <img src="docs/assets/editor-banner-light.svg" width="100%" alt="The Itulau editor: a syllabus where a sentence runs from page 1 onto page 2, with page setup and page thumbnails beside it.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getitulau/editor/main/docs/assets/editor-banner-dark.svg">
+  <img src="https://raw.githubusercontent.com/getitulau/editor/main/docs/assets/editor-banner-light.svg" width="100%" alt="The Itulau editor: a syllabus where a sentence runs from page 1 onto page 2, with page setup and page thumbnails beside it.">
 </picture>
 
 # Itulau Editor
@@ -87,12 +87,20 @@ Planned, and not built yet:
 
 ## 📦 Quick Start
 
-### Prerequisites
+### In your project
+
+```bash
+npm install @itulau/editor react react-dom
+```
+
+For the engine alone, install just `@itulau/editor`. The
+[integration guide](https://github.com/getitulau/editor/blob/main/docs/INTEGRATION.md) shows how to put the React
+editor or the engine on a page.
+
+### Working on the editor
 
 - **Node.js 24**, pinned in `.nvmrc`: with nvm, run `nvm use` in the repository
 - **Google Chrome**, for the specs. They run in a real browser.
-
-### Installation
 
 ```bash
 git clone git@github.com:getitulau/editor.git
@@ -124,6 +132,7 @@ npm ci
 - **[Document format](docs/DOCUMENT_FORMAT.md)**: the JSON a document is stored in
 - **[Integration](docs/INTEGRATION.md)**: putting the editor on a page, changing documents and following their state
 - **[Testing](docs/TESTING.md)**: how the specs run and how to write one
+- **[Releasing](docs/RELEASING.md)**: publishing the package and deploying the example site
 - **[AGENTS.md](AGENTS.md)**: the rules for working on this repository
 
 ---

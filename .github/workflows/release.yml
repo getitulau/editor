@@ -1,0 +1,124 @@
+# Publish the tested library and deploy its example from the same revision of main.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Version increase from the latest release on main
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'getitulau/editor' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      release: true
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: library
+          path: dist
+
+      - name: Choose the version
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.release }}
+        run: |
+          case "$BUMP" in
+            patch|minor|major) ;;
+            *) exit 1 ;;
+          esac
+          previous=$(git tag --merged HEAD --sort=version:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | tail -1)
+          if [[ -n "$previous" ]]; then
+            npm pkg set "version=${previous#v}"
+          fi
+          if [[ -n "$previous" && "$(git rev-list -1 "$previous")" == "$GITHUB_SHA" ]]; then
+            tag=$previous
+          else
+            tag=$(npm version "$BUMP" --no-git-tag-version --ignore-scripts)
+          fi
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check npm and tag the release
+        id: registry
+        shell: bash
+        env:
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          metadata="$RUNNER_TEMP/published.json"
+          status=$(curl -sS -o "$metadata" -w '%{http_code}' "https://registry.npmjs.org/@itulau%2feditor/${TAG#v}")
+          case "$status" in
+            404)
+              if [[ -z "$PREVIOUS" ]]; then
+                echo "::error::The first release must already be on npm. Check that the version matches $TAG."
+                exit 1
+              fi
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+              ;;
+            200)
+              if ! jq -e --arg sha "$GITHUB_SHA" '.gitHead == $sha' "$metadata"; then
+                echo "::error::The published version does not match this commit."
+                exit 1
+              fi
+              echo "$TAG is already published."
+              ;;
+            *) echo "::error::npm returned HTTP $status." ; exit 1 ;;
+          esac
+          if [[ "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "::error::Main changed during the checks. Start a new release from main."
+            exit 1
+          fi
+
+          # Reserve the version across retries, even if publishing fails.
+          if [[ "$TAG" != "$PREVIOUS" ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git tag -a "$TAG" -m "Itulau Editor $TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+
+      - name: Publish @itulau/editor
+        if: steps.registry.outputs.publish == 'true'
+        run: |
+          npm pkg delete private
+          npm publish --access public --provenance --ignore-scripts
+
+  pages:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

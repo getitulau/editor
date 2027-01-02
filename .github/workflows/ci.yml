@@ -5,12 +5,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,6 +34,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
+      - if: inputs.release
+        uses: actions/upload-artifact@v7
+        with:
+          name: library
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

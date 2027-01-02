@@ -251,7 +251,7 @@ Undo, then repeat with **Back to editing**.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on Ubuntu for every push to `main` and every pull request. It installs packages
-with `npm ci` and runs `npm run lint` before downloading the three browsers. It then runs `npm run typecheck`,
-`npm test`, `npm run build` and `npm run test:e2e`. When the interface tests fail, it keeps `e2e/output/` as an
-artifact for a week.
+`.github/workflows/ci.yml` runs on Ubuntu for every push to `main`, every pull request and every
+[release](RELEASING.md). It installs packages with `npm ci` and runs `npm run lint` before downloading the three
+browsers. It then runs `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e`.
+When the interface tests fail, it keeps `e2e/output/` as an artifact for a week.

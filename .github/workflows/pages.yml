@@ -1,9 +1,9 @@
-# Publishes the example site to GitHub Pages. Pages needs the repository to be public on GitHub's free plan, and
-# Settings → Pages → Source set to "GitHub Actions", so the workflow runs only when started by hand.
+# Deploy the example from the release commit or rebuild the site by hand.
 name: Pages
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

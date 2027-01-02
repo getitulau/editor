@@ -4,8 +4,8 @@ The package exports the engine as `@itulau/editor`, the React interface as `@itu
 under `@itulau/editor/styles/`. Both entry points include TypeScript declarations. Use `bundler`, `node16` or
 `nodenext` module resolution so TypeScript reads the package exports.
 
-The editor isn't published to npm yet. Run `npm run build` and `npm pack` in this repository. In the host project,
-run `npm install` with the path to the resulting `.tgz` file.
+For a released version, install `@itulau/editor` from npm in the host project. To try a local checkout,
+run `npm run build` and `npm pack` in this repository, then install the resulting `.tgz` file in the host project.
 
 The editor measures text with HarfBuzz. The host's bundler must resolve the `harfbuzzjs` dependency and serve
 its WebAssembly file with the module. Serve `.wasm` as `application/wasm`.
