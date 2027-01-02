@@ -64,6 +64,8 @@ Review comments by hand. Check that each module explains its purpose and each me
   synthetic events. Check a real conversion with an input method as well.
 - `e2e/pages.spec.ts` changes the layout and paper in wide and compact windows. Keyboard choices stay on the
   side panel. Pointer and View menu choices return focus to the document. Undo updates the controls.
+  At 320×256 the tests reach the first size by moving the pointer straight from View → Page size. They
+  also check that Left and Escape return to View and that the keyboard can reach and choose the last size.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

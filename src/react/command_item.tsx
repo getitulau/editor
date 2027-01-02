@@ -9,7 +9,7 @@ import {Keyboard, MenuItem, Text} from 'react-aria-components';
 import type {ReactNode} from 'react';
 import {getReadableShortcut} from '../index.ts';
 import type {Identifiers} from '../index.ts';
-import {CheckIcon} from './icons.tsx';
+import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 
 interface CommandItemProps {
   readonly id: string;
@@ -25,17 +25,22 @@ export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItem
     <MenuItem id={id} textValue={label} isDisabled={isDisabled}
         className={'iu:flex iu:min-h-8 iu:cursor-default iu:items-center iu:gap-2.5 ' +
         'iu:rounded-md iu:py-0.5 iu:pr-3 iu:pl-2 iu:outline-none iu:data-focused:bg-hover ' +
-        'iu:data-disabled:opacity-50'}>
-      {({isSelected, selectionMode}) => (
+        'iu:data-open:bg-hover iu:data-disabled:opacity-50'}>
+      {({hasSubmenu, isSelected, selectionMode}) => (
         <>
-          {/* Items with icons keep the check mark's room, so their icons line up across sections. */}
-          {(selectionMode !== 'none' || icon) && (
+          {/* Reserve the check mark's space to line up labels across sections. */}
+          {(selectionMode !== 'none' || icon || hasSubmenu) && (
             <span className="iu:inline-flex iu:w-5 iu:flex-none iu:text-accent">{isSelected && <CheckIcon/>}</span>
           )}
           {icon && <span className="iu:inline-flex iu:flex-none">{icon}</span>}
           <Text slot="label" className="iu:flex-1">{label}</Text>
           {shortcut && <Keyboard className={'iu:font-mono iu:text-[13px] iu:text-muted'}
               >{getReadableShortcut(shortcut)}</Keyboard>}
+          {hasSubmenu && (
+            <span className="iu:inline-flex iu:-rotate-90 iu:text-muted iu:rtl:rotate-90">
+              <ChevronDownIcon size={16}/>
+            </span>
+          )}
         </>
       )}
     </MenuItem>

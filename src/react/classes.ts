@@ -42,8 +42,14 @@ export const DIALOG_OVERLAY = 'iu:fixed iu:inset-0 iu:z-100 iu:grid iu:place-ite
 export const POPOVER = 'iu:flex iu:min-w-(--trigger-width) iu:flex-col iu:overflow-auto iu:rounded-[10px] ' +
     'iu:border iu:border-solid iu:border-hairline iu:bg-surface iu:p-1 iu:text-text iu:shadow-popover iu:outline-none';
 
+const MENU_BASE = 'iu:max-h-[min(640px,80vh)] iu:overflow-auto iu:outline-none';
+
 /** A menu in a popover. */
-export const MENU = 'iu:max-h-[min(640px,80vh)] iu:min-w-60 iu:overflow-auto iu:outline-none';
+export const MENU = `${MENU_BASE} iu:min-w-60`;
+
+/** Fit View and Page size side by side, with shorter rows to fit above the View button at 400% zoom. */
+export const PAGE_MENU = `${MENU_BASE} iu:min-w-[min(40vw,180px)] ` +
+    'iu:[@media(height<420px)]:[&_[role^=menuitem]]:min-h-5';
 
 /** A line between the sections of a menu. */
 export const MENU_SEPARATOR = 'iu:mx-0 iu:my-1 iu:h-px iu:border-0 iu:bg-hairline';

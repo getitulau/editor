@@ -30,8 +30,10 @@ it('shows custom paper in each control and disables sheets too small for the mar
     await expect.element(page.getByRole('option', {name: 'Pocket Book'})).toHaveAttribute('aria-disabled', 'true');
     await userEvent.keyboard('{Escape}');
     await page.getByRole('button', {name: 'View', exact: true}).click();
+    await page.getByRole('menuitem', {name: 'Page size'}).click();
     const custom = page.getByRole('menuitemradio', {name: 'Custom'});
     await expect.element(custom).toHaveAttribute('aria-checked', 'true');
+    await expect.element(custom).toHaveAttribute('aria-disabled', 'true');
     await expect.element(page.getByRole('menuitemradio', {name: 'A5'})).toHaveAttribute('aria-disabled', 'true');
   } finally {
     root.unmount();

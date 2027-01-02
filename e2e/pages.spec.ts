@@ -245,11 +245,17 @@ test('returns View choices to the same caret and undoes page settings between ty
   const view = page.getByRole('button', {name: 'View', exact: true});
   const status = page.getByRole('contentinfo');
   await page.keyboard.type('X');
-  for (const name of ['A5', 'Flow']) {
+  await view.click();
+  await page.getByRole('menuitem', {name: 'Page size'}).click();
+  await page.getByRole('menuitemradio', {name: 'A5'}).click();
+  await expect(input).toBeFocused();
+  await expect(status).toContainText('A5');
+  // The second time the document already has that layout.
+  for (let i = 0; i < 2; i++) {
     await view.click();
-    await page.getByRole('menuitemradio', {name, exact: true}).click();
+    await page.getByRole('menuitemradio', {name: 'Flow'}).click();
     await expect(input).toBeFocused();
-    await expect(status).toContainText(name);
+    await expect(status).toContainText('Flow');
   }
   await page.keyboard.type('Y');
   expect(await texts(page)).toContain('LabsXY: 30%');
@@ -261,6 +267,74 @@ test('returns View choices to the same caret and undoes page settings between ty
   }
   await page.keyboard.press('ControlOrMeta+z');
   expect(await texts(page)).toContain('Labs: 30%');
+  expect(errors).toEqual([]);
+});
+
+test('opens every menu below the start of its button, even with room above the editor', async ({page}) => {
+  const errors = await open(page);
+  await page.addStyleTag({content: 'body { box-sizing: border-box; padding-top: 200px; }'});
+  for (const name of ['Edit', 'View', 'Format', 'Help']) {
+    const button = page.getByRole('button', {name, exact: true});
+    await button.click();
+    const menu = page.getByRole('menu', {name, exact: true});
+    await expect(menu).toBeVisible();
+    const from = (await button.boundingBox())!;
+    const box = (await menu.locator('..').boundingBox())!;
+    expect(Math.abs(box.x - from.x), name).toBeLessThan(1);
+    expect(box.y, name).toBeGreaterThan(from.y + from.height);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('can move the pointer straight to the first page size in a short window', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page);
+  await page.getByRole('button', {name: 'Tools', exact: true}).click();
+  await page.getByRole('button', {name: 'View', exact: true}).click();
+  await page.getByRole('menuitem', {name: 'Page size'}).hover();
+  const first = page.getByRole('menuitemradio', {name: 'Pocket Book'});
+  await expect(first).toBeInViewport({ratio: 1});
+  const box = (await first.boundingBox())!;
+  // Move over each intervening row so a menu that closes on the way cannot pass.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {steps: 12});
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.getByRole('contentinfo')).toContainText('Pocket Book');
+  await expect(page.getByRole('textbox', {name: 'Document text'})).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('keeps the Page size submenu on screen and usable by keyboard at 320×256', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 256});
+  const errors = await open(page);
+  await page.getByRole('button', {name: 'Tools', exact: true}).press('Space');
+  await page.getByRole('button', {name: 'View', exact: true}).press('Enter');
+  await page.keyboard.press('End');
+  const trigger = page.getByRole('menuitem', {name: 'Page size'});
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('menuitemradio', {name: 'Pages'})).toBeInViewport({ratio: 1});
+  const sizes = page.getByRole('menu', {name: 'Page size'});
+  for (const key of ['ArrowLeft', 'Escape']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(sizes).toBeInViewport({ratio: 1});
+    await page.keyboard.press(key);
+    await expect(sizes).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(sizes.getByRole('menuitemradio')).toHaveText(['Pocket Book', 'A5', 'A4', 'A3', 'Letter', 'Legal']);
+  await expect(sizes.getByRole('menuitemradio', {name: 'Letter'})).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('End');
+  const legal = sizes.getByRole('menuitemradio', {name: 'Legal'});
+  await expect(legal).toBeFocused();
+  await expect(legal).toBeInViewport({ratio: 1});
+  await page.keyboard.press('Space');
+  await expect(sizes).toBeHidden();
+  await expect(page.getByRole('contentinfo')).toContainText('Legal');
+  await expect(page.getByRole('textbox', {name: 'Document text'})).toBeFocused();
   expect(errors).toEqual([]);
 });
 

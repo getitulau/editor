@@ -5,8 +5,9 @@
  * @fileoverview The menu bar: Edit, View, Format and Help. Each menu lists only what the editor can do, with its
  * keyboard shortcut. Toggles and choices show their state with a check mark.
  */
-import {Button, Header, Menu, MenuSection, MenuTrigger, Popover, Separator} from 'react-aria-components';
+import {Button, Menu, MenuSection, MenuTrigger, Popover, Separator, SubmenuTrigger} from 'react-aria-components';
 import type {Key, Selection} from 'react-aria-components';
+import {useState} from 'react';
 import type {ReactNode} from 'react';
 import {DocumentType, Identifiers} from '../index.ts';
 import {paperChoices} from './paper_sizes.ts';
@@ -14,7 +15,7 @@ import type {Alignment} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CommandItem} from './command_item.tsx';
 import {useLayerClass} from './theme.ts';
-import {MENU, MENU_SEPARATOR, POPOVER} from './classes.ts';
+import {MENU, MENU_SEPARATOR, PAGE_MENU, POPOVER} from './classes.ts';
 
 interface MenuBarProps {
   readonly onShowShortcuts: () => void;
@@ -38,6 +39,9 @@ const ALIGNMENTS: readonly {id: Alignment, label: string}[] = [
   {id: 'justify', label: 'Justify'},
 ];
 
+/** Where View and Page size fit side by side only from the edge of the window. */
+const SMALL_WINDOW = '(width < 480px) or (height < 420px)';
+
 export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const session = useEditorSession();
   const format = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough',
@@ -45,6 +49,7 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const info = useDocumentInfo();
   const {pageless, paperName} = info;
   const papers = paperChoices(info);
+  const popoverClass = useLayerClass(POPOVER);
 
   const toggles: Record<Toggle, () => void> = {
     bold: () => session.toggleBold(),
@@ -84,34 +89,31 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
         <CommandItem id="redo" label="Redo" shortcut={Identifiers.REDO}/>
       </BarMenu>
 
-      <BarMenu label="View">
-        <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[pageless ? 'flow' : 'pages']}
+      <BarMenu label="View" hasSubmenu onAction={() => session.focus()}>
+        <MenuSection aria-label="Layout" selectionMode="single" disallowEmptySelection shouldCloseOnSelect
+            selectedKeys={[pageless ? 'flow' : 'pages']}
             onSelectionChange={keys => {
               if (keys !== 'all') {
                 void session.setPageSettings({type: keys.has('flow') ? DocumentType.PAGELESS : DocumentType.PAGES});
-                session.focus();
               }
             }}>
-          <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
-              >Layout</Header>
           <CommandItem id="pages" label="Pages" isDisabled={!format.ready}/>
           <CommandItem id="flow" label="Flow" isDisabled={!format.ready}/>
         </MenuSection>
-        <Separator className={MENU_SEPARATOR}/>
-        <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[paperName]}
-            onSelectionChange={(keys) => {
-              if (keys !== 'all' && keys.size > 0) {
-                void session.setPageSettings({paperSize: String([...keys][0])});
-                session.focus();
-              }
-            }}>
-          <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
-              >Paper size</Header>
-          {papers.names.map((name) => (
-            <CommandItem key={name} id={name} label={name}
-                isDisabled={!format.ready || papers.disabled.includes(name)}/>
-          ))}
-        </MenuSection>
+        <Separator className={`${MENU_SEPARATOR} iu:[@media(height<420px)]:my-0`}/>
+        <SubmenuTrigger>
+          <CommandItem id="page-size" label="Page size" isDisabled={!format.ready}/>
+          <Popover className={popoverClass} offset={4}>
+            <Menu className={PAGE_MENU} selectionMode="single" shouldCloseOnSelect
+                selectedKeys={[paperName]} disabledKeys={papers.disabled}
+                onAction={key => {
+                  void session.setPageSettings({paperSize: String(key)});
+                  session.focus();
+                }}>
+              {papers.names.map(name => <CommandItem key={name} id={name} label={name}/>)}
+            </Menu>
+          </Popover>
+        </SubmenuTrigger>
       </BarMenu>
 
       <BarMenu label="Format" disabledKeys={format.ready ? [] : formatKeys}
@@ -151,19 +153,25 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
 interface BarMenuProps {
   readonly label: string;
   readonly children: ReactNode;
+  readonly hasSubmenu?: boolean;
   readonly disabledKeys?: Iterable<Key>;
   readonly onAction?: (key: Key) => void;
 }
 
-function BarMenu({label, children, disabledKeys, onAction}: BarMenuProps) {
-  const popoverClass = useLayerClass(POPOVER);
+function BarMenu({label, children, hasSubmenu, disabledKeys, onAction}: BarMenuProps) {
+  const popoverClass = useLayerClass(hasSubmenu ? `${POPOVER} iu:[@media(height<420px)]:py-0.5` : POPOVER);
+  const [smallWindow, setSmallWindow] = useState(false);
+  const crowded = hasSubmenu && smallWindow;
   return (
-    <MenuTrigger>
+    <MenuTrigger onOpenChange={() => setSmallWindow(window.matchMedia(SMALL_WINDOW).matches)}>
       <Button className={'iu:focus-ring iu:h-8 iu:cursor-pointer iu:rounded-md iu:border-0 iu:bg-transparent ' +
           'iu:px-2.5 iu:data-hovered:bg-hover iu:data-pressed:bg-selected iu:aria-expanded:bg-selected'}
           >{label}</Button>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
-        <Menu className={MENU} aria-label={label} disabledKeys={disabledKeys} onAction={onAction}>
+      {/* Above the button, the path to the top of a tall submenu stays clear of the other choices. */}
+      <Popover className={popoverClass} placement={crowded ? 'top' : 'bottom start'} offset={4}
+          containerPadding={crowded ? 4 : undefined}>
+        <Menu className={hasSubmenu ? PAGE_MENU : MENU} aria-label={label} disabledKeys={disabledKeys}
+            onAction={onAction}>
           {children}
         </Menu>
       </Popover>
