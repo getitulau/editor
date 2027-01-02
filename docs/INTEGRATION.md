@@ -293,8 +293,19 @@ export function SyllabusEditor({model}) {
   its own and emoji add no words. `characters` counts graphemes, including each typed space. A letter with
   combining marks or a joined emoji counts once. Neither count includes paragraph breaks or the separators
   between list items in the outline.
-- **Next.js.** The component needs the browser, so load it in a client component that's rendered only in the
-  browser.
+- **Next.js.** In a Client Component, use `next/dynamic` with `ssr: false` to load the component that imports
+  the editor. With Turbopack, the browser build also tries to resolve Node's `module` in a branch of
+  `harfbuzzjs` that runs only in Node. Create `empty.ts` beside `next.config.ts` with just `export {};`.
+  Add the following browser alias to the config. It leaves the server's `module` import alone.
+
+  ```ts
+  import type {NextConfig} from 'next';
+
+  const config: NextConfig = {
+    turbopack: {resolveAlias: {module: {browser: './empty.ts'}}},
+  };
+  export default config;
+  ```
 
 ## Constraints
 
