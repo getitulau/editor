@@ -3164,6 +3164,19 @@ describe('Content', () => {
   });
 
   describe('test .fragmentText(...) method', () => {
+    it('keeps only the most recent wrapping when the paper width changes', () => {
+      const text = 'different widths';
+      const content = new Content(text, {
+        font: [{variation: 'Liberation Sans:n4', size: 12, offsets: [{start: 0, end: text.length}]}],
+      });
+      const wide = content.fragmentText(400);
+      expect(content.fragmentText(400)).toBe(wide);
+      expect(content.fragmentText(50).length).toBeGreaterThan(1);
+      const again = content.fragmentText(400);
+      expect(again).not.toBe(wide);
+      expect(again.map(line => line.getText())).toEqual([text]);
+    });
+
     it('moves a word after leading spaces to the next line when it fits there', () => {
       const text = '  abcdef';
       const content = new Content(text, {

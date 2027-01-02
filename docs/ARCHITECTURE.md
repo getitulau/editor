@@ -32,7 +32,7 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 | Folder                                         | What it holds                                                                                                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/editor.ts`                                | `Editor` creates the document, handles keyboard and text input and fires `EditorEventType.READY`.                                                                                                |
-| `src/document/`                                | `Document` (the nodes, the selection and the command history), `DocumentSettings` and `PaperSize`, the two layouts (`PagelessDocumentContent`, `PaginatedDocumentContent`) and `DocumentColumn`. |
+| `src/document/`                                | `Document` (the nodes, the selection and the command history), `DocumentSettings` and `PaperSize`, `DocumentContent` and `DocumentColumn` for both layouts. |
 | `src/layout/`                                  | `pagination.ts`: places lines on pages from their heights alone.                                                                                                                                 |
 | `src/content/`                                 | The nodes (`Node`, `LeafNode`, `BranchNode`, `Paragraph`, `List`, `ListItem`), `Content`, `Line`, and characters the editor draws itself, such as tabs (`char/`).                                |
 | `src/style/`                                   | Text styles (font, color, highlight, underline, strikethrough, subscript, superscript, input method) and node styles (alignment, indent, width).                                                 |
@@ -52,7 +52,9 @@ JSON model ──► nodes ──► lines ──► column ──► DOM
 
 - **Pure pagination.** `pagination.ts` places lines on pages from their heights alone. It never touches the DOM, so
   the screen and print can share it. Line heights come from text measurement (`Content.getHeight()`).
-- **One column.** `DocumentColumn` keeps the nodes in one column, with or without pages. A line that starts a page
+- **One column.** `DocumentColumn` keeps the nodes in one column, with or without pages. The sheet, frame layer,
+  text area and column have the same structure in both layouts. Each paragraph keeps only the lines
+  for its most recent width. A line that starts a page
   gets the top margin that moves it there, over the page frames. Nodes are never split across pages, so the
   selection and the caret work as they do without pages.
 - **One pass per change.** A change is laid out once it is done, so a change to every node costs one pass: from

@@ -17,7 +17,6 @@ import type {DocumentType} from '../../src/document/document_type.ts';
 import type {Node} from '../../src/content/node.ts';
 import type {Line} from '../../src/content/line.ts';
 import type {List} from '../../src/content/list.ts';
-import type {PaginatedDocumentContent} from '../../src/document/paginated_document_content.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +
     'Aliquam erat volutpat. Curabitur eget nunc turpis. Sed vulputate tincidunt mauris a rhoncus. Nullam at ' +
@@ -328,7 +327,7 @@ describe('DocumentColumn', () => {
 
   it('lays out a change before code reads the page of a line', async () => {
     await render('pages');
-    const content = doc.getDocumentContent() as PaginatedDocumentContent;
+    const content = doc.getDocumentContent();
     const line = doc.getNodeAt(10)!.getChildAt(0) as Line;
     const page = content.getPageOfLine(line);
 
@@ -449,7 +448,7 @@ describe('DocumentColumn', () => {
 
   it('draws only the page frames near the view', async () => {
     await render('pages');
-    const pageCount = (doc.getDocumentContent() as PaginatedDocumentContent).getPageCount();
+    const pageCount = doc.getDocumentContent().getPageCount();
 
     expect(pageCount).toBeGreaterThan(5);
     expect(scroller.querySelectorAll('.itulau-page').length).toBeLessThan(pageCount);

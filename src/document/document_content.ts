@@ -2,21 +2,22 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Shared operations on a document's column. Each layout supplies its column and identifies
- * the element that holds the text.
+ * @fileoverview The nodes, text area and page positions of a document in either layout.
  */
 import {Disposable, dispose} from '../utils/disposable.ts';
 import {removeNode} from '../utils/dom.ts';
 import type {Node} from '../content/node.ts';
-import type {DocumentColumn} from './document_column.ts';
+import {DocumentColumn} from './document_column.ts';
+import type {DocumentSettings} from './document_settings.ts';
+import type {Line} from '../content/line.ts';
 
-export abstract class DocumentContentBase extends Disposable {
-  protected readonly column: DocumentColumn;
+export class DocumentContent extends Disposable {
+  private readonly column: DocumentColumn;
 
   /** Takes ownership of the column and its top-level nodes. */
-  protected constructor(column: DocumentColumn) {
+  constructor(settings: DocumentSettings) {
     super();
-    this.column = column;
+    this.column = new DocumentColumn(settings);
   }
 
   /** Renders the column inside the given element or the document body. */
@@ -72,7 +73,24 @@ export abstract class DocumentContentBase extends Disposable {
   }
 
   /** Returns the text container, or null while the layout has no element. */
-  abstract getRootElement(): Element | null;
+  getRootElement(): Element | null {
+    return this.column.getFlowElement();
+  }
+
+  /** @return The number of pages, at least 1. */
+  getPageCount(): number {
+    return this.column.getPageCount();
+  }
+
+  /** @return The page of a line, from 0, or -1 for a line not placed yet. */
+  getPageOfLine(line: Line): number {
+    return this.column.getPageOfLine(line);
+  }
+
+  /** Finds the node and offset of the first line on a page, or null past the last page. */
+  getPageStart(page: number): {node: Node, offset: number} | null {
+    return this.column.getPageStart(page);
+  }
 
   /** Finds the attached node closest to a vertical position in the viewport. */
   getNodeNearY(y: number): Node | null {

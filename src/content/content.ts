@@ -111,8 +111,8 @@ export class Content {
   /** The segments and their styles, cached until the text or formatting changes. */
   private textConfigurationsForOffsetsCache: ContentTextStyleConfigurations | null;
 
-  /** Cache of fragmentText(), by width. */
-  private readonly fragmentTextMapCache: Map<number, Content[]>;
+  /** The lines fragmentText() gave last, and their width. */
+  private wrapped: {width: number, lines: Content[]} | null = null;
 
   /** Character sizes in code-point order. A line can reuse a slice of the paragraph's measurements. */
   private charsSizeMapCache: CharacterSize[] | null;
@@ -151,7 +151,6 @@ export class Content {
     this.justifyOffset = 0;
     this.visibleContentEndIndex = 0;
     this.textConfigurationsForOffsetsCache = null;
-    this.fragmentTextMapCache = new Map<number, Content[]>();
     this.charsSizeMapCache = null;
     this.extentCache = null;
     this.fontWidthCalculator = FontWidthCalculator.getInstance();
@@ -465,13 +464,13 @@ export class Content {
   /**
    * Wraps at whitespace after a word. A word wider than the line breaks between graphemes
    * unless they share a glyph. Justification spreads the extra width over the spaces on
-   * each line except the last. The result is cached by width.
+   * each line except the last. The last result is cached.
    * @param maxWidth The width of a line, in pixels.
    * @return One Content per line.
    */
   fragmentText(maxWidth: number): Content[] {
-    if (this.fragmentTextMapCache.has(maxWidth)) {
-      return this.fragmentTextMapCache.get(maxWidth)!;
+    if (this.wrapped?.width === maxWidth) {
+      return this.wrapped.lines;
     }
 
     let fragments: Content[] = [];
@@ -576,7 +575,7 @@ export class Content {
       fragments.push(content);
     }
 
-    this.fragmentTextMapCache.set(maxWidth, fragments);
+    this.wrapped = {width: maxWidth, lines: fragments};
 
     return fragments;
   }
@@ -1374,7 +1373,7 @@ export class Content {
     this.layout = undefined;
     this.extraSpace = undefined;
     this.textConfigurationsForOffsetsCache = null;
-    this.fragmentTextMapCache.clear();
+    this.wrapped = null;
     this.charsSizeMapCache = null;
     this.extentCache = null;
   }

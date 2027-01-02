@@ -7,7 +7,6 @@
  * layout misses shows up as a line out of place. A failure names the seed and the edits that led to it.
  */
 import {BackspaceCommand} from '../../src/command/backspace_command.ts';
-import {PaginatedDocumentContent} from '../../src/document/paginated_document_content.ts';
 import {Document} from '../../src/document/document.ts';
 import {EditorRenderer} from '../../src/editor_renderer.ts';
 import {FontDetails} from '../../src/fonts/font_details.ts';
@@ -72,7 +71,7 @@ function fontGaps(model: BranchNodeModel | LeafNodeModel, path = ''): string[] {
 /** A flow layout has no pages. */
 function pageCount(doc: Document): number | undefined {
   const layout = doc.getDocumentContent();
-  return layout instanceof PaginatedDocumentContent ? layout.getPageCount() : undefined;
+  return doc.getDocumentSettings().getDocumentType() === 'pages' ? layout.getPageCount() : undefined;
 }
 
 describe('Layout after editing', () => {

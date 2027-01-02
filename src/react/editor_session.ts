@@ -24,7 +24,6 @@ import {
   ListCommand,
   NodeStyle,
   OutdentCommand,
-  PaginatedDocumentContent,
   Range,
   RuntimeTextStylesConfigurationEventType,
   SubscriptCommand,
@@ -386,7 +385,7 @@ export class EditorSession {
   /** Puts the caret at the start of a page's text, from 0, and scrolls it into view. */
   goToPage(page: number): void {
     const content = this.editor.getDocument().getDocumentContent();
-    const start = this.format.ready && content instanceof PaginatedDocumentContent ? content.getPageStart(page) : null;
+    const start = this.format.ready && !this.info.pageless ? content.getPageStart(page) : null;
     const offset = start?.node.getRangeOffsetForOffset(start.offset);
     if (offset) {
       this.editor.getDocument().getSelection().setAndUpdateSelection(new Range(offset, offset), true);
@@ -604,7 +603,7 @@ export class EditorSession {
   private readPages(): {page: number | null, pageCount: number | null} {
     const document = this.editor.getDocument();
     const content = document.getDocumentContent();
-    if (!(content instanceof PaginatedDocumentContent)) {
+    if (document.getDocumentSettings().getDocumentType() === DocumentType.PAGELESS) {
       return {page: null, pageCount: null};
     }
     const line = document.getSelection().getSelectionRange()?.getEndRangeOffset()?.getNodeOffsetInfo().getLine();

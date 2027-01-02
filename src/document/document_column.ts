@@ -10,7 +10,7 @@
  * gesture. Changes are laid out in one pass once they are done, so a change to every
  * node costs one pass, not one per node. Before code reads a node's geometry, the
  * node asks to be put back, and the pass runs then if it is due. Create a column
- * with the document settings and ColumnOptions, render it, and add the nodes as
+ * with the document settings, render it, and add the nodes as
  * its children.
  */
 import {BranchNode} from '../content/branch_node.ts';
@@ -18,6 +18,7 @@ import {Component} from '../ui/component.ts';
 import {EditorRenderer} from '../editor_renderer.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {NodeEventType} from '../content/node_event_type.ts';
+import {DocumentType} from './document_type.ts';
 import {PAGE_GAP_PX} from './document_settings.ts';
 import {placeLine} from '../layout/pagination.ts';
 import type {ContentRenderingReadyEvent} from '../content/content_rendering_ready_event.ts';
@@ -25,14 +26,6 @@ import type {DocumentSettings} from './document_settings.ts';
 import type {Line} from '../content/line.ts';
 import type {LinePlacement, PageFrame} from '../layout/pagination.ts';
 import type {Node} from '../content/node.ts';
-
-/** How a column is set. */
-export interface ColumnOptions {
-  /** CSS class of the root element. */
-  readonly cssClass: string;
-  /** Whether lines are set on pages, rather than on one endless page. */
-  readonly pages: boolean;
-}
 
 /** Nodes asked for out of view, such as the one with the caret, that stay in the DOM. */
 const KEPT_NODES = 3;
@@ -75,14 +68,12 @@ export class DocumentColumn extends Component {
   /** The element of the nodes and the spacers that stand for nodes out of the DOM. */
   static readonly COLUMN_CSS_CLASS = 'itulau-column';
   static readonly SPACER_CSS_CLASS = 'itulau-column-spacer';
-  /** On pages: the area inside the margins, which holds the column. */
+  /** The text area, which also holds the caret and input in both layouts. */
   static readonly FLOW_CSS_CLASS = 'itulau-page-content';
   /** On pages: the layer of page frames behind the column. */
   static readonly PAGES_CSS_CLASS = 'itulau-pages';
   static readonly PAGE_CSS_CLASS = 'itulau-page';
 
-  private readonly settings: DocumentSettings;
-  private readonly options: ColumnOptions;
   /**
    * Where layout last placed each line. Without pages, the lines of a node that only moved keep the tops they were
    * placed at: linesInColumn() gives where they are.
@@ -132,36 +123,29 @@ export class DocumentColumn extends Component {
     this.flush();
   };
 
-  constructor(settings: DocumentSettings, options: ColumnOptions) {
+  /** Creates the sheet for a document. */
+  constructor(private readonly settings: DocumentSettings) {
     super();
-    this.settings = settings;
-    this.options = options;
   }
 
+  /** Whether the column has page breaks and frames. */
+  private get paginated(): boolean {
+    return this.settings.getDocumentType() === DocumentType.PAGES;
+  }
+
+  /** The input and caret stay in one text area in both layouts. */
   override createDom(): void {
     const element = document.createElement('div');
-    element.classList.add(this.options.cssClass);
+    const pages = document.createElement('div');
+    pages.classList.add(DocumentColumn.PAGES_CSS_CLASS);
+    const flow = document.createElement('div');
+    flow.classList.add(DocumentColumn.FLOW_CSS_CLASS);
     const column = document.createElement('div');
     column.classList.add(DocumentColumn.COLUMN_CSS_CLASS);
-
-    if (this.options.pages) {
-      const margins = this.settings.getMarginsPixel();
-      element.style.width = `${this.settings.getPageWidthPixel()}px`;
-      const pages = document.createElement('div');
-      pages.classList.add(DocumentColumn.PAGES_CSS_CLASS);
-      const flow = document.createElement('div');
-      flow.classList.add(DocumentColumn.FLOW_CSS_CLASS);
-      flow.style.padding = `${margins.top}px ${margins.right}px 0 ${margins.left}px`;
-      flow.append(column);
-      element.append(pages, flow);
-      this.pagesElement = pages;
-      this.flowElement = flow;
-    } else {
-      // Lines are set in the content width, so the column inside the sheet's padding is that wide.
-      element.style.width = `${this.settings.getContentWidthPixel()}px`;
-      element.append(column);
-      this.flowElement = element;
-    }
+    flow.append(column);
+    element.append(pages, flow);
+    this.pagesElement = pages;
+    this.flowElement = flow;
 
     // The column keeps the text at the top of the view in place itself; the browser's scroll
     // anchoring would move it a second time.
@@ -170,6 +154,16 @@ export class DocumentColumn extends Component {
     this.spacers = [this.createSpacer()];
     column.append(this.spacers[0]);
     this.setElementInternal(element);
+    this.sizeSheet();
+  }
+
+  /** The paper width includes the margins on pages. Flow uses the whole width for text. */
+  private sizeSheet(): void {
+    const element = this.getElementStrict() as HTMLElement;
+    element.className = this.paginated ? 'itulau-page-layout' : 'itulau-flow-layout';
+    element.style.width = this.settings.getPageWidthPixel() + 'px';
+    const margins = this.settings.getMarginsPixel();
+    this.flowElement!.style.padding = this.paginated ? `${margins.top}px ${margins.right}px 0 ${margins.left}px` : '';
     this.setPageCount(1);
   }
 
@@ -365,7 +359,7 @@ export class DocumentColumn extends Component {
       top = bottom;
     }
 
-    if (this.options.pages) {
+    if (this.paginated) {
       this.setPageCount(this.getLastPage() + 1);
     }
     // Nodes may have come near the view or left it.
@@ -468,7 +462,7 @@ export class DocumentColumn extends Component {
 
   /** @return How pages hold text, or null for one endless page. */
   private getFrame(): PageFrame | null {
-    if (!this.options.pages) {
+    if (!this.paginated) {
       return null;
     }
     return {
@@ -502,13 +496,14 @@ export class DocumentColumn extends Component {
     return 0;
   }
 
+  /** Sizes the sheet to hold all its page frames. */
   private setPageCount(count: number): void {
     const element = this.getElement() as HTMLElement | null;
-    if (!this.options.pages || !element || count === this.pageCount) {
+    if (!element || count === this.pageCount) {
       return;
     }
     const pitch = this.settings.getPageHeightPixel() + PAGE_GAP_PX;
-    element.style.minHeight = `${count * pitch - PAGE_GAP_PX}px`;
+    element.style.minHeight = this.paginated ? `${count * pitch - PAGE_GAP_PX}px` : '';
     this.pageCount = count;
   }
 
@@ -641,7 +636,7 @@ export class DocumentColumn extends Component {
       // placement. Without pages, the placement can be from before the node last moved, so the top
       // comes from the node's. A line not placed yet has no top, and without pages neither have the
       // lines after it.
-      const lineTop = !placed ? NaN : this.options.pages ? placed.top : top;
+      const lineTop = !placed ? NaN : this.paginated ? placed.top : top;
       const height = placed?.height ?? NaN;
       yield [line, lineTop, height, offset];
       top = lineTop + height;
@@ -679,7 +674,7 @@ export class DocumentColumn extends Component {
       }
     }
     this.reconcile(wanted);
-    if (this.options.pages) {
+    if (this.paginated) {
       this.updateFrames(view);
     }
   }

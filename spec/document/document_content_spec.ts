@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Unit tests for src/document/paginated_document_content.ts, on a document
+ * @fileoverview Unit tests for src/document/document_content.ts, on a document
  * of Letter-size pages.
  */
 import {Content} from '../../src/content/content.ts';
@@ -17,7 +17,6 @@ import {dispose} from '../../src/utils/disposable.ts';
 import type {Component} from '../../src/ui/component.ts';
 import type {Node} from '../../src/content/node.ts';
 import type {BranchNodeModel, DocumentModel} from '../../src/typedefs.ts';
-import type {PaginatedDocumentContent} from '../../src/document/paginated_document_content.ts';
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque interdum dapibus pharetra. ' +
     'Aliquam erat volutpat. Curabitur eget nunc turpis. Sed vulputate tincidunt mauris a rhoncus. Nullam at ' +
@@ -45,13 +44,13 @@ function list(texts: string[]): BranchNodeModel {
       (text) => ({nodeType: 'list-item' as const, content: sansText(text)}))};
 }
 
-describe('PaginatedDocumentContent', () => {
+describe('DocumentContent on pages', () => {
   let container: HTMLElement;
   let doc: Document;
 
   /** This fixture always renders the document on pages. */
-  function layout(): PaginatedDocumentContent {
-    return doc.getDocumentContent() as PaginatedDocumentContent;
+  function layout() {
+    return doc.getDocumentContent();
   }
 
   afterEach(() => {

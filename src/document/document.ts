@@ -8,14 +8,12 @@
 import {CommandManager} from '../command/command_manager.ts';
 import {Content} from '../content/content.ts';
 import {DocumentSettings, setActiveDocumentSettings} from './document_settings.ts';
-import {DocumentType} from './document_type.ts';
+import {DocumentContent} from './document_content.ts';
 import {Identifiers} from '../shortcuts.ts';
 import {LeafNode} from '../content/leaf_node.ts';
 import {ListItem} from '../content/list_item.ts';
 import {List} from '../content/list.ts';
 import {NodeType} from '../content/node_type.ts';
-import {PagelessDocumentContent} from './pageless_document_content.ts';
-import {PaginatedDocumentContent} from './paginated_document_content.ts';
 import {Paragraph} from '../content/paragraph.ts';
 import {Range} from '../range/range.ts';
 import {RuntimeTextStylesConfiguration} from '../text/runtime_text_styles_configuration.ts';
@@ -29,7 +27,6 @@ import {createElement} from '../utils/dom.ts';
 import type {BranchNodeModel, DocumentModel, LeafNodeModel} from '../typedefs.ts';
 import type {KeyHandler} from '../events/key_handler.ts';
 import type {ShortcutHandler} from '../events/shortcut_handler.ts';
-import type {DocumentContentBase} from './document_content_base.ts';
 import type {Node} from '../content/node.ts';
 
 export class Document extends Component {
@@ -38,7 +35,7 @@ export class Document extends Component {
   private readonly keyHandler: KeyHandler;
   private readonly documentTitle: string;
   private readonly documentSettings: DocumentSettings;
-  private readonly documentContent: DocumentContentBase;
+  private readonly documentContent: DocumentContent;
   private initialContent?: DocumentModel['content'];
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
   private readonly commandManager: CommandManager;
@@ -52,9 +49,7 @@ export class Document extends Component {
     this.keyHandler = keyHandler;
     this.documentTitle = model != null ? model.title : 'My book';
     this.documentSettings = new DocumentSettings(model?.settings);
-    this.documentContent = this.documentSettings.getDocumentType() === DocumentType.PAGELESS ?
-        new PagelessDocumentContent(this.documentSettings) :
-        new PaginatedDocumentContent(this.documentSettings);
+    this.documentContent = new DocumentContent(this.documentSettings);
     this.initialContent = model?.content;
     this.runtimeTextStylesConfiguration = RuntimeTextStylesConfiguration.getInstance();
     this.commandManager = new CommandManager(this);
@@ -94,7 +89,7 @@ export class Document extends Component {
   }
 
   /** Returns the layout that holds the top-level nodes. */
-  getDocumentContent(): DocumentContentBase {
+  getDocumentContent(): DocumentContent {
     return this.documentContent;
   }
 
