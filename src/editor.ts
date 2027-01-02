@@ -242,7 +242,10 @@ export class Editor extends Component {
     this.initializeEvents();
 
     // The selection already scrolls the caret into view. Focusing the root must leave the view in place.
-    this.getElementStrict().focus({preventScroll: true});
+    // A root focused while the fonts loaded gives the focus up first. Only a new focus reaches the input.
+    const element = this.getElementStrict();
+    element.blur();
+    element.focus({preventScroll: true});
 
     this.ready = true;
     this.dispatchEvent(EditorEventType.READY);

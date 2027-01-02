@@ -14,7 +14,7 @@ import type {CSSProperties} from 'react';
 import {englishControls} from './control_locale.tsx';
 import {paperChoices, paperSetting} from './paper_sizes.ts';
 import {PageSetupDialog} from './page_setup_dialog.tsx';
-import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
+import {useDocumentInfo, useEditorSession, useFocusAfterMenu, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
 import {dimension} from './page_measurements.ts';
@@ -68,7 +68,7 @@ export function SidePanel() {
         <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
             'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
           <dt id="itulau-ui-paper-label">Page size</dt>
-          <dd><PaperSizePicker onPressUp={returnToText}/></dd>
+          <dd><PaperSizePicker/></dd>
         </div>
         <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
             'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
@@ -96,28 +96,29 @@ export function SidePanel() {
 }
 
 /** Changes the sheet size in either layout. */
-function PaperSizePicker({onPressUp}: {readonly onPressUp: (event: PressEvent) => void}) {
+function PaperSizePicker() {
   const session = useEditorSession();
   const {ready} = useFormat('ready');
   const info = useDocumentInfo();
   const {names, disabled, landscape} = paperChoices(info);
   const popoverClass = useLayerClass(POPOVER);
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   return (
     <Select className="iu:inline-flex" aria-labelledby="itulau-ui-paper-label"
-        isDisabled={!ready} value={info.paperName} disabledKeys={disabled}
+        isDisabled={!ready} value={info.paperName} disabledKeys={disabled} onOpenChange={onOpenChange}
         onChange={key => {
           if (key != null) {
             void session.setPageSettings({paperSize: paperSetting(String(key), landscape)});
           }
         }}>
-      <Button className={QUIET_SELECT_BUTTON}>
+      <Button className={QUIET_SELECT_BUTTON} onPressStart={onPressStart}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
       <Popover lang="en" className={popoverClass} placement="bottom end" offset={4}>
         <ListBox className={LISTBOX}>
           {names.map(id => (
-            <ListBoxItem key={id} id={id} textValue={id} className={OPTION} onPressUp={onPressUp}>
+            <ListBoxItem key={id} id={id} textValue={id} className={OPTION}>
               <span className={OPTION_LABEL}>{id}</span>
               <span className={CHECK}><CheckIcon size={16}/></span>
             </ListBoxItem>

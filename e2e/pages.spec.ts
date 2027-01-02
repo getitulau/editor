@@ -272,6 +272,67 @@ test('returns View choices to the same caret and undoes page settings between ty
   expect(errors).toEqual([]);
 });
 
+test('returns to the same caret when a clicked header menu closes without a choice', async ({page}) => {
+  const errors = await open(page);
+  await clickAt(page, 'Labs: 30%', 4);
+  const input = page.getByRole('textbox', {name: 'Document text'});
+  const view = page.getByRole('button', {name: 'View', exact: true});
+  await view.click();
+  await expect(page.getByRole('menu', {name: 'View'})).toBeVisible();
+  // The popover covers the button. Click where it stands to dismiss the menu.
+  const box = (await view.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(input).toBeFocused();
+  await expect(view).toHaveCSS('outline-style', 'none');
+  await page.keyboard.type('X');
+  await view.click();
+  await page.keyboard.press('Escape');
+  await expect(input).toBeFocused();
+  await page.keyboard.type('Y');
+  expect(await texts(page)).toContain('LabsXY: 30%');
+  expect(errors).toEqual([]);
+});
+
+test('returns to the text after Escape in a list or dialog opened by mouse', async ({page}) => {
+  const errors = await open(page);
+  await clickAt(page, 'Labs: 30%', 4);
+  const input = page.getByRole('textbox', {name: 'Document text'});
+  const toolbar = page.getByRole('toolbar');
+  const help = page.getByRole('button', {name: 'Help', exact: true});
+  for (const button of [toolbar.getByRole('button', {name: /Font$/}), toolbar.getByRole('button', {name: 'Weight'}),
+    page.getByRole('complementary').getByRole('button', {name: /Page size/}), help]) {
+    await button.click();
+    if (button === help) {
+      await page.getByRole('menuitem', {name: 'Keyboard shortcuts'}).click();
+    }
+    const opened = page.getByRole(button === help ? 'dialog' : 'listbox');
+    await expect(opened).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(opened).toBeHidden();
+    await expect(input).toBeFocused();
+    await expect(button).toHaveCSS('outline-style', 'none');
+  }
+  await page.keyboard.type('X');
+  expect(await texts(page)).toContain('LabsX: 30%');
+  expect(errors).toEqual([]);
+});
+
+test('shows keyboard focus on the header menu button after Tab and Escape', async ({page}) => {
+  const errors = await open(page);
+  const view = page.getByRole('button', {name: 'View', exact: true});
+  await page.getByRole('button', {name: 'Edit', exact: true}).press('Tab');
+  await expect(view).toBeFocused();
+  await expect(view).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menu', {name: 'View'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(view).toBeFocused();
+  await expect(view).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', {name: 'Format', exact: true})).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test('opens every menu below the start of its button, even with room above the editor', async ({page}) => {
   const errors = await open(page);
   await page.addStyleTag({content: 'body { box-sizing: border-box; padding-top: 200px; }'});

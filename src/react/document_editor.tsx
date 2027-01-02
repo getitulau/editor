@@ -98,7 +98,10 @@ export function DocumentEditor({model, defaultTheme = 'light', onThemeChange, br
                 <StatusBar/>
               </div>
             </div>
-            <ShortcutsDialog isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen}/>
+            <ShortcutsDialog isOpen={shortcutsOpen} onOpenChange={open => {
+              setShortcutsOpen(open);
+              session.focus();
+            }}/>
           </EditorSessionContext.Provider>
         </ThemeContext.Provider>
       )}

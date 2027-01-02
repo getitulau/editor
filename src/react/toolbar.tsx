@@ -10,8 +10,7 @@
  */
 import {Button, Menu, MenuSection, MenuTrigger, Popover, Separator, ToggleButton, Toolbar as AriaToolbar, Tooltip,
   TooltipTrigger} from 'react-aria-components';
-import type {Key, PressEvent, Selection} from 'react-aria-components';
-import {useCallback, useMemo, useRef} from 'react';
+import type {Key, Selection} from 'react-aria-components';
 import type {ReactNode} from 'react';
 import {Identifiers, ParagraphDirection, getReadableShortcut} from '../index.ts';
 import {englishControls} from './control_locale.tsx';
@@ -19,7 +18,7 @@ import type {Alignment} from './editor_session.ts';
 import {ColorPicker} from './color_picker.tsx';
 import {CommandItem} from './command_item.tsx';
 import {FontFamilyPicker, FontSizeField, FontWeightPicker} from './font_controls.tsx';
-import {useEditorSession, useFormat} from './hooks.ts';
+import {useEditorSession, useFocusAfterMenu, useFormat} from './hooks.ts';
 import {AlignCenterIcon, AlignJustifyIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, BulletedListIcon, ChevronDownIcon,
   IndentIcon, ItalicIcon, MoreIcon, OutdentIcon, ParagraphDirectionIcon, RedoIcon, StrikethroughIcon,
   SubscriptIcon, SuperscriptIcon, UnderlineIcon, UndoIcon} from './icons.tsx';
@@ -45,8 +44,6 @@ const DIRECTIONS: readonly {value: ParagraphDirection, label: string, icon: Reac
 const WIDE_ONLY = 'iu:@max-[1123px]:hidden';
 /** Hides a control when the toolbar is wide enough for all of them. */
 const NARROW_ONLY = 'iu:@min-[1123px]:hidden';
-
-const POINTERS: readonly PressEvent['pointerType'][] = ['mouse', 'pen', 'touch'];
 
 /** Edits text styles, paragraph layout and list structure for the current selection. */
 export function Toolbar() {
@@ -170,12 +167,12 @@ function AlignmentMenu() {
   const session = useEditorSession();
   const {ready, align} = useFormat('ready', 'align');
   const popoverClass = useLayerClass(POPOVER);
-  const [buttonProps, onOpenChange] = useFocusAfterMenu();
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   const current = ALIGNMENTS.find(({value}) => value === align);
   return (
     <MenuTrigger onOpenChange={onOpenChange}>
       <TooltipTrigger delay={600}>
-        <Button {...buttonProps} aria-label={current ? `Alignment: ${current.value}` : 'Alignment'}
+        <Button onPressStart={onPressStart} aria-label={current ? `Alignment: ${current.value}` : 'Alignment'}
             className={`${WIDE_MENU_TOOL} ${NARROW_ONLY}`} isDisabled={!ready} preventFocusOnPress>
           {(current ?? ALIGNMENTS[0]).icon}
           <ChevronDownIcon size={14}/>
@@ -197,7 +194,7 @@ function MoreMenu() {
   const session = useEditorSession();
   const {ready, subscript, superscript, direction} = useFormat('ready', 'subscript', 'superscript', 'direction');
   const popoverClass = useLayerClass(POPOVER);
-  const [buttonProps, onOpenChange] = useFocusAfterMenu();
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   const scripts = new Set<Key>([...(subscript ? ['subscript'] : []), ...(superscript ? ['superscript'] : [])]);
 
   /** Runs the toggle whose check mark the user flipped. */
@@ -213,7 +210,7 @@ function MoreMenu() {
   return (
     <MenuTrigger onOpenChange={onOpenChange}>
       <TooltipTrigger delay={600}>
-        <Button {...buttonProps} aria-label="More formatting" className={`${MENU_TOOL} ${NARROW_ONLY}`}
+        <Button onPressStart={onPressStart} aria-label="More formatting" className={`${MENU_TOOL} ${NARROW_ONLY}`}
             isDisabled={!ready} preventFocusOnPress>
           <MoreIcon/>
         </Button>
@@ -252,30 +249,6 @@ function MoreMenu() {
       </Popover>
     </MenuTrigger>
   );
-}
-
-/**
- * Gives the keyboard back to the document when a menu that a pointer opened closes without a choice, as the
- * toolbar's other popovers do. A menu opened from the keyboard gives the focus back to its button.
- * @return Props for the menu's button, and the handler for the menu's open state.
- */
-function useFocusAfterMenu(): [{onPressStart: (event: PressEvent) => void}, (isOpen: boolean) => void] {
-  const session = useEditorSession();
-  const openedByPointer = useRef(false);
-  const buttonProps = useMemo(() => ({
-    onPressStart: (event: PressEvent) => {
-      openedByPointer.current = POINTERS.includes(event.pointerType);
-    },
-  }), []);
-  const onOpenChange = useCallback((isOpen: boolean) => {
-    if (!isOpen) {
-      if (openedByPointer.current) {
-        session.focus();
-      }
-      openedByPointer.current = false;
-    }
-  }, [session]);
-  return [buttonProps, onOpenChange];
 }
 
 function ToolTip({label, shortcut}: {readonly label: string, readonly shortcut?: Identifiers}) {

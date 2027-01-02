@@ -272,6 +272,20 @@ describe('Opening an editor', () => {
     expect(editor.isReady()).toBe(false);
   });
 
+  it('takes the keyboard on opening even if the root had the focus while the fonts loaded', async () => {
+    const loading = Promise.withResolvers<void>();
+    vi.spyOn(FontsManager.getInstance(), 'preloadFonts').mockReturnValue(loading.promise);
+    editor = new Editor({title: 'Spec', settings: {type: 'pages'}, content: [paragraph('Hello')]});
+    editor.render(container);
+    const root = editor.getElement() as HTMLElement;
+    root.focus();
+    expect(document.activeElement).toBe(root);
+
+    loading.resolve();
+    await waitFor(() => editor.isReady());
+    expect(document.activeElement).toBe(container.querySelector('.itulau-input'));
+  });
+
   it('leaves the document detached if the editor closes before the fonts finish loading', async () => {
     let finishLoading!: () => void;
     const loading = new Promise<void>((resolve) => {

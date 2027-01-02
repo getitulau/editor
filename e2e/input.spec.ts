@@ -116,6 +116,17 @@ test('Skip to the document returns to the same caret', async ({page}) => {
   expect(await texts(page)).toContain('Weeks 6–10x');
 });
 
+test('keeps the page in place when Escape closes a menu away from the caret', async ({page}) => {
+  await startAt(page);
+  const view = page.locator('#itulau-viewport');
+  await view.evaluate((element) => element.scrollTop = 2500);
+  await page.getByRole('button', {name: 'View', exact: true}).click();
+  await expect(page.getByRole('menu', {name: 'View'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('textbox', {name: 'Document text'})).toBeFocused();
+  expect(await view.evaluate((element) => element.scrollTop)).toBe(2500);
+});
+
 for (const from of ['the document', 'a host text field']) {
   test('returns to the same caret by keyboard from ' + from, async ({page}) => {
     await moveToWeeks(page);

@@ -64,6 +64,9 @@ Review comments by hand. Check that each module explains its purpose and each me
   synthetic events. Check a real conversion with an input method as well.
 - `e2e/pages.spec.ts` changes the layout and paper in wide and compact windows. Keyboard choices stay on the
   side panel. Pointer and View menu choices return focus to the document. Undo updates the controls.
+  Dismissing a header menu, a font list or the Page size list opened by mouse returns to the same caret.
+  Closing Keyboard shortcuts does too. Tab shows the focus ring on a menu button. Escape restores that
+  ring when the keyboard opened the menu.
   At 320×256 the tests reach the first size by moving the pointer straight from View → Page size. They
   also check that Left and Escape return to View and that the keyboard can reach and choose the last size.
   A Hebrew browser checks that Right follows the toolbar and opens Page size. An Arabic browser checks

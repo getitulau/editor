@@ -15,7 +15,7 @@ import {englishControls} from './control_locale.tsx';
 import {paperChoices, paperSetting} from './paper_sizes.ts';
 import {PageSetupDialog} from './page_setup_dialog.tsx';
 import type {Alignment} from './editor_session.ts';
-import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
+import {useDocumentInfo, useEditorSession, useFocusAfterMenu, useFormat} from './hooks.ts';
 import {CommandItem} from './command_item.tsx';
 import {useLayerClass} from './theme.ts';
 import {MENU, MENU_SEPARATOR, PAGE_MENU, POPOVER} from './classes.ts';
@@ -180,12 +180,20 @@ interface BarMenuProps {
 function BarMenu({label, children, hasSubmenu, disabledKeys, onAction}: BarMenuProps) {
   const popoverClass = useLayerClass(hasSubmenu ? `${POPOVER} iu:[@media(height<420px)]:py-0.5` : POPOVER);
   const [smallWindow, setSmallWindow] = useState(false);
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   const crowded = hasSubmenu && smallWindow;
   return (
-    <MenuTrigger onOpenChange={() => setSmallWindow(window.matchMedia(SMALL_WINDOW).matches)}>
-      <Button className={'iu:focus-ring iu:h-8 iu:cursor-pointer iu:rounded-md iu:border-0 iu:bg-transparent ' +
-          'iu:px-2.5 iu:data-hovered:bg-hover iu:data-pressed:bg-selected iu:aria-expanded:bg-selected'}
-          >{label}</Button>
+    <MenuTrigger onOpenChange={open => {
+      if (open && hasSubmenu) {
+        setSmallWindow(window.matchMedia(SMALL_WINDOW).matches);
+      }
+      onOpenChange(open);
+    }}>
+      <Button onPressStart={onPressStart}
+          className={'iu:focus-ring iu:h-8 iu:cursor-pointer iu:rounded-md iu:border-0 iu:bg-transparent ' +
+              'iu:px-2.5 iu:data-hovered:bg-hover iu:data-pressed:bg-selected iu:aria-expanded:bg-selected'}>
+        {label}
+      </Button>
       {/* Above the button, the path to the top of a tall submenu stays clear of the other choices. */}
       <Popover lang="en" className={popoverClass} placement={crowded ? 'top' : 'bottom start'} offset={4}
           containerPadding={crowded ? 4 : undefined}>

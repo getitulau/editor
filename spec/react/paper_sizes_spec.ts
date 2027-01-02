@@ -57,6 +57,7 @@ it('opens Page size to the right in a host with an Arabic locale', async () => {
     root.render(createElement(I18nProvider, {locale: 'ar', children: controls}));
     await waitFor(() => session.getFormat().ready);
     await page.getByRole('button', {name: 'View', exact: true}).click();
+    await expect.element(page.getByRole('menu', {name: 'View', exact: true})).toHaveFocus();
     await userEvent.keyboard('{End}{ArrowRight}');
     await expect.element(page.getByRole('menu', {name: 'Page size'})).toBeVisible();
     await userEvent.keyboard('{ArrowLeft}');

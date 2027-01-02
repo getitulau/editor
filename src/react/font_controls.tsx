@@ -14,7 +14,7 @@ import {englishControls} from './control_locale.tsx';
 import {FONT_SIZES, describeWeight, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
 import type {EditorSession} from './editor_session.ts';
-import {useEditorSession, useFormat} from './hooks.ts';
+import {useEditorSession, useFocusAfterMenu, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
 import {CHECK, CURRENT_CHECK, LISTBOX, OPTION, OPTION_LABEL, POPOVER, SELECT_BUTTON, SELECT_VALUE}
@@ -28,14 +28,19 @@ export function FontFamilyPicker() {
   const session = useEditorSession();
   const {ready, fontFamily} = useFormat('ready', 'fontFamily');
   const {families, family} = useFontChoices(fontFamily);
-  const [listRef, onOpenChange] = useRevealSelected();
+  const [listRef, revealSelected] = useRevealSelected();
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   const popoverClass = useLayerClass(POPOVER);
   const optionProps = focusOnReselect(session);
   return englishControls(
     <Select lang="en" className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
         placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} value={family?.name ?? null}
-        onChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
-      <Button className={SELECT_BUTTON} preventFocusOnPress>
+        onChange={(key) => key != null && session.setFontFamily(String(key))}
+        onOpenChange={open => {
+          revealSelected(open);
+          onOpenChange(open);
+        }}>
+      <Button className={SELECT_BUTTON} preventFocusOnPress onPressStart={onPressStart}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
@@ -61,7 +66,8 @@ export function FontWeightPicker() {
   const weights = family?.weights ?? NO_WEIGHTS;
   const items = useMemo(() => weights.map((weight) => ({id: String(weight), weight})), [weights]);
   const selected = fontWeight != null && weights.includes(fontWeight) ? String(fontWeight) : null;
-  const [listRef, onOpenChange] = useRevealSelected();
+  const [listRef, revealSelected] = useRevealSelected();
+  const {onPressStart, onOpenChange} = useFocusAfterMenu();
   const popoverClass = useLayerClass(POPOVER);
   const optionProps = focusOnReselect(session);
   // A weight the family lacks, such as one kept from another family, is named but not listed.
@@ -69,8 +75,11 @@ export function FontWeightPicker() {
     <Select lang="en" className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
         placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
         value={selected} onChange={(key) => key != null && session.setFontWeight(Number(key))}
-        onOpenChange={onOpenChange}>
-      <Button className={SELECT_BUTTON} preventFocusOnPress>
+        onOpenChange={open => {
+          revealSelected(open);
+          onOpenChange(open);
+        }}>
+      <Button className={SELECT_BUTTON} preventFocusOnPress onPressStart={onPressStart}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
@@ -151,7 +160,7 @@ export function FontSizeField() {
 
 /**
  * React Aria closes the list without a selection change when the current option is chosen again.
- * It commits on key down or pointer release. Escape leaves focus on the button.
+ * It commits on key down or pointer release. Escape leaves focus on a button that the keyboard pressed.
  */
 function focusOnReselect(session: EditorSession) {
   const onPress = (event: PressEvent) => {

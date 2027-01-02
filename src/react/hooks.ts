@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview React access to an editor session: the context that holds it, and hooks that subscribe to its
- * snapshots. Wrap components in `EditorSessionContext.Provider`; DocumentEditor does that for its own.
+ * @fileoverview React access to an editor session, its snapshots and keyboard focus. Wrap components in
+ * `EditorSessionContext.Provider`. DocumentEditor does that for its own.
  */
 import {createContext, useContext, useRef, useSyncExternalStore} from 'react';
+import type {PressEvent} from 'react-aria-components';
 import type {DocumentInfo, EditorSession, Format, Outline} from './editor_session.ts';
 
 export const EditorSessionContext = createContext<EditorSession | null>(null);
 
+/** Returns the session provided by the enclosing editor layout. */
 export function useEditorSession(): EditorSession {
   const session = useContext(EditorSessionContext);
   if (!session) {
@@ -51,4 +53,20 @@ export function useOutline(): Outline {
 export function useDocumentInfo(): DocumentInfo {
   const session = useEditorSession();
   return useSyncExternalStore(session.subscribe, session.getInfo);
+}
+
+/** Return to the text when a menu or list closes, but only if a mouse, pen or touch opened it. */
+export function useFocusAfterMenu() {
+  const session = useEditorSession();
+  const openedByPointer = useRef(false);
+  const onPressStart = ({pointerType}: PressEvent) => {
+    openedByPointer.current = pointerType === 'mouse' || pointerType === 'touch' || pointerType === 'pen';
+  };
+  const onOpenChange = (open: boolean) => {
+    if (!open && openedByPointer.current) {
+      openedByPointer.current = false;
+      session.focus();
+    }
+  };
+  return {onPressStart, onOpenChange};
 }

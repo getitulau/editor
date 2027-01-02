@@ -105,6 +105,8 @@ export class TypingHandler extends Component {
 
   /** Prepares the native input and places it beside the caret. */
   focus(): void {
+    // WebKit scrolls to the input as it takes the selection, so bring it into view first.
+    this.setInputHandlerPosition();
     this.syncInput();
     this.setInputHandlerPosition();
   }
