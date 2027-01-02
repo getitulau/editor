@@ -7,7 +7,8 @@
 import {useDocumentInfo, useFormat, useOutline} from './hooks.ts';
 import {ReadDocumentButton} from './read_document_button.tsx';
 
-const numbers = new Intl.NumberFormat();
+/** Digits and separators in the language of the words around them. */
+const numbers = new Intl.NumberFormat('en-US');
 
 /** Offers reading once the document is ready. */
 export function StatusBar() {

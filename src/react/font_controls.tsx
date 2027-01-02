@@ -10,6 +10,7 @@ import {Button, ComboBox, Input, ListBox, ListBoxItem, Popover, Select, SelectVa
 import type {PressEvent} from 'react-aria-components';
 import {useCallback, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import type {RefObject} from 'react';
+import {englishControls} from './control_locale.tsx';
 import {FONT_SIZES, describeWeight, previewStyle} from './fonts.ts';
 import {MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
 import type {EditorSession} from './editor_session.ts';
@@ -30,7 +31,7 @@ export function FontFamilyPicker() {
   const [listRef, onOpenChange] = useRevealSelected();
   const popoverClass = useLayerClass(POPOVER);
   const optionProps = focusOnReselect(session);
-  return (
+  return englishControls(
     <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
         placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} value={family?.name ?? null}
         onChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
@@ -64,7 +65,7 @@ export function FontWeightPicker() {
   const popoverClass = useLayerClass(POPOVER);
   const optionProps = focusOnReselect(session);
   // A weight the family lacks, such as one kept from another family, is named but not listed.
-  return (
+  return englishControls(
     <Select className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
         placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
         value={selected} onChange={(key) => key != null && session.setFontWeight(Number(key))}
@@ -112,7 +113,7 @@ export function FontSizeField() {
     }
   };
 
-  return (
+  return englishControls(
     <ComboBox className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue isDisabled={!ready}
         items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} value={null}
         onChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>

@@ -69,6 +69,7 @@
     --itulau-selection: #0b6e6e;
     --itulau-selection-unfocused: #7a8a90;
 
+    direction: ltr;
     color: var(--itulau-ui-text);
     font-family: var(--iu-font-sans);
     font-size: 15px;

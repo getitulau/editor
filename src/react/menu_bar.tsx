@@ -10,6 +10,7 @@ import type {Key, Selection} from 'react-aria-components';
 import {useState} from 'react';
 import type {ReactNode} from 'react';
 import {DocumentType, Identifiers} from '../index.ts';
+import {englishControls} from './control_locale.tsx';
 import {paperChoices} from './paper_sizes.ts';
 import type {Alignment} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
@@ -42,6 +43,7 @@ const ALIGNMENTS: readonly {id: Alignment, label: string}[] = [
 /** Where View and Page size fit side by side only from the edge of the window. */
 const SMALL_WINDOW = '(width < 480px) or (height < 420px)';
 
+/** The editor menus and their keyboard shortcuts. */
 export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const session = useEditorSession();
   const format = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough',
@@ -80,7 +82,7 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
 
   const formatKeys = [...TOGGLES.map(({id}) => id), ...ALIGNMENTS.map(({id}) => id), 'list', 'indent', 'outdent'];
 
-  return (
+  return englishControls(
     <nav aria-label="Menu" className={'iu:flex iu:gap-0.5 iu:border-0 iu:border-b iu:border-solid ' +
         'iu:border-hairline iu:px-3 iu:py-1'}>
       <BarMenu label="Edit" disabledKeys={[...(format.canUndo ? [] : ['undo']), ...(format.canRedo ? [] : ['redo'])]}
@@ -158,6 +160,7 @@ interface BarMenuProps {
   readonly onAction?: (key: Key) => void;
 }
 
+/** Positions a menu and leaves room beside it for a submenu in a small window. */
 function BarMenu({label, children, hasSubmenu, disabledKeys, onAction}: BarMenuProps) {
   const popoverClass = useLayerClass(hasSubmenu ? `${POPOVER} iu:[@media(height<420px)]:py-0.5` : POPOVER);
   const [smallWindow, setSmallWindow] = useState(false);

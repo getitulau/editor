@@ -20,6 +20,7 @@ interface CommandItemProps {
   readonly isDisabled?: boolean;
 }
 
+/** Shows the choice, shortcut or submenu arrow for one command. */
 export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItemProps) {
   return (
     <MenuItem id={id} textValue={label} isDisabled={isDisabled}
@@ -37,7 +38,7 @@ export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItem
           {shortcut && <Keyboard className={'iu:font-mono iu:text-[13px] iu:text-muted'}
               >{getReadableShortcut(shortcut)}</Keyboard>}
           {hasSubmenu && (
-            <span className="iu:inline-flex iu:-rotate-90 iu:text-muted iu:rtl:rotate-90">
+            <span className="iu:inline-flex iu:-rotate-90 iu:text-muted">
               <ChevronDownIcon size={16}/>
             </span>
           )}

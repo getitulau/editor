@@ -288,6 +288,56 @@ test('opens every menu below the start of its button, even with room above the e
   expect(errors).toEqual([]);
 });
 
+test.describe('English controls in a Hebrew browser', () => {
+  test.use({locale: 'he-IL'});
+
+  test('follows the visible order of the toolbar and Page size submenu', async ({page}) => {
+    const errors = await open(page);
+    const button = (name: string) => page.getByRole('button', {name, exact: true});
+    const italic = button('Italic');
+    await italic.press('ArrowRight');
+    const underline = button('Underline');
+    await expect(underline).toBeFocused();
+    expect((await underline.boundingBox())!.x).toBeGreaterThan((await italic.boundingBox())!.x);
+
+    await page.evaluate(() => document.documentElement.dir = 'rtl');
+    await expect(page.locator('.itulau-ui')).toHaveCSS('direction', 'ltr');
+    await button('View').press('Enter');
+    await page.keyboard.press('End');
+    const trigger = page.getByRole('menuitem', {name: 'Page size'});
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    const sizes = page.getByRole('menu', {name: 'Page size'});
+    await expect(sizes).toBeVisible();
+    await expect(sizes).toHaveCSS('direction', 'ltr');
+    expect((await sizes.boundingBox())!.x).toBeGreaterThan((await trigger.boundingBox())!.x);
+    await page.keyboard.press('ArrowLeft');
+    await expect(trigger).toBeFocused();
+    await expect(sizes).toBeHidden();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('English controls in an Arabic browser', () => {
+  test.use({locale: 'ar-SA'});
+
+  test('keeps the status bar and the hidden buttons of both dialogs in English', async ({page}) => {
+    const errors = await open(page, '?copies=12');
+    await expect(page.getByRole('contentinfo')).toContainText('Page 1 of 9 · 1,968 words');
+    const dismiss = page.getByRole('button', {name: 'Dismiss', exact: true});
+    await page.getByRole('button', {name: 'Read document'}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(dismiss).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', {name: 'Help', exact: true}).click();
+    await page.getByRole('menuitem', {name: 'Keyboard shortcuts'}).click();
+    await expect(page.getByRole('dialog', {name: 'Keyboard shortcuts'})).toBeVisible();
+    await expect(dismiss).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+});
+
 test('can move the pointer straight to the first page size in a short window', async ({page}) => {
   await page.setViewportSize({width: 320, height: 256});
   const errors = await open(page);

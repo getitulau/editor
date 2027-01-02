@@ -66,6 +66,9 @@ Review comments by hand. Check that each module explains its purpose and each me
   side panel. Pointer and View menu choices return focus to the document. Undo updates the controls.
   At 320×256 the tests reach the first size by moving the pointer straight from View → Page size. They
   also check that Left and Escape return to View and that the keyboard can reach and choose the last size.
+  A Hebrew browser checks that Right follows the toolbar and opens Page size. An Arabic browser checks
+  that the status bar and the hidden buttons of both dialogs are in English. The custom layout spec checks
+  the submenu inside a host with an Arabic locale.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

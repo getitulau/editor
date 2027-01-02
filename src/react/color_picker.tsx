@@ -10,6 +10,7 @@ import {Button, ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem, Dialog, D
 import type {Color} from 'react-aria-components';
 import {useEffect, useRef, useState} from 'react';
 import {toHex} from '../utils/color.ts';
+import {englishControls} from './control_locale.tsx';
 import {useEditorSession, useFormat} from './hooks.ts';
 import {HighlightIcon, NoColorIcon, TextColorIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
@@ -30,6 +31,7 @@ const DEFAULT_PICKER_COLOR = '#000000';
 /** A value that matches no swatch, for a selection without one color. */
 const NO_SWATCH = '#0000';
 
+/** Offers a palette and the system picker for text or highlighting. */
 export function ColorPicker({kind}: {readonly kind: 'text' | 'highlight'}) {
   const session = useEditorSession();
   const format = useFormat('color', 'highlight', 'ready');
@@ -57,7 +59,7 @@ export function ColorPicker({kind}: {readonly kind: 'text' | 'highlight'}) {
     apply(color);
   };
 
-  return (
+  return englishControls(
     <DialogTrigger isOpen={isOpen} onOpenChange={setOpen}>
       <TooltipTrigger delay={600}>
         <Button aria-label={label} className={`${TOOL} iu:flex-col iu:gap-0.5`} isDisabled={!format.ready}

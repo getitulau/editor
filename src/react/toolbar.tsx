@@ -14,6 +14,7 @@ import type {Key, PressEvent, Selection} from 'react-aria-components';
 import {useCallback, useMemo, useRef} from 'react';
 import type {ReactNode} from 'react';
 import {Identifiers, ParagraphDirection, getReadableShortcut} from '../index.ts';
+import {englishControls} from './control_locale.tsx';
 import type {Alignment} from './editor_session.ts';
 import {ColorPicker} from './color_picker.tsx';
 import {CommandItem} from './command_item.tsx';
@@ -54,7 +55,7 @@ export function Toolbar() {
     list} = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough', 'superscript',
         'subscript', 'align', 'direction', 'list');
 
-  return (
+  return englishControls(
     <AriaToolbar aria-label="Formatting"
         className="iu:@container iu:flex iu:flex-wrap iu:items-center iu:gap-0.5 iu:px-3 iu:py-1.5">
       <ToolButton label="Undo" shortcut={Identifiers.UNDO} isDisabled={!canUndo} onPress={() => session.undo()}>

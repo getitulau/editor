@@ -11,6 +11,7 @@ import {memo, useCallback, useEffect, useRef, useState} from 'react';
 import type {PressEvent} from 'react-aria-components';
 import {DocumentType} from '../index.ts';
 import type {CSSProperties} from 'react';
+import {englishControls} from './control_locale.tsx';
 import {paperChoices} from './paper_sizes.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
@@ -40,7 +41,7 @@ export function SidePanel() {
     }
   };
 
-  return (
+  return englishControls(
     <aside aria-labelledby="itulau-ui-side-title" className={'iu:flex iu:w-52 iu:flex-none iu:flex-col ' +
         'iu:overflow-y-auto iu:border-0 iu:border-r iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 ' +
         'iu:pt-5 iu:compact:w-auto'}>

@@ -7,6 +7,7 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 import {Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay} from 'react-aria-components';
 import {DIALOG_OVERLAY} from './classes.ts';
+import {englishControls} from './control_locale.tsx';
 import type {ReadingBlock} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession} from './hooks.ts';
 import {useLayerClass} from './theme.ts';
@@ -15,7 +16,7 @@ import {useLayerClass} from './theme.ts';
 export function ReadDocumentButton() {
   const session = useEditorSession();
   const overlayClass = useLayerClass(DIALOG_OVERLAY);
-  return (
+  return englishControls(
     <DialogTrigger onOpenChange={open => {
       if (!open) {
         session.focus();

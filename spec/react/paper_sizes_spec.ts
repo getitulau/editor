@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview A host can open a custom sheet which is wider than some of the offered sizes.
+ * @fileoverview Paper controls in a host layout, with custom page sizes and the host's language.
  */
 import {createElement} from 'react';
+import {I18nProvider} from 'react-aria-components';
 import {createRoot} from 'react-dom/client';
 import {page, userEvent} from 'vitest/browser';
 import {EditorSession, EditorSessionContext, MenuBar, PageView, SidePanel, StatusBar} from '../../src/react/index.ts';
@@ -35,6 +36,29 @@ it('shows custom paper in each control and disables sheets too small for the mar
     await expect.element(custom).toHaveAttribute('aria-checked', 'true');
     await expect.element(custom).toHaveAttribute('aria-disabled', 'true');
     await expect.element(page.getByRole('menuitemradio', {name: 'A5'})).toHaveAttribute('aria-disabled', 'true');
+  } finally {
+    root.unmount();
+    session.dispose();
+    container.remove();
+  }
+});
+
+it('opens Page size to the right in a host with an Arabic locale', async () => {
+  const session = new EditorSession({title: 'Sheet', content: [], settings: {type: 'pages'}});
+  const container = document.createElement('div');
+  container.className = 'itulau-ui';
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    const controls = createElement(EditorSessionContext.Provider, {value: session},
+        createElement(MenuBar, {onShowShortcuts: () => {}}), createElement(PageView));
+    root.render(createElement(I18nProvider, {locale: 'ar', children: controls}));
+    await waitFor(() => session.getFormat().ready);
+    await page.getByRole('button', {name: 'View', exact: true}).click();
+    await userEvent.keyboard('{End}{ArrowRight}');
+    await expect.element(page.getByRole('menu', {name: 'Page size'})).toBeVisible();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(page.getByRole('menuitem', {name: 'Page size'})).toHaveFocus();
   } finally {
     root.unmount();
     session.dispose();
