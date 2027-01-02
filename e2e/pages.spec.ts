@@ -58,6 +58,7 @@ test('names a failed font and retries opening the same document', async ({page})
 
   const view = page.getByRole('main');
   await expect(view.getByRole('alert')).toContainText('Liberation Sans');
+  await expect(view.getByRole('alert')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.itulau-line')).toHaveCount(0);
   expect(requests).toBe(2);
   await expect(view).toHaveAttribute('aria-busy', 'false');
@@ -70,6 +71,7 @@ test('names a failed font and retries opening the same document', async ({page})
   await expect(page.getByRole('contentinfo')).toContainText('words');
   await expect(view.getByRole('alert')).toHaveCount(0);
   await expect(view.getByRole('button', {name: 'Try again'})).toHaveCount(0);
+  await expect(view.locator('[lang]')).toHaveCount(0);
   await expect(page.locator('.itulau-input')).toBeFocused();
   await page.keyboard.type('X');
   expect((await texts(page))[0]).toMatch(/^XBiology/);
@@ -324,16 +326,22 @@ test.describe('English controls in an Arabic browser', () => {
 
   test('keeps the status bar and the hidden buttons of both dialogs in English', async ({page}) => {
     const errors = await open(page, '?copies=12');
-    await expect(page.getByRole('contentinfo')).toContainText('Page 1 of 9 · 1,968 words');
+    await page.evaluate(() => {
+      document.documentElement.lang = 'ar';
+    });
+    const english = page.locator(':lang(en)');
+    await expect(page.getByRole('toolbar').and(english)).toBeVisible();
+    await expect(page.getByRole('textbox', {name: 'Document text'}).and(page.locator(':lang(ar)'))).toBeVisible();
+    await expect(page.getByRole('contentinfo').and(english)).toContainText('Page 1 of 9 · 1,968 words');
     const dismiss = page.getByRole('button', {name: 'Dismiss', exact: true});
     await page.getByRole('button', {name: 'Read document'}).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(dismiss).toHaveCount(1);
+    await expect(page.getByRole('article').and(page.locator(':lang(ar)'))).toBeVisible();
+    await expect(dismiss.and(english)).toHaveCount(1);
     await page.keyboard.press('Escape');
     await page.getByRole('button', {name: 'Help', exact: true}).click();
-    await page.getByRole('menuitem', {name: 'Keyboard shortcuts'}).click();
+    await page.getByRole('menuitem', {name: 'Keyboard shortcuts'}).and(english).click();
     await expect(page.getByRole('dialog', {name: 'Keyboard shortcuts'})).toBeVisible();
-    await expect(dismiss).toHaveCount(1);
+    await expect(dismiss.and(english)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 });

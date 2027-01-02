@@ -22,9 +22,9 @@ export function ReadDocumentButton() {
         session.focus();
       }
     }}>
-      <Button className={'iu:focus-ring iu:cursor-pointer iu:rounded-sm iu:border-0 iu:bg-transparent iu:p-0 ' +
-          'iu:text-sm iu:text-accent iu:underline iu:underline-offset-2'}>Read document</Button>
-      <ModalOverlay className={overlayClass} isDismissable>
+      <Button lang="en" className={'iu:focus-ring iu:cursor-pointer iu:rounded-sm iu:border-0 iu:bg-transparent ' +
+          'iu:p-0 iu:text-sm iu:text-accent iu:underline iu:underline-offset-2'}>Read document</Button>
+      <ModalOverlay lang="en" className={overlayClass} isDismissable>
         <Modal className={'iu:w-[min(720px,90vw)] iu:overflow-hidden iu:rounded-[14px] ' +
             'iu:bg-surface iu:text-text iu:shadow-popover'}>
           <ReadingDialog/>
@@ -45,7 +45,9 @@ function ReadingDialog() {
   }, []);
   return (
     <Dialog className="iu:flex iu:max-h-[85vh] iu:flex-col iu:outline-none">
-      <article tabIndex={0} className={'iu:min-h-0 iu:overflow-auto iu:rounded-t-[14px] iu:px-6 iu:pt-6 ' +
+      {/* Use the page's language for the document, independently of the dialog's controls. */}
+      <article lang={document.documentElement.lang} tabIndex={0}
+          className={'iu:min-h-0 iu:overflow-auto iu:rounded-t-[14px] iu:px-6 iu:pt-6 ' +
           'iu:text-base iu:leading-relaxed iu:wrap-anywhere iu:whitespace-pre-wrap ' +
           'iu:focus-ring iu:focus-visible:-outline-offset-3 iu:focus-visible:shadow-none'}>
         <Heading slot="title" level={2} ref={heading} tabIndex={-1}

@@ -250,8 +250,9 @@ export function SyllabusEditor({model}) {
 - **Your own layout.** `TitleBar`, `MenuBar`, `Toolbar`, `SidePanel`, `PageView` and `StatusBar`, and the controls
   `FontFamilyPicker`, `FontWeightPicker`, `FontSizeField` and `ColorPicker`, work inside an
   `EditorSessionContext.Provider`, with a `ThemeContext.Provider` for the theme of menus and dialogs.
-  Put `.itulau-ui` on the container for these controls. The controls are in English and their arrow keys
-  follow their left-to-right layout, even on a right-to-left page. Each paragraph keeps its own direction.
+  Put `.itulau-ui` on the container for these controls. The controls mark their labels as English. Their
+  arrow keys follow their left-to-right layout, even on a right-to-left page. The text in the editor and
+  reader keeps the page language. Each paragraph keeps its own direction.
 - **Reading.** The status bar includes `ReadDocumentButton`. In a layout without the status bar, render this
   button when `useFormat('ready').ready` is true. It opens a read-only dialog with the full text. Escape and
   **Back to editing** return to the original selection and scroll position.

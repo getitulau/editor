@@ -32,14 +32,14 @@ export function FontFamilyPicker() {
   const popoverClass = useLayerClass(POPOVER);
   const optionProps = focusOnReselect(session);
   return englishControls(
-    <Select className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
+    <Select lang="en" className="iu:inline-flex iu:[&>button]:w-[160px]" aria-label="Font"
         placeholder={fontFamily ?? 'Mixed fonts'} isDisabled={!ready} value={family?.name ?? null}
         onChange={(key) => key != null && session.setFontFamily(String(key))} onOpenChange={onOpenChange}>
       <Button className={SELECT_BUTTON} preventFocusOnPress>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom start" offset={4}>
         <ListBox className={LISTBOX} items={families} ref={listRef}>
           {(family) => (
             <ListBoxItem id={family.name} textValue={family.name} className={OPTION} {...optionProps}>
@@ -66,7 +66,7 @@ export function FontWeightPicker() {
   const optionProps = focusOnReselect(session);
   // A weight the family lacks, such as one kept from another family, is named but not listed.
   return englishControls(
-    <Select className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
+    <Select lang="en" className="iu:ml-1.5 iu:inline-flex iu:[&>button]:w-[120px]" aria-label="Weight"
         placeholder={fontWeight == null ? 'Mixed' : describeWeight(fontWeight)} isDisabled={!ready || !family}
         value={selected} onChange={(key) => key != null && session.setFontWeight(Number(key))}
         onOpenChange={onOpenChange}>
@@ -74,7 +74,7 @@ export function FontWeightPicker() {
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom start" offset={4}>
         <ListBox className={LISTBOX} items={items} ref={listRef}>
           {({id, weight}) => (
             <ListBoxItem id={id} textValue={describeWeight(weight)} className={OPTION} {...optionProps}>
@@ -114,8 +114,8 @@ export function FontSizeField() {
   };
 
   return englishControls(
-    <ComboBox className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue isDisabled={!ready}
-        items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} value={null}
+    <ComboBox lang="en" className="iu:ml-1.5 iu:inline-flex" aria-label="Font size" allowsCustomValue
+        isDisabled={!ready} items={SIZE_ITEMS} inputValue={text} onInputChange={setDraft} value={null}
         onChange={(key) => key != null && commit(String(key))} onOpenChange={onOpenChange}>
       <div className={'iu:inline-flex iu:h-[34px] iu:items-center iu:rounded-lg iu:border iu:border-solid ' +
           'iu:border-control iu:bg-surface iu:focus-within:border-muted'}>
@@ -135,7 +135,7 @@ export function FontSizeField() {
             'iu:justify-center iu:rounded-r-lg iu:border-0 iu:bg-transparent iu:p-0 iu:text-muted'}
             aria-label="Font sizes"><ChevronDownIcon size={16}/></Button>
       </div>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom start" offset={4}>
         <ListBox className={LISTBOX} ref={listRef}>
           {(item: {id: string}) => (
             <ListBoxItem id={item.id} textValue={item.id} className={OPTION}>

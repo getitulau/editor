@@ -20,7 +20,7 @@ interface ShortcutsDialogProps {
 export function ShortcutsDialog({isOpen, onOpenChange}: ShortcutsDialogProps) {
   const overlayClass = useLayerClass(DIALOG_OVERLAY);
   return englishControls(
-    <ModalOverlay className={overlayClass} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable>
+    <ModalOverlay lang="en" className={overlayClass} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable>
       <Modal className={'iu:max-h-[85vh] iu:w-[min(520px,90vw)] iu:overflow-auto iu:rounded-[14px] iu:bg-surface ' +
           'iu:p-6 iu:text-text iu:shadow-popover'}>
         <Dialog className="iu:outline-none">

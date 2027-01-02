@@ -28,7 +28,8 @@ export function TitleBar({brand, theme, onThemeChange}: TitleBarProps) {
       {brand}
       <h1 className="iu:m-0 iu:truncate iu:text-lg iu:font-bold">{title}</h1>
       {englishControls(
-        <ToggleButtonGroup aria-label="Theme" className={'iu:ml-auto iu:inline-flex iu:flex-none iu:gap-0.5 ' +
+        <ToggleButtonGroup lang="en" aria-label="Theme"
+            className={'iu:ml-auto iu:inline-flex iu:flex-none iu:gap-0.5 ' +
             'iu:rounded-full iu:border iu:border-solid iu:border-hairline iu:p-[3px]'} selectionMode="single"
             disallowEmptySelection selectedKeys={[theme]}
             onSelectionChange={(keys) => onThemeChange(keys.has('dark') ? 'dark' : 'light')}>

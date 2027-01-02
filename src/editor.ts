@@ -122,6 +122,7 @@ export class Editor extends Component {
       this.fontLoadError = null;
       const element = this.getElementStrict();
       element.removeAttribute('role');
+      element.removeAttribute('lang');
       element.textContent = '';
       this.loadFonts();
     }
@@ -222,6 +223,7 @@ export class Editor extends Component {
         this.fontLoadError = error instanceof FontLoadError ? error : null;
         const element = this.getElementStrict();
         element.setAttribute('role', 'alert');
+        element.lang = 'en';
         element.textContent = this.fontLoadError ?
             `The document could not open because ${this.fontLoadError.families.join(', ')} failed to load.` :
             'The document could not open. Reload the page to try again.';

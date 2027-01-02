@@ -56,7 +56,7 @@ export function Toolbar() {
         'subscript', 'align', 'direction', 'list');
 
   return englishControls(
-    <AriaToolbar aria-label="Formatting"
+    <AriaToolbar lang="en" aria-label="Formatting"
         className="iu:@container iu:flex iu:flex-wrap iu:items-center iu:gap-0.5 iu:px-3 iu:py-1.5">
       <ToolButton label="Undo" shortcut={Identifiers.UNDO} isDisabled={!canUndo} onPress={() => session.undo()}>
         <UndoIcon/>
@@ -182,7 +182,7 @@ function AlignmentMenu() {
         </Button>
         <ToolTip label="Alignment"/>
       </TooltipTrigger>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom start" offset={4}>
         <Menu className={MENU} aria-label="Alignment" selectionMode="single" selectedKeys={align ? [align] : []}
             onAction={(key) => key === align ? session.focus() : session.setAlignment(key as Alignment)}>
           {ALIGNMENTS.map(({value, label, icon}) => <CommandItem key={value} id={value} label={label} icon={icon}/>)}
@@ -219,7 +219,7 @@ function MoreMenu() {
         </Button>
         <ToolTip label="More formatting"/>
       </TooltipTrigger>
-      <Popover className={popoverClass} placement="bottom end" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom end" offset={4}>
         <Menu className={MENU} aria-label="More formatting" onAction={key => {
           if (key === 'indent') {
             session.indent();
@@ -281,7 +281,7 @@ function useFocusAfterMenu(): [{onPressStart: (event: PressEvent) => void}, (isO
 function ToolTip({label, shortcut}: {readonly label: string, readonly shortcut?: Identifiers}) {
   const className = useLayerClass('iu:rounded-md iu:bg-tooltip iu:px-2.5 iu:py-1.5 iu:text-[13px] iu:text-on-tooltip');
   return (
-    <Tooltip className={className} offset={8}>
+    <Tooltip lang="en" className={className} offset={8}>
       {label}
       {shortcut && <kbd className="iu:ml-2 iu:font-mono iu:opacity-80">{getReadableShortcut(shortcut)}</kbd>}
     </Tooltip>

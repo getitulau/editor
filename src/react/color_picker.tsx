@@ -62,16 +62,16 @@ export function ColorPicker({kind}: {readonly kind: 'text' | 'highlight'}) {
   return englishControls(
     <DialogTrigger isOpen={isOpen} onOpenChange={setOpen}>
       <TooltipTrigger delay={600}>
-        <Button aria-label={label} className={`${TOOL} iu:flex-col iu:gap-0.5`} isDisabled={!format.ready}
+        <Button lang="en" aria-label={label} className={`${TOOL} iu:flex-col iu:gap-0.5`} isDisabled={!format.ready}
             preventFocusOnPress>
           {kind === 'text' ? <TextColorIcon size={16}/> : <HighlightIcon size={16}/>}
           <span className={'iu:h-1 iu:w-[18px] iu:rounded-xs ' +
               'iu:data-empty:shadow-[inset_0_0_0_1px_var(--itulau-ui-control-border)]'} data-empty={!shown || undefined}
               style={shown ? {backgroundColor: shown} : undefined}/>
         </Button>
-        <Tooltip className={tooltipClass} offset={8}>{label}</Tooltip>
+        <Tooltip lang="en" className={tooltipClass} offset={8}>{label}</Tooltip>
       </TooltipTrigger>
-      <Popover className={popoverClass} placement="bottom start" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom start" offset={4}>
         <Dialog className="iu:flex iu:flex-col iu:gap-2.5 iu:p-2 iu:outline-none" aria-label={label}>
           {kind === 'highlight' && (
             <Button className={'iu:focus-ring iu:inline-flex iu:cursor-pointer iu:items-center iu:gap-2 ' +

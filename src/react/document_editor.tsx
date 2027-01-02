@@ -62,15 +62,15 @@ export function DocumentEditor({model, defaultTheme = 'light', onThemeChange, br
         <ThemeContext.Provider value={theme}>
           <EditorSessionContext.Provider value={session}>
             {/* WebKit can skip native buttons during Tab navigation without an explicit tab index. */}
-            <button type="button" tabIndex={0} className={'iu:focus-ring iu:absolute iu:top-2 iu:left-2 iu:z-10 ' +
-                'iu:-translate-y-[200%] iu:rounded-lg iu:border-0 iu:bg-accent iu:px-3.5 iu:py-2 iu:font-bold ' +
-                'iu:text-on-accent iu:focus:translate-y-0'} onClick={() => session.focus()}>
+            <button lang="en" type="button" tabIndex={0} className={'iu:focus-ring iu:absolute iu:top-2 iu:left-2 ' +
+                'iu:z-10 iu:-translate-y-[200%] iu:rounded-lg iu:border-0 iu:bg-accent iu:px-3.5 iu:py-2 ' +
+                'iu:font-bold iu:text-on-accent iu:focus:translate-y-0'} onClick={() => session.focus()}>
               Skip to the document
             </button>
             {/* In compact views the tools share the document's grid row so opening them keeps the page in place. */}
             <div className={'iu:grid iu:h-full iu:grid-cols-[auto_minmax(0,1fr)] ' +
                 'iu:grid-rows-[auto_minmax(0,1fr)_auto] iu:compact:grid-rows-[auto_minmax(0,1fr)]'}>
-              <button type="button" tabIndex={0} aria-expanded={toolsOpen} aria-controls="itulau-tools"
+              <button lang="en" type="button" tabIndex={0} aria-expanded={toolsOpen} aria-controls="itulau-tools"
                   className={'iu:focus-ring iu:hidden iu:compact:flex iu:cursor-pointer iu:items-center iu:gap-1 ' +
                       'iu:border-0 iu:bg-surface iu:px-3 iu:font-bold iu:text-accent ' +
                       'iu:focus-visible:-outline-offset-4 iu:aria-expanded:[&>svg]:rotate-180'}

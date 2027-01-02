@@ -83,7 +83,7 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const formatKeys = [...TOGGLES.map(({id}) => id), ...ALIGNMENTS.map(({id}) => id), 'list', 'indent', 'outdent'];
 
   return englishControls(
-    <nav aria-label="Menu" className={'iu:flex iu:gap-0.5 iu:border-0 iu:border-b iu:border-solid ' +
+    <nav lang="en" aria-label="Menu" className={'iu:flex iu:gap-0.5 iu:border-0 iu:border-b iu:border-solid ' +
         'iu:border-hairline iu:px-3 iu:py-1'}>
       <BarMenu label="Edit" disabledKeys={[...(format.canUndo ? [] : ['undo']), ...(format.canRedo ? [] : ['redo'])]}
           onAction={(key) => key === 'undo' ? session.undo() : key === 'redo' ? session.redo() : undefined}>
@@ -105,7 +105,7 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
         <Separator className={`${MENU_SEPARATOR} iu:[@media(height<420px)]:my-0`}/>
         <SubmenuTrigger>
           <CommandItem id="page-size" label="Page size" isDisabled={!format.ready}/>
-          <Popover className={popoverClass} offset={4}>
+          <Popover lang="en" className={popoverClass} offset={4}>
             <Menu className={PAGE_MENU} selectionMode="single" shouldCloseOnSelect
                 selectedKeys={[paperName]} disabledKeys={papers.disabled}
                 onAction={key => {
@@ -171,7 +171,7 @@ function BarMenu({label, children, hasSubmenu, disabledKeys, onAction}: BarMenuP
           'iu:px-2.5 iu:data-hovered:bg-hover iu:data-pressed:bg-selected iu:aria-expanded:bg-selected'}
           >{label}</Button>
       {/* Above the button, the path to the top of a tall submenu stays clear of the other choices. */}
-      <Popover className={popoverClass} placement={crowded ? 'top' : 'bottom start'} offset={4}
+      <Popover lang="en" className={popoverClass} placement={crowded ? 'top' : 'bottom start'} offset={4}
           containerPadding={crowded ? 4 : undefined}>
         <Menu className={hasSubmenu ? PAGE_MENU : MENU} aria-label={label} disabledKeys={disabledKeys}
             onAction={onAction}>

@@ -27,7 +27,7 @@ export function PageView() {
         <div className="iu:px-2 iu:pt-7 iu:pb-10 iu:compact:pt-0">
           <div ref={mountRef}/>
           {loadFailed && session.getFontLoadError() && (
-            <button type="button" onClick={() => session.retryFontLoad()}
+            <button lang="en" type="button" onClick={() => session.retryFontLoad()}
                 className={'iu:focus-ring iu:mt-3 iu:cursor-pointer iu:rounded-lg iu:border iu:border-solid ' +
                     'iu:border-control iu:bg-surface iu:px-3 iu:py-2 iu:text-text iu:hover:bg-hover'}>
               Try again

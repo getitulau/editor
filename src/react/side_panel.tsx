@@ -42,7 +42,7 @@ export function SidePanel() {
   };
 
   return englishControls(
-    <aside aria-labelledby="itulau-ui-side-title" className={'iu:flex iu:w-52 iu:flex-none iu:flex-col ' +
+    <aside lang="en" aria-labelledby="itulau-ui-side-title" className={'iu:flex iu:w-52 iu:flex-none iu:flex-col ' +
         'iu:overflow-y-auto iu:border-0 iu:border-r iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 ' +
         'iu:pt-5 iu:compact:w-auto'}>
       <h2 id="itulau-ui-side-title" className={PANEL_TITLE}>Document</h2>
@@ -102,7 +102,7 @@ function PaperSizePicker({onPressUp}: {readonly onPressUp: (event: PressEvent) =
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
-      <Popover className={popoverClass} placement="bottom end" offset={4}>
+      <Popover lang="en" className={popoverClass} placement="bottom end" offset={4}>
         <ListBox className={LISTBOX}>
           {names.map(id => (
             <ListBoxItem key={id} id={id} textValue={id} className={OPTION} onPressUp={onPressUp}>
