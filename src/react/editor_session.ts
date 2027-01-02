@@ -115,6 +115,9 @@ interface ParagraphSummary {
   readonly characters: number;
 }
 
+/** Display unit for the paper controls. Document measurements are always in inches. */
+export type PageUnit = 'in' | 'mm';
+
 /** Page margins, in inches. */
 export interface Margins {
   readonly top: number;
@@ -130,9 +133,11 @@ export interface DocumentInfo {
   /** The page size, in inches. */
   readonly pageWidth: number;
   readonly pageHeight: number;
-  /** The name of the paper size, or 'Custom' for explicit dimensions. */
+  /** The name of the paper in either orientation, or 'Custom' if no preset matches. */
   readonly paperName: string;
   readonly margins: Margins;
+  /** A session preference outside the saved page settings and undo history. */
+  readonly pageUnit: PageUnit;
 }
 
 const INITIAL_FORMAT: Format = {
@@ -257,6 +262,14 @@ export class EditorSession {
     this.fontFamilies = getFontFamilies(configuration);
     env.fonts.Custom = configuration;
     this.notify();
+  }
+
+  /** Show measurements in this unit until the session ends. */
+  setPageUnit(pageUnit: PageUnit): void {
+    if (pageUnit !== this.info.pageUnit) {
+      this.info = {...this.info, pageUnit};
+      this.notify();
+    }
   }
 
   /** Apply one undoable page change. Invalid settings leave the document and its history alone. */
@@ -413,7 +426,7 @@ export class EditorSession {
       this.styleListeners.push({type, listener});
     }
     listen(this.editor, EditorEventType.PAGE_SETTINGS_CHANGED, () => {
-      this.info = this.readInfo();
+      this.info = this.readInfo(this.info.pageUnit);
       this.format = {...this.format, version: this.format.version + 1, ...this.readPages()};
       this.notify();
     });
@@ -433,7 +446,7 @@ export class EditorSession {
   }
 
   /** Read the dimensions and layout shown by document controls. */
-  private readInfo(): DocumentInfo {
+  private readInfo(pageUnit: PageUnit = 'in'): DocumentInfo {
     const document = this.editor.getDocument();
     const settings = document.getDocumentSettings();
     return {
@@ -443,6 +456,7 @@ export class EditorSession {
       pageHeight: settings.getPageHeightInch(),
       paperName: settings.getPaperSizeName(),
       margins: settings.getMargins(),
+      pageUnit,
     };
   }
 

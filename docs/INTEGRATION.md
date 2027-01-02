@@ -93,8 +93,13 @@ where it is. Call `session.focus()` if a control should return the keyboard to t
 The promise resolves to `true` after queued edits finish, including when the settings already match.
 It returns `false` if the document is unavailable or the [settings](DOCUMENT_FORMAT.md#settings) do
 not fit. An invalid request changes nothing. To follow changes including Undo and Redo, listen for
-`EditorEventType.PAGE_SETTINGS_CHANGED` or read `useDocumentInfo()` in React. A custom sheet has
-`paperName` equal to `'Custom'` and its dimensions in `pageWidth` and `pageHeight`.
+`EditorEventType.PAGE_SETTINGS_CHANGED` or read `useDocumentInfo()` in React. The info includes
+`pageWidth` and `pageHeight` in inches. Its `paperName` gives the preset name in either orientation,
+or `'Custom'` when the dimensions match no preset.
+
+The display unit belongs to the session. Read `pageUnit` from the info and call
+`session.setPageUnit('mm')` for millimeters or `session.setPageUnit('in')` for inches, the default.
+The unit does not affect the saved model or undo history.
 
 ## Configuring fonts
 
@@ -253,6 +258,10 @@ export function SyllabusEditor({model}) {
   Put `.itulau-ui` on the container for these controls. The controls mark their labels as English. Their
   arrow keys follow their left-to-right layout, even on a right-to-left page. The text in the editor and
   reader keeps the page language. Each paragraph keeps its own direction.
+- **Page setup.** Open the dialog from the Document panel or **View → Page size → Page setup…**.
+  In your own layout, render `<PageSetupDialog onClose={close}/>` when the document is ready and the user
+  opens the dialog. Remove it in `close` and return focus to the control or the document. Apply or Enter
+  saves all changes in one step. Escape, Cancel and Close discard the draft. Clicking outside leaves it open.
 - **Reading.** The status bar includes `ReadDocumentButton`. In a layout without the status bar, render this
   button when `useFormat('ready').ready` is true. It opens a read-only dialog with the full text. Escape and
   **Back to editing** return to the original selection and scroll position.

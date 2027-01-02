@@ -67,8 +67,14 @@ Review comments by hand. Check that each module explains its purpose and each me
   At 320×256 the tests reach the first size by moving the pointer straight from View → Page size. They
   also check that Left and Escape return to View and that the keyboard can reach and choose the last size.
   A Hebrew browser checks that Right follows the toolbar and opens Page size. An Arabic browser checks
-  that the status bar and the hidden buttons of both dialogs are in English. The custom layout spec checks
-  the submenu inside a host with an Arabic locale.
+  that the status bar and the hidden buttons in the reader and shortcut dialogs are in English.
+  The custom layout spec checks the submenu inside a host with an Arabic locale and Page setup inside a
+  host's form.
+- `e2e/page_setup.spec.ts` opens Page setup from the panel and the menu. It checks keyboard focus, decimal
+  commas, corrections, cancellation, landscape paper, changing units and Undo. Repeat at 320×256 with a
+  screen reader. Check that the four fields are grouped under Margins and that finishing a field announces
+  the available text area. Enter a margin that leaves too little room. Listen for the error, press Apply
+  and check that focus goes to the invalid field. Correct it and press Apply once.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).

@@ -32,10 +32,10 @@ export const PAGE_SETTINGS_CHANGED = 'pagesettingschanged';
 const DEFAULT_MARGINS: Required<PageMarginsModel> = {top: 1, right: 1, bottom: 1, left: 1};
 
 /** Limits in inches. The same settings must also fit when switching from flow to pages. */
-const MAX_SIDE = 22;
-const MIN_TEXT = 1;
+export const MAX_SIDE = 22;
+export const MIN_TEXT = 1;
 /** Decimal margins that fit exactly can come out a hair too large in binary. */
-const ROUNDING = 1e-9;
+export const ROUNDING = 1e-9;
 
 /** A sheet must leave room for text on both axes. */
 export function fitsPaper(size: PaperSizeModel, margins: Required<PageMarginsModel>): boolean {
@@ -124,10 +124,17 @@ export class DocumentSettings {
   }
 
   /**
-   * @return The paper name or Custom for explicit dimensions.
+   * @return The matching paper name in either orientation, or Custom for other dimensions.
    */
   getPaperSizeName(): string {
-    return typeof this.paperSize === 'string' ? this.paperSize : 'Custom';
+    if (typeof this.paperSize === 'string') {
+      return this.paperSize;
+    }
+    const {width, height} = this.pageSize;
+    return Object.keys(PaperSize).find(name => {
+      const size = PaperSize[name];
+      return size.width === Math.min(width, height) && size.height === Math.max(width, height);
+    }) ?? 'Custom';
   }
 
   /**

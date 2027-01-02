@@ -12,11 +12,13 @@ import type {PressEvent} from 'react-aria-components';
 import {DocumentType} from '../index.ts';
 import type {CSSProperties} from 'react';
 import {englishControls} from './control_locale.tsx';
-import {paperChoices} from './paper_sizes.ts';
+import {paperChoices, paperSetting} from './paper_sizes.ts';
+import {PageSetupDialog} from './page_setup_dialog.tsx';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
-import type {Margins} from './editor_session.ts';
+import {dimension} from './page_measurements.ts';
+import type {Margins, PageUnit} from './editor_session.ts';
 import {CHECK, LISTBOX, OPTION, OPTION_LABEL, PANEL_TITLE, POPOVER, QUIET_SELECT_BUTTON, SELECT_VALUE}
   from './classes.ts';
 
@@ -31,8 +33,9 @@ const OVERSCAN_ROWS = 4;
 /** Shows the layout, paper size and page navigation for the current document. */
 export function SidePanel() {
   const session = useEditorSession();
+  const [setupOpen, setSetupOpen] = useState(false);
   const {ready} = useFormat('ready');
-  const {pageless, pageWidth, pageHeight, margins} = useDocumentInfo();
+  const {pageless, pageWidth, pageHeight, margins, pageUnit} = useDocumentInfo();
 
   // Keyboard and screen reader users stay on the control they chose.
   const returnToText = ({pointerType}: PressEvent) => {
@@ -61,7 +64,7 @@ export function SidePanel() {
             'iu:border-0 iu:bg-transparent iu:text-muted iu:data-hovered:text-text iu:data-selected:bg-selected ' +
             'iu:data-selected:font-bold iu:data-selected:text-accent'}>Flow</ToggleButton>
       </ToggleButtonGroup>
-      <dl className="iu:mx-0 iu:mt-3 iu:mb-5 iu:border-0 iu:border-b iu:border-solid iu:border-hairline iu:pb-3">
+      <dl className="iu:mx-0 iu:mt-3 iu:mb-2">
         <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
             'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
           <dt id="itulau-ui-paper-label">Page size</dt>
@@ -72,12 +75,21 @@ export function SidePanel() {
           <dt>Orientation</dt>
           <dd>{pageWidth > pageHeight ? 'Landscape' : 'Portrait'}</dd>
         </div>
-        <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
-            'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
-          <dt>Margins</dt>
-          <dd>{describeMargins(margins)}</dd>
-        </div>
+        <MarginSummary margins={margins} unit={pageUnit}/>
       </dl>
+      <div className="iu:mb-4 iu:border-0 iu:border-b iu:border-solid iu:border-hairline iu:pb-4">
+        <Button isDisabled={!ready} onPress={() => setSetupOpen(true)}
+            className={'iu:focus-ring iu:flex iu:h-10 iu:w-full iu:cursor-pointer iu:items-center iu:justify-center ' +
+                'iu:gap-2 iu:rounded-lg iu:border iu:border-solid iu:border-control iu:bg-surface iu:font-bold ' +
+                'iu:text-accent iu:data-hovered:bg-hover iu:data-disabled:opacity-50'}>
+          <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true">
+            <rect x="4.5" y="2.5" width="15" height="19" rx="2" strokeWidth="1.8"/>
+            <rect x="8" y="6" width="8" height="12" strokeDasharray="2 2" strokeWidth="1.4"/>
+          </svg>
+          Page setup…
+        </Button>
+        {setupOpen && <PageSetupDialog onClose={() => setSetupOpen(false)}/>}
+      </div>
       {!pageless && <PageThumbnails aspect={pageHeight / pageWidth}/>}
     </aside>
   );
@@ -88,14 +100,14 @@ function PaperSizePicker({onPressUp}: {readonly onPressUp: (event: PressEvent) =
   const session = useEditorSession();
   const {ready} = useFormat('ready');
   const info = useDocumentInfo();
-  const {names, disabled} = paperChoices(info);
+  const {names, disabled, landscape} = paperChoices(info);
   const popoverClass = useLayerClass(POPOVER);
   return (
     <Select className="iu:inline-flex" aria-labelledby="itulau-ui-paper-label"
         isDisabled={!ready} value={info.paperName} disabledKeys={disabled}
         onChange={key => {
           if (key != null) {
-            void session.setPageSettings({paperSize: String(key)});
+            void session.setPageSettings({paperSize: paperSetting(String(key), landscape)});
           }
         }}>
       <Button className={QUIET_SELECT_BUTTON}>
@@ -212,11 +224,25 @@ const Thumbnail = memo(function Thumbnail({index, current, onSelect}: ThumbnailP
   );
 });
 
-/** @return The margins as text: one value when all four are the same. */
-function describeMargins({top, right, bottom, left}: Margins): string {
-  const inches = (value: number) => `${Number(value.toFixed(2))} in`;
-  if (top === right && right === bottom && bottom === left) {
-    return inches(top);
-  }
-  return `${inches(top)}, ${inches(right)}, ${inches(bottom)}, ${inches(left)}`;
+/** Give unequal margins their side names in the same order as the fields in Page setup. */
+function MarginSummary({margins, unit}: {margins: Margins, unit: PageUnit}) {
+  const {top, bottom, left, right} = margins;
+  const equal = top === bottom && top === left && top === right;
+  const show = (value: number) => `${dimension(value, unit)} ${unit}`;
+  return (
+    <div className={equal ? 'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3' : 'iu:py-2'}>
+      <dt className="iu:text-muted">Margins</dt>
+      <dd className="iu:m-0 iu:tabular-nums">
+        {equal ? show(top) : (
+          <dl className={'iu:m-0 iu:mt-1 iu:grid iu:gap-1 iu:[&_div]:flex iu:[&_div]:justify-between ' +
+              'iu:[&_dd]:m-0'}>
+            <div><dt>Top</dt><dd>{show(top)}</dd></div>
+            <div><dt>Bottom</dt><dd>{show(bottom)}</dd></div>
+            <div><dt>Left</dt><dd>{show(left)}</dd></div>
+            <div><dt>Right</dt><dd>{show(right)}</dd></div>
+          </dl>
+        )}
+      </dd>
+    </div>
+  );
 }

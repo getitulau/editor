@@ -8,10 +8,12 @@
 import {Button, Menu, MenuSection, MenuTrigger, Popover, Separator, SubmenuTrigger} from 'react-aria-components';
 import type {Key, Selection} from 'react-aria-components';
 import {useState} from 'react';
+import {flushSync} from 'react-dom';
 import type {ReactNode} from 'react';
 import {DocumentType, Identifiers} from '../index.ts';
 import {englishControls} from './control_locale.tsx';
-import {paperChoices} from './paper_sizes.ts';
+import {paperChoices, paperSetting} from './paper_sizes.ts';
+import {PageSetupDialog} from './page_setup_dialog.tsx';
 import type {Alignment} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CommandItem} from './command_item.tsx';
@@ -46,6 +48,7 @@ const SMALL_WINDOW = '(width < 480px) or (height < 420px)';
 /** The editor menus and their keyboard shortcuts. */
 export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const session = useEditorSession();
+  const [setupOpen, setSetupOpen] = useState(false);
   const format = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough',
       'superscript', 'subscript', 'align', 'list');
   const info = useDocumentInfo();
@@ -106,13 +109,21 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
         <SubmenuTrigger>
           <CommandItem id="page-size" label="Page size" isDisabled={!format.ready}/>
           <Popover lang="en" className={popoverClass} offset={4}>
-            <Menu className={PAGE_MENU} selectionMode="single" shouldCloseOnSelect
-                selectedKeys={[paperName]} disabledKeys={papers.disabled}
-                onAction={key => {
-                  void session.setPageSettings({paperSize: String(key)});
-                  session.focus();
-                }}>
-              {papers.names.map(name => <CommandItem key={name} id={name} label={name}/>)}
+            <Menu className={PAGE_MENU} onAction={key => {
+              if (key === 'setup') {
+                setSetupOpen(true);
+              } else {
+                void session.setPageSettings({paperSize: paperSetting(String(key), papers.landscape)});
+                session.focus();
+              }
+            }}>
+              <MenuSection selectionMode="single" shouldCloseOnSelect selectedKeys={[paperName]}>
+                {papers.names.map(name => (
+                  <CommandItem key={name} id={name} label={name} isDisabled={papers.disabled.includes(name)}/>
+                ))}
+              </MenuSection>
+              <Separator className={MENU_SEPARATOR}/>
+              <CommandItem id="setup" label="Page setup…" inset/>
             </Menu>
           </Popover>
         </SubmenuTrigger>
@@ -140,14 +151,19 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
           <CommandItem id="list" label="Bulleted list"/>
         </MenuSection>
         <MenuSection>
-          <CommandItem id="indent" label="Increase indent" shortcut={Identifiers.INCREASE_INDENT}/>
-          <CommandItem id="outdent" label="Decrease indent" shortcut={Identifiers.DECREASE_INDENT}/>
+          <CommandItem id="indent" label="Increase indent" shortcut={Identifiers.INCREASE_INDENT} inset/>
+          <CommandItem id="outdent" label="Decrease indent" shortcut={Identifiers.DECREASE_INDENT} inset/>
         </MenuSection>
       </BarMenu>
 
       <BarMenu label="Help" onAction={() => onShowShortcuts()}>
         <CommandItem id="shortcuts" label="Keyboard shortcuts"/>
       </BarMenu>
+      {setupOpen && <PageSetupDialog onClose={() => {
+        // After an asynchronous Apply the dialog can still trap focus on the next frame in Firefox.
+        flushSync(() => setSetupOpen(false));
+        session.focus();
+      }}/>}
     </nav>
   );
 }

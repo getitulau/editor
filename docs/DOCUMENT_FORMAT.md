@@ -44,7 +44,8 @@ paragraph. The selection, scroll position and undo history belong to the editing
 
 The paper names are `"Letter"` (8.5 × 11 in), `"Legal"` (8.5 × 14 in), `"Pocket Book"` (4.25 × 6.87 in),
 `"A3"` (297 × 420 mm), `"A4"` (210 × 297 mm) and `"A5"` (148 × 210 mm). Use a custom size with the
-larger dimension first for landscape.
+larger dimension first for landscape. For example, a sheet 11 inches wide and 8.5 inches tall is shown
+as Letter and saved with both dimensions. The unit chosen in Page setup belongs to the editing session.
 
 Each side can be up to 22 inches. Margins must be nonnegative and leave at least 1 inch of text in each
 direction. Flow keeps these settings for the return to pages. An unknown or missing paper size opens

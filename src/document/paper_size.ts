@@ -17,7 +17,7 @@ export class PaperSizeModel {
 }
 
 /** Millimeters in an inch. */
-const MM_PER_INCH = 25.4;
+export const MM_PER_INCH = 25.4;
 
 /** Paper size of a document that sets none, or a name not in PaperSize. */
 export const DEFAULT_PAPER_SIZE = 'Letter';

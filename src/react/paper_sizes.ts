@@ -2,17 +2,30 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Paper choices shared by the View menu and side panel. A custom sheet is shown only while in use.
+ * @fileoverview Presets for the paper controls. A landscape sheet uses the preset with its sides exchanged.
  */
 import {PaperSize} from '../index.ts';
+import type {PaperSizeModel} from '../index.ts';
 import {fitsPaper} from '../document/document_settings.ts';
 import type {DocumentInfo} from './editor_session.ts';
 
-const PAPERS = Object.keys(PaperSize);
+export const PAPERS = Object.keys(PaperSize);
 
-/** Show the current size and disable sizes too small for the document's margins. */
-export function paperChoices({paperName, margins}: DocumentInfo) {
-  const names = Object.hasOwn(PaperSize, paperName) ? PAPERS : [paperName, ...PAPERS];
-  const disabled = names.filter(name => !PaperSize[name] || !fitsPaper(PaperSize[name], margins));
-  return {names, disabled};
+/** Keep the orientation when choosing a different preset. */
+export function orientedPaper(name: string, landscape: boolean): PaperSizeModel {
+  const size = PaperSize[name];
+  return landscape ? {width: size.height, height: size.width} : size;
+}
+
+/** Save portrait presets by name and landscape sheets by their dimensions. */
+export function paperSetting(name: string, landscape: boolean): string | PaperSizeModel {
+  return landscape ? orientedPaper(name, true) : name;
+}
+
+/** Disable presets that cannot hold the current margins. Only the dialog can edit a custom size. */
+export function paperChoices({paperName, margins, pageWidth, pageHeight}: DocumentInfo) {
+  const landscape = pageWidth > pageHeight;
+  const names = paperName === 'Custom' ? [paperName, ...PAPERS] : PAPERS;
+  const disabled = names.filter(name => name === 'Custom' || !fitsPaper(orientedPaper(name, landscape), margins));
+  return {names, disabled, landscape};
 }

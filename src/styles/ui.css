@@ -25,6 +25,10 @@
   }
 }
 
+/* A small page setup dialog puts the text dimensions beside its actions. */
+@custom-variant setup-narrow (@media (width < 656px) or (height < 531px));
+@custom-variant setup-short (@media (height < 371px));
+
 @theme inline {
   --color-ground: var(--itulau-ui-ground);
   --color-surface: var(--itulau-ui-surface);
@@ -33,6 +37,7 @@
   --color-text: var(--itulau-ui-text);
   --color-muted: var(--itulau-ui-muted);
   --color-hairline: var(--itulau-ui-hairline);
+  --color-error: var(--itulau-ui-error);
   --color-control: var(--itulau-ui-control-border);
   --color-accent: var(--itulau-ui-accent);
   --color-on-accent: var(--itulau-ui-on-accent);
@@ -53,7 +58,8 @@
     --itulau-ui-text: #0e1a24;
     --itulau-ui-muted: #56656c;
     --itulau-ui-hairline: #dbe4e3;
-    --itulau-ui-control-border: #c8d3d3;
+    --itulau-ui-control-border: #7a8a8c;
+    --itulau-ui-error: #b42318;
     --itulau-ui-accent: #0b5e5e;
     --itulau-ui-on-accent: #fff;
     --itulau-ui-focus-outline: #0e1a24;
@@ -62,6 +68,11 @@
     --itulau-ui-on-tooltip: #f2f6f6;
     --itulau-ui-shadow: 0 10px 30px rgb(14 26 36 / 0.14), 0 1px 3px rgb(14 26 36 / 0.08);
     --itulau-ui-thumbnail-line: #b9c5c6;
+
+    /* The sheet in Page setup stays light in both themes, like the pages. */
+    --itulau-ui-sheet-margin: #e1efed;
+    --itulau-ui-sheet-outline: #19706e;
+    --itulau-ui-sheet-error: #b42318;
 
     /* The editor's own variables, for the pages in this interface. */
     --itulau-paper: #fff;
@@ -84,7 +95,8 @@
     --itulau-ui-text: #e6eef0;
     --itulau-ui-muted: #9fb0b5;
     --itulau-ui-hairline: #2a3a47;
-    --itulau-ui-control-border: #3a4b58;
+    --itulau-ui-control-border: #6b7e8b;
+    --itulau-ui-error: #ffb4ac;
     --itulau-ui-accent: #8fd6cb;
     --itulau-ui-on-accent: #0e1a24;
     --itulau-ui-focus-outline: #ffc83d;

@@ -75,7 +75,7 @@ describe('DocumentSettings', () => {
     }
     copy.paperSize.height = 10;
     copy.margins!.right = 1;
-    expect(settings.getPaperSizeName()).toBe('Custom');
+    expect(settings.getPaperSizeName()).toBe('Letter');
     expect(settings.getContentWidthPixel()).toBe(936);
     expect(settings.toModel()).toEqual({
       type: 'pages', paperSize: {width: 11, height: 8.5}, margins: {top: 1, bottom: 1, left: 1, right: 0.25},

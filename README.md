@@ -49,6 +49,8 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 
 ### Interface
 - **A ready-made editor for React**: title bar, menu bar, toolbar with font, weight, size, colors, alignment, direction, lists and indent that folds into menus when narrow, a side panel with the layout, paper and page thumbnails, and a status bar, in light and dark themes, built on React Aria Components
+- **Page setup** lets you choose a paper size, turn the sheet and set margins in inches or millimeters.
+  Open it from the Document panel or **View → Page size**. One Undo restores the previous settings.
 - **Read document** opens the full text and nested lists in a dialog. Close it to return to your editing position.
 - **Parts and hooks** for a layout of your own
 

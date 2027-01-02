@@ -18,10 +18,12 @@ interface CommandItemProps {
   readonly shortcut?: Identifiers;
   readonly icon?: ReactNode;
   readonly isDisabled?: boolean;
+  /** Lines up a plain command with the choices in the same menu. */
+  readonly inset?: boolean;
 }
 
 /** Shows the choice, shortcut or submenu arrow for one command. */
-export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItemProps) {
+export function CommandItem({id, label, shortcut, icon, isDisabled, inset}: CommandItemProps) {
   return (
     <MenuItem id={id} textValue={label} isDisabled={isDisabled}
         className={'iu:flex iu:min-h-8 iu:cursor-default iu:items-center iu:gap-2.5 ' +
@@ -30,7 +32,7 @@ export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItem
       {({hasSubmenu, isSelected, selectionMode}) => (
         <>
           {/* Reserve the check mark's space to line up labels across sections. */}
-          {(selectionMode !== 'none' || icon || hasSubmenu) && (
+          {(selectionMode !== 'none' || icon || hasSubmenu || inset) && (
             <span className="iu:inline-flex iu:w-5 iu:flex-none iu:text-accent">{isSelected && <CheckIcon/>}</span>
           )}
           {icon && <span className="iu:inline-flex iu:flex-none">{icon}</span>}

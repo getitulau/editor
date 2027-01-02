@@ -386,6 +386,10 @@ test('keeps the Page size submenu on screen and usable by keyboard at 320×256',
   await expect(sizes.getByRole('menuitemradio')).toHaveText(['Pocket Book', 'A5', 'A4', 'A3', 'Letter', 'Legal']);
   await expect(sizes.getByRole('menuitemradio', {name: 'Letter'})).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('End');
+  await expect(sizes.getByRole('menuitem', {name: 'Page setup…'})).toBeFocused();
+  const start = async (name: string) => (await sizes.getByText(name, {exact: true}).boundingBox())!.x;
+  expect(await start('Page setup…')).toBe(await start('Letter'));
+  await page.keyboard.press('ArrowUp');
   const legal = sizes.getByRole('menuitemradio', {name: 'Legal'});
   await expect(legal).toBeFocused();
   await expect(legal).toBeInViewport({ratio: 1});

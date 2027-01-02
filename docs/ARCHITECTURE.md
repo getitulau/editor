@@ -251,6 +251,10 @@ the paper name or custom dimensions.
 
 ## Changing the page
 
+Page setup keeps a draft until Apply. Untouched measurements stay in inches so a unit change cannot
+round the document to the values shown in the fields. The session remembers the display unit. The
+quick paper choices preserve the orientation and disable sheets that cannot fit the current margins.
+
 `PageSettingsCommand` merges the supplied fields with the settings in effect when the command runs.
 If they need any loading defaults to fit, the command rejects the whole change. An identical request
 succeeds without changing the history. The command saves both sets of settings and both selection ends

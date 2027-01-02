@@ -14,6 +14,7 @@ export {MenuBar} from './menu_bar.tsx';
 export {ThemeContext} from './theme.ts';
 export type {Theme} from './theme.ts';
 export {Toolbar} from './toolbar.tsx';
+export {PageSetupDialog} from './page_setup_dialog.tsx';
 export {SidePanel} from './side_panel.tsx';
 export {PageView} from './page_view.tsx';
 export {StatusBar} from './status_bar.tsx';
@@ -24,6 +25,6 @@ export type {FontFamily} from './fonts.ts';
 export {FontFamilyPicker, FontSizeField, FontWeightPicker} from './font_controls.tsx';
 
 export {EditorSession, MAX_FONT_SIZE, MIN_FONT_SIZE} from './editor_session.ts';
-export type {Alignment, DocumentInfo, Format, Margins, Mixed, Outline, OutlineItem, ReadingBlock}
+export type {Alignment, DocumentInfo, Format, Margins, Mixed, Outline, OutlineItem, PageUnit, ReadingBlock}
   from './editor_session.ts';
 export {EditorSessionContext, useDocumentInfo, useEditorSession, useFormat, useOutline} from './hooks.ts';

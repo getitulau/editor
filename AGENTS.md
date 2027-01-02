@@ -138,7 +138,7 @@ Update this section whenever the commands change.
   with `npx playwright install firefox webkit`.
 - `npm run bench` runs the benchmarks in `bench/` on a build served on a free port. `--url` compares sites
   and `--layout flow` opens the flow layout.
-- Baseline: 1,051 specs in 60 files and 370 interface runs for 256 tests. The scrolling tests run again in a
+- Baseline: 1,056 specs in 61 files and 378 interface runs for 264 tests. The scrolling tests run again in a
   1076×700 window. `npm run test:coverage` reports engine coverage. The interface tests cover `src/react/`.
 - `.github/workflows/ci.yml` runs lint, the typecheck, the specs, the build and the interface tests on each push to
   `main` and every pull request. `.github/workflows/pages.yml` publishes the example site to GitHub Pages when started

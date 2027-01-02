@@ -152,6 +152,21 @@ describe('EditorSession', () => {
     expect(session.getFormat().align).toBe('left');
   });
 
+  it('keeps the page unit for the session without saving it in the model or history', async () => {
+    await open('A4');
+    const before = session.toModel();
+    expect(session.getInfo().pageUnit).toBe('in');
+    session.setPageUnit('mm');
+    expect(session.toModel()).toEqual(before);
+    expect(session.getFormat().canUndo).toBe(false);
+    await session.setPageSettings({paperSize: 'Letter'});
+    expect(session.getInfo().pageUnit).toBe('mm');
+    session.undo();
+    await waitFor(() => session.getInfo().paperName === 'A4');
+    expect(session.getInfo().pageUnit).toBe('mm');
+    expect(session.toModel()).toEqual(before);
+  });
+
   it('rejects an unknown paper without changing the current sheet', async () => {
     await open('A4');
     expect(await session.setPageSettings({paperSize: 'B5'})).toBe(false);
@@ -193,7 +208,7 @@ describe('EditorSession', () => {
     expect(await Promise.all([flow, custom])).toEqual([true, true]);
     const info = session.getInfo();
     expect(info).toMatchObject({
-      pageless: true, paperName: 'Custom', pageWidth: 11, pageHeight: 8.5,
+      pageless: true, paperName: 'Letter', pageWidth: 11, pageHeight: 8.5,
       margins: {top: 1, right: 0.5, bottom: 1, left: 2},
     });
     expect(await session.setPageSettings({paperSize: 'A4', margins: {left: 7}})).toBe(false);
@@ -207,7 +222,7 @@ describe('EditorSession', () => {
     expect(await session.setPageSettings({margins: {left: 2}})).toBe(true);
     expect(session.getFormat().canRedo).toBe(true);
     session.redo();
-    await waitFor(() => session.getInfo().paperName === 'Custom');
+    await waitFor(() => session.getInfo().pageWidth === 11);
     expect(session.getInfo()).toEqual(info);
   });
 
