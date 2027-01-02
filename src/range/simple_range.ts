@@ -5,8 +5,18 @@
  * @fileoverview A document range as plain numbers: top-level node indexes and offsets in those nodes. It
  * names a range without measuring anything, as for the text an input method replaces.
  */
+import type {Document} from '../document/document.ts';
+import type {Range} from './range.ts';
 
 export class SimpleRange {
+  /** Capture both ends in selection order, independent of the lines and nodes that hold them. */
+  static fromRange(document: Document, range: Range): SimpleRange {
+    const start = range.getStartRangeOffset().getNodeOffsetInfo();
+    const end = range.getEndRangeOffset().getNodeOffsetInfo();
+    return new SimpleRange(document.indexOfNode(start.getRootNode()), document.indexOfNode(end.getRootNode()),
+        start.getRootNodeOffset(), end.getRootNodeOffset());
+  }
+
   startNodeIndex: number;
 
   endNodeIndex: number;

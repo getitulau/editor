@@ -14,6 +14,11 @@ const editor = new Editor(model);
 listen(editor, EditorEventType.READY, () => editor.getDocument().getNodeCount());
 const session = new EditorSession(model);
 session.getFormat();
+listen(editor, EditorEventType.PAGE_SETTINGS_CHANGED, () => editor.getDocument().getDocumentSettings());
+const changed: Promise<boolean> = editor.setPageSettings({margins: {left: 0.5}});
+void session.setPageSettings({type: DocumentType.PAGELESS, paperSize});
+// @ts-expect-error Custom paper dimensions need both sides.
+void session.setPageSettings({paperSize: {width: 8}});
 const saved: DocumentModel | null = editor.toModel();
 if (saved) {
   new Editor(saved);

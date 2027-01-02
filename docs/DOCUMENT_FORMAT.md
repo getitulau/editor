@@ -51,6 +51,9 @@ direction. Flow keeps these settings for the return to pages. An unknown or miss
 on Letter. If the margins do not fit, the editor keeps the paper size and uses 1 inch on each side
 when that fits. A custom sheet that fits neither set of margins opens on Letter.
 
+When [changing an open document](INTEGRATION.md#changing-the-page), omitted sides keep their current
+values. A change that would need a default to fit is rejected as a whole.
+
 ## Nodes
 
 Every node has a `nodeType`.

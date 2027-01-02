@@ -51,12 +51,3 @@ export const PaperSize: Record<string, PaperSizeModel> = {
     height: 14,
   },
 };
-
-/**
- * @param name Name of a paper size, or undefined.
- * @return The name if it is one of PaperSize, Letter otherwise.
- */
-export function resolvePaperSizeName(name: string | undefined): string {
-  // Not `in` or a lookup: PaperSize inherits keys such as 'constructor' from Object.prototype.
-  return name !== undefined && Object.hasOwn(PaperSize, name) ? name : DEFAULT_PAPER_SIZE;
-}

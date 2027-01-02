@@ -27,6 +27,7 @@ import {NumberRange} from '../utils/math.ts';
 import {IS_CHROME, IS_WEBKIT} from '../utils/user_agent.ts';
 import {Component} from '../ui/component.ts';
 import {ImeEventType} from './ime_event_type.ts';
+import {PAGE_SETTINGS_CHANGED} from '../document/document_settings.ts';
 import {createDom} from '../utils/dom.ts';
 import type {BrowserEvent} from '../events/browser_event.ts';
 import type {Document} from '../document/document.ts';
@@ -181,6 +182,7 @@ export class TypingHandler extends Component {
         .listen(element, 'beforeinput', this.beforeInput)
         .listen(element, 'input', this.onInput)
         .listen(document, 'selectionchange', this.readSelection)
+        .listen(this.document, PAGE_SETTINGS_CHANGED, this.setInputHandlerPosition)
         .listen(this.selection, SelectionEventType.SELECTION_CHANGED, this.selectionChangedHandler);
   }
 

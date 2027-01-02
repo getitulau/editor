@@ -8,7 +8,7 @@
 import {Button, Header, Menu, MenuSection, MenuTrigger, Popover, Separator} from 'react-aria-components';
 import type {Key, Selection} from 'react-aria-components';
 import type {ReactNode} from 'react';
-import {Identifiers} from '../index.ts';
+import {DocumentType, Identifiers} from '../index.ts';
 import {paperChoices} from './paper_sizes.ts';
 import type {Alignment} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
@@ -86,7 +86,12 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
 
       <BarMenu label="View">
         <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[pageless ? 'flow' : 'pages']}
-            onSelectionChange={(keys) => keys !== 'all' && session.setLayout(keys.has('flow'))}>
+            onSelectionChange={keys => {
+              if (keys !== 'all') {
+                void session.setPageSettings({type: keys.has('flow') ? DocumentType.PAGELESS : DocumentType.PAGES});
+                session.focus();
+              }
+            }}>
           <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
               >Layout</Header>
           <CommandItem id="pages" label="Pages" isDisabled={!format.ready}/>
@@ -96,13 +101,15 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
         <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[paperName]}
             onSelectionChange={(keys) => {
               if (keys !== 'all' && keys.size > 0) {
-                session.setPaperSize(String([...keys][0]));
+                void session.setPageSettings({paperSize: String([...keys][0])});
+                session.focus();
               }
             }}>
           <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
               >Paper size</Header>
           {papers.names.map((name) => (
-            <CommandItem key={name} id={name} label={name} isDisabled={!format.ready || papers.disabled.includes(name)}/>
+            <CommandItem key={name} id={name} label={name}
+                isDisabled={!format.ready || papers.disabled.includes(name)}/>
           ))}
         </MenuSection>
       </BarMenu>

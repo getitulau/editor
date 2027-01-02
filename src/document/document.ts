@@ -34,7 +34,7 @@ export class Document extends Component {
 
   private readonly keyHandler: KeyHandler;
   private readonly documentTitle: string;
-  private readonly documentSettings: DocumentSettings;
+  private documentSettings: DocumentSettings;
   private readonly documentContent: DocumentContent;
   private initialContent?: DocumentModel['content'];
   private readonly runtimeTextStylesConfiguration: RuntimeTextStylesConfiguration;
@@ -228,6 +228,13 @@ export class Document extends Component {
   /** Returns the layout and page settings. */
   getDocumentSettings(): DocumentSettings {
     return this.documentSettings;
+  }
+
+  /** Changes the sheet and lays out the existing nodes with the new text width. */
+  applyPageSettings(settings: DocumentSettings): void {
+    this.documentSettings = settings;
+    setActiveDocumentSettings(settings);
+    this.documentContent.applyPageSettings(settings);
   }
 
   /** Reads the title stored with the document. */

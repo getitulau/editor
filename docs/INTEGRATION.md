@@ -70,6 +70,32 @@ A function you pass several times before the group finishes runs once.
 To reopen, parse the JSON and pass the model to a new editor or React session. Replacing a mounted React
 component's `model` starts a new session and clears its history. Keep the saved copy separate while editing.
 
+## Changing the page
+
+Call `setPageSettings()` on the editor or the React session. Give it any combination of layout, paper and
+margins. Supply dimensions and margins in inches. This sets a landscape sheet and changes two margins in
+one undoable edit.
+
+```ts
+const accepted = await session.setPageSettings({
+  type: 'pages',
+  paperSize: {width: 11, height: 8.5},
+  margins: {left: 0.75, right: 0.75},
+});
+```
+
+Use a name such as `'A4'` for a preset or `{type: 'pageless'}` to switch to Flow. Omitted fields and
+margin sides keep the values in effect when the request runs. Consecutive requests run in order.
+A request made while an input method composes text runs once the text is committed or cancelled.
+Switching layouts keeps the document, selection and history. Changing settings leaves keyboard focus
+where it is. Call `session.focus()` if a control should return the keyboard to the document.
+
+The promise resolves to `true` after queued edits finish, including when the settings already match.
+It returns `false` if the document is unavailable or the [settings](DOCUMENT_FORMAT.md#settings) do
+not fit. An invalid request changes nothing. To follow changes including Undo and Redo, listen for
+`EditorEventType.PAGE_SETTINGS_CHANGED` or read `useDocumentInfo()` in React. A custom sheet has
+`paperName` equal to `'Custom'` and its dimensions in `pageWidth` and `pageHeight`.
+
 ## Configuring fonts
 
 The editor loads its bundled fonts automatically. To supply your own, register each family once on the page,
@@ -246,7 +272,7 @@ export function SyllabusEditor({model}) {
   `useOutline().items` gives the text of each top-level paragraph or list. With
   `useFormat('currentNode', 'collapsed')`, `currentNode` is the zero-based index of the item where the selection
   starts, or `-1` if there is no such item. `collapsed` is `true` for a caret and `false` for a selected range.
-  The session (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setLayout(true)`.
+  The session (`useEditorSession()`) runs the changes, such as `toggleBold()` or `setPageSettings({type: 'pages'})`.
   Read `useFormat('direction', 'align')` to show reading direction and effective alignment. Either field
   is `null` when the selected paragraphs disagree on that value. Call `session.setDirection(ParagraphDirection.RTL)`
   or `session.setDirection(ParagraphDirection.LTR)` to change direction. Use `session.setAlignment('center')`

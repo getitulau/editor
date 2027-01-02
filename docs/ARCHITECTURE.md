@@ -246,8 +246,28 @@ The nodes supply their own models, including nested lists and styles. The copy i
 the selection and the editing history. The editor returns `null` while closed, loading, composing text,
 collecting the parts of a native insertion or executing commands.
 
-`EditorSession.toModel()` calls the same method. A paper or layout change uses this copy to reopen the
-document with new settings. It waits for queued commands so the new document includes the whole edit.
+`EditorSession.toModel()` calls the same method. `DocumentSettings.toModel()` copies all four margins and
+the paper name or custom dimensions.
+
+## Changing the page
+
+`PageSettingsCommand` merges the supplied fields with the settings in effect when the command runs.
+If they need any loading defaults to fit, the command rejects the whole change. An identical request
+succeeds without changing the history. The command saves both sets of settings and both selection ends
+as node indexes and offsets, so Undo and Redo restore the selection even after other edits replace nodes.
+
+The column keeps the input, sheet and nodes mounted. It rewraps text only if the text width changes,
+then places the lines again and rebuilds the visible frames even if the page count stays the same.
+The line at the top anchors the view. A selection that was visible stays in view.
+
+On the first application the selection is measured again in place. Announcing a new selection would
+take focus from a host control and reset formatting chosen for the next letter. Undo and Redo restore
+and announce the saved selection. All three operations send `EditorEventType.PAGE_SETTINGS_CHANGED`
+after layout so the native field moves beside the caret and the session refreshes its page information.
+
+A page change requested during composition waits until the text is committed or cancelled. Draft text has
+no undo entry and its offsets can disappear, so the editor saves the selection after the draft is gone.
+Undo takes back the page first, then the conversion together with the text it replaced.
 
 ## Commands and history
 

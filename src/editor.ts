@@ -18,6 +18,8 @@ import {InsertContentCommand} from './command/insert_content_command.ts';
 import {InsertTextCommand} from './command/insert_text_command.ts';
 import {KeyCodes} from './events/key_codes.ts';
 import {KeyEventType, KeyHandler} from './events/key_handler.ts';
+import {PageSettingsCommand} from './command/page_settings_command.ts';
+import {PAGE_SETTINGS_CHANGED} from './document/document_settings.ts';
 import {Range} from './range/range.ts';
 import {RemoveCommand} from './command/remove_command.ts';
 import {ReturnCommand} from './command/return_command.ts';
@@ -33,7 +35,7 @@ import {measurePerformance} from './base.ts';
 import {plainTextNodes} from './utils/clipboard_converter.ts';
 import {setUnselectable} from './utils/style.ts';
 import type {BrowserEvent} from './events/browser_event.ts';
-import type {DocumentModel} from './typedefs.ts';
+import type {DocumentModel, DocumentSettingsModel} from './typedefs.ts';
 import type {KeyEvent} from './events/key_handler.ts';
 import type {InsertTextEvent} from './typing/insert_text_event.ts';
 import type {ImeEvent} from './typing/ime_event.ts';
@@ -45,8 +47,10 @@ const MODIFIER_KEYS: readonly number[] = [
 
 const FOCUSED_CSS_CLASS = `${EditorRenderer.CSS_CLASS}--focused`;
 
-/** Events dispatched when the editor finishes opening or a font fails to load. */
+/** Events for opening a document and changes to its pages. */
 export const EditorEventType = {
+  /** The layout, paper size or margins have changed and the text is in place. */
+  PAGE_SETTINGS_CHANGED,
   /** The fonts are loaded and the document can be edited. */
   READY: 'ready',
   /** The fonts or the text shaping engine failed to load. The event's error gives the reason. */
@@ -64,6 +68,9 @@ export class Editor extends Component {
   private typingHandler: TypingHandler | null = null;
   private readonly keyHandler = new KeyHandler();
   private readonly document: Document;
+  private readonly pendingPageChanges = new Set<(accepted: boolean) => void>();
+  /** Page changes asked for while an input method holds a draft. They follow its text in the history. */
+  private readonly heldPageChanges: Array<() => void> = [];
 
   /** The saved families can include fonts outside the menu. */
   private readonly documentFonts: string[];
@@ -142,6 +149,33 @@ export class Editor extends Component {
     };
   }
 
+  /**
+   * Apply a page change in order with edits. During a composition it waits for the text to be committed or cancelled.
+   * Report whether it was accepted once the queue is idle.
+   */
+  setPageSettings(changes: Partial<DocumentSettingsModel>): Promise<boolean> {
+    if (!this.ready || this.isDisposed()) {
+      return Promise.resolve(false);
+    }
+    const manager = this.document.getCommandManager();
+    const command = new PageSettingsCommand(changes);
+    return new Promise(resolve => {
+      this.pendingPageChanges.add(resolve);
+      const run = () => {
+        manager.executeCommand(command);
+        manager.whenIdle(() => {
+          this.pendingPageChanges.delete(resolve);
+          resolve(command.accepted);
+        });
+      };
+      if (this.typingHandler!.isImeActive()) {
+        this.heldPageChanges.push(run);
+      } else {
+        run();
+      }
+    });
+  }
+
   /** Reports whether the fonts are loaded and the document can be edited. */
   isReady(): boolean {
     return this.ready;
@@ -164,6 +198,11 @@ export class Editor extends Component {
 
   /** Releases the document and its input and shortcut handlers. */
   protected override disposeInternal(): void {
+    for (const resolve of this.pendingPageChanges) {
+      resolve(false);
+    }
+    this.pendingPageChanges.clear();
+    this.heldPageChanges.length = 0;
     super.disposeInternal();
 
     dispose(this.keyHandler);
@@ -217,7 +256,8 @@ export class Editor extends Component {
         .listen(typingHandlerElement, 'focus', this.handleTypingHandlerFocus)
         .listen(this.keyHandler, KeyEventType.KEY, this.handleKeyEvent)
         .listen(typingHandler, TypingEventType.INSERT_TEXT, this.handleInsertTextEvent)
-        .listen(typingHandler, TypingEventType.UPDATE_IME, this.handleUpdateImeEvent);
+        .listen(typingHandler, TypingEventType.UPDATE_IME, this.handleUpdateImeEvent)
+        .listen(typingHandler, TypingEventType.UPDATE_IME, this.runHeldPageChanges);
 
     this.registerKeyboardShortcuts();
   }
@@ -292,6 +332,15 @@ export class Editor extends Component {
         new InsertContentCommand(plainTextNodes(e.text, selection, e.content?.getDefaultStyles())) :
         InsertTextCommand.forComposition(e.content ?? e.text);
     commandManager.executeCommand(command, false, !ended);
+  }
+
+  /** Runs the page changes that waited, in order, once the composition has ended. */
+  private runHeldPageChanges(e: ImeEvent): void {
+    if (e.imeEventType === ImeEventType.END) {
+      for (const run of this.heldPageChanges.splice(0)) {
+        run();
+      }
+    }
   }
 
   /** Passes focus from the root to the typing input once the document is attached. */

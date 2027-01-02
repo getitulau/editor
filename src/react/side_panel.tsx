@@ -8,6 +8,8 @@
 import {Button, ListBox, ListBoxItem, Popover, Select, SelectValue, ToggleButton, ToggleButtonGroup}
   from 'react-aria-components';
 import {memo, useCallback, useEffect, useRef, useState} from 'react';
+import type {PressEvent} from 'react-aria-components';
+import {DocumentType} from '../index.ts';
 import type {CSSProperties} from 'react';
 import {paperChoices} from './paper_sizes.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
@@ -31,6 +33,13 @@ export function SidePanel() {
   const {ready} = useFormat('ready');
   const {pageless, pageWidth, pageHeight, margins} = useDocumentInfo();
 
+  // Keyboard and screen reader users stay on the control they chose.
+  const returnToText = ({pointerType}: PressEvent) => {
+    if (pointerType === 'mouse' || pointerType === 'touch' || pointerType === 'pen') {
+      session.focus();
+    }
+  };
+
   return (
     <aside aria-labelledby="itulau-ui-side-title" className={'iu:flex iu:w-52 iu:flex-none iu:flex-col ' +
         'iu:overflow-y-auto iu:border-0 iu:border-r iu:border-solid iu:border-hairline iu:bg-surface iu:px-5 ' +
@@ -39,11 +48,15 @@ export function SidePanel() {
       <ToggleButtonGroup aria-label="Layout" className={'iu:grid iu:grid-cols-2 iu:gap-0.5 iu:rounded-[10px] ' +
           'iu:border iu:border-solid iu:border-control iu:p-[3px]'} selectionMode="single"
           disallowEmptySelection selectedKeys={[pageless ? 'flow' : 'pages']} isDisabled={!ready}
-          onSelectionChange={(keys) => session.setLayout(keys.has('flow'))}>
-        <ToggleButton id="pages" className={'iu:focus-ring iu:h-[34px] iu:cursor-pointer iu:rounded-[7px] ' +
+          onSelectionChange={keys => {
+            void session.setPageSettings({type: keys.has('flow') ? DocumentType.PAGELESS : DocumentType.PAGES});
+          }}>
+        <ToggleButton id="pages" onPressUp={returnToText}
+            className={'iu:focus-ring iu:h-[34px] iu:cursor-pointer iu:rounded-[7px] ' +
             'iu:border-0 iu:bg-transparent iu:text-muted iu:data-hovered:text-text iu:data-selected:bg-selected ' +
             'iu:data-selected:font-bold iu:data-selected:text-accent'}>Pages</ToggleButton>
-        <ToggleButton id="flow" className={'iu:focus-ring iu:h-[34px] iu:cursor-pointer iu:rounded-[7px] ' +
+        <ToggleButton id="flow" onPressUp={returnToText}
+            className={'iu:focus-ring iu:h-[34px] iu:cursor-pointer iu:rounded-[7px] ' +
             'iu:border-0 iu:bg-transparent iu:text-muted iu:data-hovered:text-text iu:data-selected:bg-selected ' +
             'iu:data-selected:font-bold iu:data-selected:text-accent'}>Flow</ToggleButton>
       </ToggleButtonGroup>
@@ -51,7 +64,7 @@ export function SidePanel() {
         <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
             'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
           <dt id="itulau-ui-paper-label">Page size</dt>
-          <dd><PaperSizePicker/></dd>
+          <dd><PaperSizePicker onPressUp={returnToText}/></dd>
         </div>
         <div className={'iu:flex iu:min-h-10 iu:items-center iu:justify-between iu:gap-3 iu:[&_dt]:text-muted ' +
             'iu:[&_dd]:m-0 iu:[&_dd]:text-right iu:[&_dd]:tabular-nums'}>
@@ -69,8 +82,8 @@ export function SidePanel() {
   );
 }
 
-/** Changes the paper size of a document laid out on pages. */
-function PaperSizePicker() {
+/** Changes the sheet size in either layout. */
+function PaperSizePicker({onPressUp}: {readonly onPressUp: (event: PressEvent) => void}) {
   const session = useEditorSession();
   const {ready} = useFormat('ready');
   const info = useDocumentInfo();
@@ -79,7 +92,11 @@ function PaperSizePicker() {
   return (
     <Select className="iu:inline-flex" aria-labelledby="itulau-ui-paper-label"
         isDisabled={!ready} value={info.paperName} disabledKeys={disabled}
-        onChange={(key) => key != null && session.setPaperSize(String(key))}>
+        onChange={key => {
+          if (key != null) {
+            void session.setPageSettings({paperSize: String(key)});
+          }
+        }}>
       <Button className={QUIET_SELECT_BUTTON}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
@@ -87,7 +104,7 @@ function PaperSizePicker() {
       <Popover className={popoverClass} placement="bottom end" offset={4}>
         <ListBox className={LISTBOX}>
           {names.map(id => (
-            <ListBoxItem key={id} id={id} textValue={id} className={OPTION}>
+            <ListBoxItem key={id} id={id} textValue={id} className={OPTION} onPressUp={onPressUp}>
               <span className={OPTION_LABEL}>{id}</span>
               <span className={CHECK}><CheckIcon size={16}/></span>
             </ListBoxItem>

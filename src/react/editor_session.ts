@@ -35,11 +35,11 @@ import {
   setFocusToEditor,
   unlisten,
 } from '../index.ts';
-import type {Command, Component, DocumentModel, Node as ContentNode, ParagraphDirection} from '../index.ts';
+import type {Command, Component, DocumentModel, DocumentSettingsModel, Node as ContentNode, ParagraphDirection}
+  from '../index.ts';
 import {CommandManager} from '../command/command_manager.ts';
 import {countWords} from '../content/word_boundaries.ts';
 import type {Event} from '../events/event.ts';
-import {resolvePaperSizeName} from '../document/paper_size.ts';
 import {hasFontFamily} from '../fonts/font_family.ts';
 import {toHex} from '../utils/color.ts';
 import {getFontFamilies} from './fonts.ts';
@@ -135,12 +135,6 @@ export interface DocumentInfo {
   readonly margins: Margins;
 }
 
-/** Where the caret is, to put it back after the document is laid out again. */
-interface CaretPosition {
-  readonly node: number;
-  readonly offset: number;
-}
-
 const INITIAL_FORMAT: Format = {
   ready: false,
   loadFailed: false,
@@ -177,7 +171,7 @@ export const MAX_FONT_SIZE = 300;
 const OUTLINE_DELAY = 250;
 
 export class EditorSession {
-  private editor: Editor;
+  private readonly editor: Editor;
   private readonly listeners = new Set<() => void>();
   private format: Format = INITIAL_FORMAT;
   private outline: Outline = EMPTY_OUTLINE;
@@ -187,10 +181,9 @@ export class EditorSession {
   private info: DocumentInfo;
   private outlineTimer = 0;
   private focusFrame = 0;
-  private mountElement: HTMLElement | null = null;
+  private mounted = false;
   /** The listeners on the styles configuration, which outlives the editor. */
   private readonly styleListeners: {type: string, listener: () => void}[] = [];
-  private caretToRestore: CaretPosition | null = null;
 
   constructor(model: DocumentModel) {
     this.editor = new Editor(model);
@@ -199,11 +192,17 @@ export class EditorSession {
 
   /** Renders the editor into the element. Later calls do nothing. */
   mount(element: HTMLElement): void {
-    if (this.mountElement) {
+    if (this.mounted) {
       return;
     }
-    this.mountElement = element;
-    this.start();
+    this.mounted = true;
+    listen(this.editor, EditorEventType.READY, () => this.handleReady());
+    listen(this.editor, EditorEventType.FONT_LOAD_ERROR, (event: Event & {error: unknown}) => {
+      this.format = {...INITIAL_FORMAT, loadFailed: true};
+      this.notify();
+      console.error(event.error);
+    });
+    this.editor.render(element);
   }
 
   /** Removes the editor and stops every timer. The session can't be used afterwards. */
@@ -260,25 +259,9 @@ export class EditorSession {
     this.notify();
   }
 
-  /**
-   * Sets the document on pages or on one continuous sheet. The editor starts again on the same content, with the
-   * caret where it was. The undo history starts over.
-   */
-  setLayout(pageless: boolean): void {
-    if (this.info.pageless !== pageless) {
-      this.relayOut(pageless);
-    }
-  }
-
-  /**
-   * Sets the pages on another paper size, by name (see PaperSize); a name not there gives Letter. The editor starts
-   * again on the same content, with the caret where it was. The undo history starts over.
-   */
-  setPaperSize(paperName: string): void {
-    const name = resolvePaperSizeName(paperName);
-    if (this.info.paperName !== name) {
-      this.relayOut(this.info.pageless, name);
-    }
+  /** Apply one undoable page change. Invalid settings leave the document and its history alone. */
+  setPageSettings(changes: Partial<DocumentSettingsModel>): Promise<boolean> {
+    return this.editor.setPageSettings(changes);
   }
 
   /**
@@ -407,32 +390,6 @@ export class EditorSession {
     }
   }
 
-  /** Starts the editor again on the same content, with other settings. */
-  private relayOut(pageless: boolean, paperName?: string): void {
-    if (!this.format.ready || !this.mountElement) {
-      return;
-    }
-    // Disposing the editor before a command chain finishes would discard the remaining edits.
-    this.editor.getDocument().getCommandManager().whenIdle(() => {
-      const model = this.toModel();
-      if (!model) {
-        return;
-      }
-      model.settings.type = pageless ? DocumentType.PAGELESS : DocumentType.PAGES;
-      if (paperName) {
-        model.settings.paperSize = paperName;
-      }
-
-      this.caretToRestore = this.readCaret();
-      this.editor.dispose();
-      this.editor = new Editor(model);
-      this.info = this.readInfo();
-      this.format = INITIAL_FORMAT;
-      this.notify();
-      this.start();
-    });
-  }
-
   private applyFont(details: FontDetails): void {
     this.execute(new FontStylesCommand(details));
   }
@@ -445,31 +402,21 @@ export class EditorSession {
     this.focus();
   }
 
-  /** Mounts the editor and reports whether the document opens. */
-  private start(): void {
-    listen(this.editor, EditorEventType.READY, () => this.handleReady());
-    listen(this.editor, EditorEventType.FONT_LOAD_ERROR, (event: Event & {error: unknown}) => {
-      this.format = {...INITIAL_FORMAT, loadFailed: true};
-      this.notify();
-      console.error(event.error);
-    });
-    this.editor.render(this.mountElement);
-  }
-
-  /** Connects the document to the session and restores the caret after a layout change. */
+  /** Connects the session to the open document, its pages and its editing history. */
   private handleReady(): void {
-    // Changing the layout replaces the editor. The menu and the listeners on the shared styles
-    // configuration belong to the session and survive that change.
-    if (this.styleListeners.length === 0) {
-      this.fontFamilies = getFontFamilies();
-      const configuration = this.editor.getDocument().getRuntimeTextStylesConfiguration();
-      for (const type of Object.values(RuntimeTextStylesConfigurationEventType)) {
-        const selectionMoved = type === RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE;
-        const listener = () => this.update(selectionMoved);
-        listen(configuration, type, listener);
-        this.styleListeners.push({type, listener});
-      }
+    this.fontFamilies = getFontFamilies();
+    const configuration = this.editor.getDocument().getRuntimeTextStylesConfiguration();
+    for (const type of Object.values(RuntimeTextStylesConfigurationEventType)) {
+      const selectionMoved = type === RuntimeTextStylesConfigurationEventType.SELECTION_CHANGE;
+      const listener = () => this.update(selectionMoved);
+      listen(configuration, type, listener);
+      this.styleListeners.push({type, listener});
     }
+    listen(this.editor, EditorEventType.PAGE_SETTINGS_CHANGED, () => {
+      this.info = this.readInfo();
+      this.format = {...this.format, version: this.format.version + 1, ...this.readPages()};
+      this.notify();
+    });
     const history = this.editor.getDocument().getCommandManager();
     listen(history, CommandManager.HISTORY_CHANGE, () => {
       this.format = {
@@ -481,14 +428,11 @@ export class EditorSession {
       this.notify();
     });
     this.registerShortcuts();
-    if (this.caretToRestore) {
-      this.restoreCaret(this.caretToRestore);
-      this.caretToRestore = null;
-    }
     this.update(true);
     this.updateOutline();
   }
 
+  /** Read the dimensions and layout shown by document controls. */
   private readInfo(): DocumentInfo {
     const document = this.editor.getDocument();
     const settings = document.getDocumentSettings();
@@ -500,24 +444,6 @@ export class EditorSession {
       paperName: settings.getPaperSizeName(),
       margins: settings.getMargins(),
     };
-  }
-
-  private readCaret(): CaretPosition | null {
-    const document = this.editor.getDocument();
-    const offset = document.getSelection().getSelectionRange()?.getEndRangeOffset();
-    const info = offset?.getNodeOffsetInfo();
-    if (!info) {
-      return null;
-    }
-    return {node: document.indexOfNode(info.getRootNode()), offset: info.getRootNodeOffset()};
-  }
-
-  private restoreCaret({node, offset}: CaretPosition): void {
-    const document = this.editor.getDocument();
-    const rangeOffset = document.getNodeAt(node)?.getRangeOffsetForOffset(offset);
-    if (rangeOffset) {
-      document.getSelection().setAndUpdateSelection(new Range(rangeOffset, rangeOffset), true);
-    }
   }
 
   /** The editor fires these shortcuts and leaves the change to the interface. */

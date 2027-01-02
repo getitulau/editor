@@ -18,6 +18,7 @@ import {DirectionCommand, JustifyCommand} from '../../src/command/paragraph_styl
 import {KeyHandler} from '../../src/events/key_handler.ts';
 import {ListCommand} from '../../src/command/list_command.ts';
 import {OutdentCommand} from '../../src/command/outdent_command.ts';
+import {PageSettingsCommand} from '../../src/command/page_settings_command.ts';
 import {Range} from '../../src/range/range.ts';
 import {setActiveDocumentSettings} from '../../src/document/document_settings.ts';
 import {RemoveCommand} from '../../src/command/remove_command.ts';
@@ -36,6 +37,7 @@ type Edit = {at?: Position, from?: Position, to?: Position} & (
   {do: 'size', size: number} |
   {do: 'align', align: TextAlign} |
   {do: 'rtl'} |
+  {do: 'page', settings: Partial<DocumentSettingsModel>} |
   {do: 'paste', models: string} |
   {do: 'empty size', size: number, text?: undefined} |
   {do: 'empty size', size: number, text: string, then: number}
@@ -177,6 +179,7 @@ describe('Layout after editing', () => {
       case 'size': return commands.executeCommand(size(edit.size));
       case 'align': return commands.executeCommand(new JustifyCommand(edit.align));
       case 'rtl': return commands.executeCommand(new DirectionCommand(ParagraphDirection.RTL));
+      case 'page': return commands.executeCommand(new PageSettingsCommand(edit.settings));
       case 'paste': return commands.executeCommand(new InsertContentCommand(JSON.parse(edit.models)));
       case 'undo': return commands.undo();
       case 'redo': return commands.redo();
@@ -284,18 +287,19 @@ describe('Layout after editing', () => {
       try {
         run(edit);
         // The column lays out a change once it is done.
-        await Promise.resolve();
+        await new Promise<void>(resolve => doc.getCommandManager().whenIdle(resolve));
         const gaps: string[] = [];
         for (let i = 0; i < doc.getNodeCount(); i++) {
           gaps.push(...fontGaps(doc.getNodeAt(i)!.toModel(), String(i)));
         }
         expect(gaps.length, `${gaps.join(' | ')} -- ${message()}`).toBe(0);
-        fresh = freshLayout(settings);
+        fresh = freshLayout(doc.getDocumentSettings().toModel());
         expect(RuntimeTextStylesConfiguration.getInstance()['selection']).toBe(doc.getSelection());
       } catch (e) {
         throw new Error(`${e instanceof Error ? e.message : String(e)} -- ${message()}`);
       }
       const current = layoutOf(doc);
+      expect(current.length, message()).toBe(fresh.layout.length);
       const at = current.findIndex((line, i) => line !== fresh.layout[i]);
       expect(at < 0 ? '' : `line ${at}: ${current[at]} | fresh: ${fresh.layout[at]} | before: ${current[at - 1]}`,
           message()).toBe('');
@@ -320,6 +324,23 @@ describe('Layout after editing', () => {
     let next: (() => Edit) | undefined;
     await check(settings, content, () => (next ??= randomEdits(seed, content))(), STEPS);
   }
+
+  it('matches a freshly opened document through page changes mixed with random edits', async () => {
+    const content = randomDocument(3);
+    const changes: Partial<DocumentSettingsModel>[] = [
+      {paperSize: 'A5'}, {margins: {top: 0.25}}, {type: 'pageless'}, {paperSize: 'A3'},
+      {type: 'pages', paperSize: {width: 6, height: 4}}, {margins: {left: 1.5, right: 0.5}},
+      {paperSize: 'Letter', margins: {bottom: 0}}, {paperSize: 'Pocket Book'},
+    ];
+    let step = 0;
+    let next: (() => Edit) | undefined;
+    await check({type: 'pages'}, content, () => {
+      if (++step % 5 === 0) {
+        return {do: 'page', settings: changes[step / 5 - 1]};
+      }
+      return (next ??= randomEdits(3, content))();
+    }, changes.length * 5);
+  });
 
   it('keeps the direction of wrapped and offscreen lines through edits and history', async () => {
     const content = randomDocument(1);

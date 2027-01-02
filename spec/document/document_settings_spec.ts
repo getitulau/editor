@@ -114,6 +114,7 @@ describe('DocumentSettings', () => {
     const margins = {top: 1, right: 0.2, bottom: 1, left: 1.85};
     const settings = new DocumentSettings({type: 'pages', paperSize, margins});
     expect(settings.toModel()).toEqual({type: 'pages', paperSize, margins});
+    expect(settings.withChanges({margins: {left: 1.86}})).toBeNull();
   });
 
   it('does not share margins between settings', () => {

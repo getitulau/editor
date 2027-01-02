@@ -191,6 +191,79 @@ test('opens a paper size it does not know on Letter, switches the paper from the
   expect(errors).toEqual([]);
 });
 
+for (const [width, height] of [[1440, 900], [320, 256]]) {
+  test(`keeps keyboard choices on the side panel and returns pointer choices to the text at ${width}×${height}`,
+      async ({page}) => {
+    await page.setViewportSize({width, height});
+    const errors = await open(page);
+    const tools = page.getByRole('button', {name: 'Tools', exact: true});
+    const showPanel = async () => {
+      if (await tools.isVisible()) {
+        await tools.click();
+      }
+    };
+    const input = page.getByRole('textbox', {name: 'Document text'});
+    const status = page.getByRole('contentinfo');
+    const side = page.getByRole('complementary');
+    const flow = side.getByRole('radio', {name: 'Flow'});
+    const pages = side.getByRole('radio', {name: 'Pages'});
+    const picker = side.getByRole('button', {name: /Page size/});
+    await showPanel();
+    await flow.press('Space');
+    await expect(status).toContainText('Flow');
+    await expect(flow).toBeFocused();
+    await picker.press('Enter');
+    await expect(page.getByRole('option', {name: 'Letter'})).toBeVisible();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
+    await expect(picker).toContainText('Pocket Book');
+    await expect(picker).toBeFocused();
+
+    await pages.click();
+    await expect(input).toBeFocused();
+    await expect(status).toContainText('Pocket Book');
+    await showPanel();
+    await picker.click();
+    await page.getByRole('option', {name: 'A4', exact: true}).click();
+    await expect(input).toBeFocused();
+    await expect(status).toContainText('A4');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(status).toContainText('Pocket Book');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(status).toContainText('Flow');
+    await showPanel();
+    await expect(flow).toBeChecked();
+    await expect(picker).toContainText('Pocket Book');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('returns View choices to the same caret and undoes page settings between typed letters', async ({page}) => {
+  const errors = await open(page);
+  await clickAt(page, 'Labs: 30%', 4);
+  const input = page.getByRole('textbox', {name: 'Document text'});
+  const view = page.getByRole('button', {name: 'View', exact: true});
+  const status = page.getByRole('contentinfo');
+  await page.keyboard.type('X');
+  for (const name of ['A5', 'Flow']) {
+    await view.click();
+    await page.getByRole('menuitemradio', {name, exact: true}).click();
+    await expect(input).toBeFocused();
+    await expect(status).toContainText(name);
+  }
+  await page.keyboard.type('Y');
+  expect(await texts(page)).toContain('LabsXY: 30%');
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await texts(page)).toContain('LabsX: 30%');
+  for (const name of ['A5', 'Letter']) {
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(status).toContainText(name);
+  }
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await texts(page)).toContain('Labs: 30%');
+  expect(errors).toEqual([]);
+});
+
 test('keeps the focused page number visible inside the tools and in a short side panel', async ({page}) => {
   await page.setViewportSize({width: 320, height: 256});
   const errors = await open(page, '?copies=12');

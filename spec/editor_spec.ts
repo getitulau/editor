@@ -15,7 +15,8 @@ import {Range} from '../src/range/range.ts';
 import {TextStyle} from '../src/style/text/text_style.ts';
 import {dispose} from '../src/utils/disposable.ts';
 import {fireKeySequence} from './test_events.ts';
-import {listenOnce} from '../src/events/events.ts';
+import {listen, listenOnce} from '../src/events/events.ts';
+import {SelectionEventType} from '../src/selection/selection_event_type.ts';
 import {waitFor} from './helpers.ts';
 import regular from '../assets/fonts/liberation_sans/LiberationSans-Regular.ttf?no-inline';
 import type {Event} from '../src/events/event.ts';
@@ -56,9 +57,91 @@ describe('Opening an editor', () => {
     container.remove();
   });
 
+  it.each([true, false])('restores both ends across page edits and history in an RTL list, backward %s',
+      async backward => {
+    const item = {
+      ...paragraph('אחד שניים שלושה '.repeat(10)).content,
+      nodeStyles: {direction: 'rtl' as const},
+    };
+    editor = new Editor({
+      title: 'Pages', settings: {type: 'pages'},
+      content: [paragraph('Introduction'), {nodeType: 'list', childNodes: [{nodeType: 'list-item', content: item}]}],
+    });
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+    const doc = editor.getDocument();
+    const manager = doc.getCommandManager();
+    const selection = doc.getSelection();
+    const first = doc.getNodeAt(0)!.getRangeOffsetForOffset(3)!;
+    const last = doc.getNodeAt(1)!.getRangeOffsetForOffset(112)!;
+    selection.setAndUpdateSelection(backward ? new Range(last, first) : new Range(first, last));
+    const snapshot = () => {
+      const range = selection.getSelectionRange()!;
+      const ends = [range.getStartRangeOffset(), range.getEndRangeOffset()].map(offset => {
+        const info = offset.getNodeOffsetInfo();
+        return [doc.indexOfNode(info.getRootNode()), info.getRootNodeOffset()];
+      });
+      return {model: editor.toModel(), ends};
+    };
+    const states = [snapshot()];
+    for (const change of [
+      {paperSize: 'A5', margins: {left: 0.75}}, {type: 'pageless' as const},
+      {paperSize: {width: 11, height: 8.5}}, {type: 'pages' as const, margins: {right: 0.5}},
+    ]) {
+      expect(await editor.setPageSettings(change)).toBe(true);
+      const current = snapshot();
+      expect(current.ends).toEqual(states[0].ends);
+      expect(current.model!.content).toEqual(states[0].model!.content);
+      states.push(current);
+    }
+    for (const state of states.slice(0, -1).reverse()) {
+      manager.undo();
+      await new Promise<void>(resolve => manager.whenIdle(resolve));
+      expect(snapshot()).toEqual(state);
+    }
+    for (const state of states.slice(1)) {
+      manager.redo();
+      await new Promise<void>(resolve => manager.whenIdle(resolve));
+      expect(snapshot()).toEqual(state);
+    }
+  });
+
+  it('keeps the line at the top when the reader has scrolled away from the caret', async () => {
+    container.style.cssText = 'height:300px; overflow:auto';
+    editor = new Editor({
+      title: 'Pages', settings: {type: 'pages'},
+      content: Array.from({length: 400}, (_, i) => paragraph('Line ' + i)),
+    });
+    editor.render(container);
+    await waitFor(() => editor.isReady());
+    container.scrollTop = 3400;
+    const y = () => container.getBoundingClientRect().top;
+    const line = () => [...container.querySelectorAll('.itulau-line')].find(element => {
+      const top = element.getBoundingClientRect().top - y();
+      return top >= 0 && top < 100;
+    });
+    await waitFor(() => !!line());
+    const anchor = line()!;
+    const top = anchor.getBoundingClientRect().top;
+    await editor.setPageSettings({margins: {top: 1.5}});
+    expect(line()?.textContent).toBe(anchor.textContent);
+    expect(line()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    await editor.setPageSettings({type: 'pageless'});
+    expect(line()?.textContent).toBe(anchor.textContent);
+    expect(line()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    const manager = editor.getDocument().getCommandManager();
+    manager.undo();
+    await new Promise<void>(resolve => manager.whenIdle(resolve));
+    expect(line()?.textContent).toBe(anchor.textContent);
+    manager.redo();
+    await new Promise<void>(resolve => manager.whenIdle(resolve));
+    expect(line()?.textContent).toBe(anchor.textContent);
+  });
+
   it('saves only an open editor, including a blank document and its effective page settings', async () => {
     editor = new Editor({title: '', settings: {type: 'pages', paperSize: 'B5', margins: {left: 0.5}}, content: []});
     expect(editor.toModel()).toBeNull();
+    expect(await editor.setPageSettings({paperSize: 'A3'})).toBe(false);
     editor.render(container);
     await waitFor(() => editor.isReady());
     const saved = editor.toModel()!;
@@ -262,6 +345,47 @@ describe('Editor', () => {
     expect(editor.toModel()!.content[0]).toMatchObject({content: {text: 'XHello world'}});
   });
 
+  it('resizes frames at the same page count and wraps only for a new text width', async () => {
+    const sheet = container.querySelector('.itulau-flow-layout')!;
+    const initialHeight = sheet.getBoundingClientRect().height;
+    const node = editor.getDocument().getNodeAt(0)!;
+    const wrap = vi.spyOn(node, 'renderContent');
+    const height = () => container.querySelector('.itulau-page')!.getBoundingClientRect().height;
+    await editor.setPageSettings({type: 'pages'});
+    expect(wrap).toHaveBeenCalledTimes(1);
+    expect(height()).toBe(1056);
+    await editor.setPageSettings({paperSize: 'Legal', margins: {top: 2}});
+    expect(wrap).toHaveBeenCalledTimes(1);
+    expect(height()).toBe(1344);
+    expect(container.querySelector('.itulau-page-layout')!.getBoundingClientRect().height).toBe(1344);
+    await editor.setPageSettings({type: 'pageless'});
+    expect(container.querySelector('.itulau-page')).toBeNull();
+    expect(container.querySelector('.itulau-flow-layout')).toBe(sheet);
+    expect(sheet.getBoundingClientRect().height).toBe(initialHeight);
+  });
+
+  it('announces a page change once without moving the selection or replacing the focused field', async () => {
+    caretAt(7);
+    const field = container.querySelector<HTMLElement>('.itulau-input')!;
+    const from = field.getBoundingClientRect().x;
+    const changed = vi.fn();
+    const moved = vi.fn();
+    listen(editor, EditorEventType.PAGE_SETTINGS_CHANGED, changed);
+    listen(editor.getDocument().getSelection(), SelectionEventType.SELECTION_CHANGED, moved);
+    expect(await editor.setPageSettings({type: 'pages', paperSize: 'A5'})).toBe(true);
+    expect(await editor.setPageSettings({paperSize: 'A5'})).toBe(true);
+    expect(await editor.setPageSettings({margins: {bottom: 12}})).toBe(false);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(moved).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field);
+    expect(field.getBoundingClientRect().x).not.toBe(from);
+    const manager = editor.getDocument().getCommandManager();
+    manager.undo();
+    manager.redo();
+    await new Promise<void>(resolve => manager.whenIdle(resolve));
+    expect(changed).toHaveBeenCalledTimes(3);
+  });
+
   it('saves the whole document around a replacement, undo and redo, never an intermediate edit', async () => {
     const doc = editor.getDocument();
     const node = doc.getNodeAt(0)!;
@@ -316,6 +440,63 @@ describe('Editor', () => {
     assert(saved.nodeType === 'paragraph');
     expect(saved.content.text).toBe('かHello world');
     expect(saved.content.styles).not.toHaveProperty('ime');
+  });
+
+  it.each([
+    [5, 5, '今日'], [11, 11, '今日'], [6, 11, '今日'], [5, 5, ''], [6, 11, ''],
+  ])('changes the page after a composition at %i to %i ends with "%s"', async (from, to, result) => {
+    const doc = editor.getDocument();
+    const selection = doc.getSelection();
+    const node = doc.getNodeAt(0)!;
+    selection.setAndUpdateSelection(new Range(node.getRangeOffsetForOffset(from)!, node.getRangeOffsetForOffset(to)!));
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    const commands = doc.getCommandManager();
+    const idle = () => new Promise<void>(resolve => commands.whenIdle(resolve));
+    const before = editor.toModel()!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await idle();
+    await draft(input, 'kyou');
+    const changes = Promise.all([editor.setPageSettings({type: 'pages'}), editor.setPageSettings({paperSize: 'A5'})]);
+    await draft(input, 'きょう');
+    expect(container.querySelector('.itulau-page')).toBeNull();
+    input.dispatchEvent(new CompositionEvent('compositionend', {data: result}));
+    expect(await changes).toEqual([true, true]);
+    const changed = 'Hello world'.slice(0, from) + result + 'Hello world'.slice(to);
+    expect(text()).toBe(changed);
+    expect(document.activeElement).toBe(input);
+    const after = editor.toModel()!;
+    expect(after.settings).toMatchObject({type: 'pages', paperSize: 'A5'});
+
+    for (const [type, paperSize] of [['pages', 'Letter'], ['pageless', 'Letter']]) {
+      commands.undo();
+      await idle();
+      expect(editor.toModel()!.settings).toMatchObject({type, paperSize});
+      expect(text()).toBe(changed);
+    }
+    if (from !== to || result) {
+      // One more Undo takes back the conversion together with the text it replaced.
+      commands.undo();
+      await idle();
+    }
+    expect(editor.toModel()).toEqual(before);
+    expect(commands.undoStack()).toHaveLength(0);
+    const range = selection.getSelectionRange()!;
+    expect(range.getStartRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toBe(from);
+    expect(range.getEndRangeOffset().getNodeOffsetInfo().getRootNodeOffset()).toBe(to);
+    while (commands.redoStack().length) {
+      commands.redo();
+      await idle();
+    }
+    expect(editor.toModel()).toEqual(after);
+  });
+
+  it('answers a page change that waits for a composition when the editor closes', async () => {
+    const input = container.querySelector<HTMLElement>('.itulau-input')!;
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    await draft(input, 'k');
+    const change = editor.setPageSettings({type: 'pages'});
+    dispose(editor);
+    expect(await change).toBe(false);
   });
 
   it('saves the original text after cancelling an input method draft at the caret', async () => {

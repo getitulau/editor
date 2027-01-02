@@ -25,6 +25,11 @@ export class DocumentContent extends Disposable {
     this.column.render(parentElement);
   }
 
+  /** Keeps the sheet and its input mounted while the text moves. */
+  applyPageSettings(settings: DocumentSettings): void {
+    this.column.applyPageSettings(settings);
+  }
+
   /** Detaches the column and removes its element. */
   unrender(): void {
     this.column.exitDocument();

@@ -60,7 +60,10 @@ Review comments by hand. Check that each module explains its purpose and each me
   with strict checking and without Vite or Vitest globals.
 - `spec/editor_spec.ts` checks that a saved model reopens after a JSON round trip, including offscreen text and
   nested lists. It covers unfinished edits, input methods and undo. `spec/react/editor_session_spec.ts` checks
-  the copy after changing the layout or paper size.
+  queued page changes, validation and focus outside the editor. Page changes during composition use
+  synthetic events. Check a real conversion with an input method as well.
+- `e2e/pages.spec.ts` changes the layout and paper in wide and compact windows. Keyboard choices stay on the
+  side panel. Pointer and View menu choices return focus to the document. Undo updates the controls.
 - `spec/release/` runs with `DEBUG` off, as production builds do, and without the setup file.
 - `spec/react/` tests what of `src/react/` the controls can't reach, such as setting a paper size the editor doesn't
   know, which no paper picker offers. Opening one is an interface test, since the URL can name any paper (`?paper=`).
@@ -94,7 +97,8 @@ To repeat all six operations on the same selection, run
 
 `spec/document/editing_layout_spec.ts` runs random edits from fixed seeds on documents of each paper size and in
 the flow layout: typing, Enter, Backspace and Delete, removing a selection, lists, indent, font sizes, alignment,
-pasting nodes, undo and redo. After every edit, each paragraph's font must cover its text, and every line must stand
+pasting nodes, page changes, undo and redo. After every edit, each paragraph's font must cover its text,
+and every line must stand
 where a document freshly built from the same models puts it, in the column's placements and in the DOM. A failure
 lists the edits as data; run them again with `check(settings, content, nextEdit, steps)` to find the one that broke
 the layout. It caught a list that lost an item without telling the column, a changed font size that never reached

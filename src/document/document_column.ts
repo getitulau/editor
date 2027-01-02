@@ -124,7 +124,7 @@ export class DocumentColumn extends Component {
   };
 
   /** Creates the sheet for a document. */
-  constructor(private readonly settings: DocumentSettings) {
+  constructor(private settings: DocumentSettings) {
     super();
   }
 
@@ -155,6 +155,24 @@ export class DocumentColumn extends Component {
     column.append(this.spacers[0]);
     this.setElementInternal(element);
     this.sizeSheet();
+  }
+
+  /** Repaginates the entire sheet. Only a change of text width can change the line breaks. */
+  applyPageSettings(settings: DocumentSettings): void {
+    this.beginChange();
+    const wrap = this.settings.getContentWidthPixel() !== settings.getContentWidthPixel();
+    this.settings = settings;
+    // The frames and the sheet can change height even when the page count stays the same.
+    this.pagesElement!.replaceChildren();
+    this.frames.clear();
+    this.pageCount = 0;
+    this.sizeSheet();
+    this.requestLayout(this.getChildAt(0));
+    this.requestLayout(this.getChildAt(this.getChildCount() - 1));
+    if (wrap) {
+      this.forEachChild(node => (node as Node).renderContent());
+    }
+    this.flush();
   }
 
   /** The paper width includes the margins on pages. Flow uses the whole width for text. */

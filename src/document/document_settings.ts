@@ -9,6 +9,7 @@
  */
 import {DocumentType} from './document_type.ts';
 import {DEFAULT_PAPER_SIZE, PaperSize} from './paper_size.ts';
+import {deepEquals} from '../utils/object.ts';
 import type {DocumentSettingsModel, PageMarginsModel} from '../typedefs.ts';
 import type {PaperSizeModel} from './paper_size.ts';
 
@@ -21,6 +22,9 @@ const PIXELS_PER_INCH = 96;
  * Space between pages on the screen, in pixels.
  */
 export const PAGE_GAP_PX = 16;
+
+/** The sheet and the selection have taken their new positions. */
+export const PAGE_SETTINGS_CHANGED = 'pagesettingschanged';
 
 /**
  * Margins of pages whose document sets none, in inches.
@@ -71,6 +75,17 @@ export class DocumentSettings {
   toModel(): DocumentSettingsModel {
     const paperSize = typeof this.paperSize === 'string' ? this.paperSize : {...this.paperSize};
     return {type: this.type, paperSize, margins: this.getMargins()};
+  }
+
+  /** Merge only the requested sides. A live change must fit as supplied, without any loading defaults. */
+  withChanges(changes: Partial<DocumentSettingsModel>): DocumentSettings | null {
+    const current = this.toModel();
+    const requested = {...current, ...changes, margins: {...this.margins, ...changes.margins}};
+    if (deepEquals(current, requested)) {
+      return this;
+    }
+    const next = new DocumentSettings(requested);
+    return deepEquals(requested, next.toModel()) ? next : null;
   }
 
   /**

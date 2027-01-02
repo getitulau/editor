@@ -70,8 +70,7 @@ describe('EditorSession', () => {
       expect(files.sort()).toEqual([
         'AtkinsonHyperlegibleNext-Italic.ttf', 'AtkinsonHyperlegibleNext.ttf',
       ]);
-      session.setLayout(true);
-      await waitFor(() => session.getFormat().ready);
+      await session.setPageSettings({type: 'pageless'});
       expect(load).toHaveBeenCalledTimes(2);
     } finally {
       env.fonts = fonts;
@@ -144,8 +143,7 @@ describe('EditorSession', () => {
     await waitFor(() => session.getFormat().align === 'right');
     session.redo();
     await waitFor(() => session.getFormat().align === 'left');
-    session.setLayout(true);
-    await waitFor(() => session.getFormat().ready);
+    await session.setPageSettings({type: 'pageless'});
     expect(session.getFormat()).toMatchObject({direction: 'rtl', align: 'left'});
     session.setDirection(ParagraphDirection.LTR);
     await waitFor(() => session.getFormat().direction === 'ltr');
@@ -154,24 +152,19 @@ describe('EditorSession', () => {
     expect(session.getFormat().align).toBe('left');
   });
 
-  it('sets the pages on Letter when set on a paper size it does not know', async () => {
+  it('rejects an unknown paper without changing the current sheet', async () => {
     await open('A4');
-
-    session.setPaperSize('B5');
-
-    expect(session.getFormat().ready).toBe(false);
-    await waitFor(() => session.getFormat().ready);
-    expect(session.getInfo()).toEqual(expect.objectContaining({paperName: 'Letter', pageWidth: 8.5, pageHeight: 11}));
+    expect(await session.setPageSettings({paperSize: 'B5'})).toBe(false);
+    expect(session.getInfo().paperName).toBe('A4');
   });
 
   it('saves the current layout and the paper size to use when returning to pages', async () => {
     await open('Letter', [paragraph('A  title'), list(item('one'), list(item('two')))]);
     const before = session.toModel()!;
-    session.setPaperSize('A4');
+    const paper = session.setPageSettings({paperSize: 'A4'});
+    const layout = session.setPageSettings({type: 'pageless'});
     expect(session.toModel()).toBeNull();
-    await waitFor(() => session.getFormat().ready);
-    session.setLayout(true);
-    await waitFor(() => session.getFormat().ready);
+    expect(await Promise.all([paper, layout])).toEqual([true, true]);
     expect(session.toModel()).toEqual({
       ...before, settings: {...before.settings, type: 'pageless', paperSize: 'A4'},
     });
@@ -182,12 +175,63 @@ describe('EditorSession', () => {
     await open('Letter');
     session.setDirection(ParagraphDirection.RTL);
     session.setAlignment('right');
-    session.setPaperSize('A4');
-    await waitFor(() => session.getFormat().ready && session.getInfo().paperName === 'A4');
+    expect(await session.setPageSettings({paperSize: 'A4'})).toBe(true);
+    expect(session.getInfo().paperName).toBe('A4');
     expect(session.getFormat()).toMatchObject({direction: 'rtl', align: 'right'});
     expect(session.toModel()!.content[0]).toMatchObject({
       content: {nodeStyles: {direction: 'rtl', textAlign: 'right'}},
     });
+  });
+
+  it('merges successive requests when they run and rejects an unusable sheet as a whole, even in flow', async () => {
+    await open('Letter');
+    const flow = session.setPageSettings({type: 'pageless', margins: {left: 2}});
+    const changes = {paperSize: {width: 11, height: 8.5}, margins: {right: 0.5}};
+    const custom = session.setPageSettings(changes);
+    changes.paperSize.width = 2;
+    changes.margins.right = 5;
+    expect(await Promise.all([flow, custom])).toEqual([true, true]);
+    const info = session.getInfo();
+    expect(info).toMatchObject({
+      pageless: true, paperName: 'Custom', pageWidth: 11, pageHeight: 8.5,
+      margins: {top: 1, right: 0.5, bottom: 1, left: 2},
+    });
+    expect(await session.setPageSettings({paperSize: 'A4', margins: {left: 7}})).toBe(false);
+    expect(await session.setPageSettings({type: 'pages', margins: {top: -1}})).toBe(false);
+    expect(await session.setPageSettings({margins: {left: NaN}})).toBe(false);
+    expect(await session.setPageSettings({paperSize: {width: 22.01, height: 10}})).toBe(false);
+    expect(session.getInfo()).toBe(info);
+    session.undo();
+    await waitFor(() => session.getInfo().paperName === 'Letter');
+    expect(session.getInfo()).toMatchObject({pageless: true, margins: {left: 2, right: 1}});
+    expect(await session.setPageSettings({margins: {left: 2}})).toBe(true);
+    expect(session.getFormat().canRedo).toBe(true);
+    session.redo();
+    await waitFor(() => session.getInfo().paperName === 'Custom');
+    expect(session.getInfo()).toEqual(info);
+  });
+
+  it('keeps the next letter bold and leaves the keyboard in a host field during a page change', async () => {
+    await open('Letter');
+    session.toggleBold();
+    await waitFor(() => session.getFormat().bold === true);
+    await new Promise(requestAnimationFrame);
+    const field = container.appendChild(document.createElement('input'));
+    field.focus();
+    const input = container.querySelector('.itulau-input');
+    await session.setPageSettings({paperSize: 'A5', margins: {bottom: 0.5}});
+    await new Promise(requestAnimationFrame);
+    expect(document.activeElement).toBe(field);
+    expect(container.querySelector('.itulau-input')).toBe(input);
+    expect(session.getFormat()).toMatchObject({bold: true, ready: true});
+  });
+
+  it('resolves a queued request even if the host closes the editor', async () => {
+    await open('Letter');
+    session.setAlignment('center');
+    const paper = session.setPageSettings({paperSize: 'A4'});
+    session.dispose();
+    expect(await paper).toBe(false);
   });
 
   it('keeps the editor and its history when set on a paper size it does not know while on Letter', async () => {
@@ -197,7 +241,7 @@ describe('EditorSession', () => {
     await waitFor(() => session.getFormat().align === 'center');
     const info = session.getInfo();
 
-    session.setPaperSize('B5');
+    expect(await session.setPageSettings({paperSize: 'B5'})).toBe(false);
 
     expect(session.getFormat().ready).toBe(true);
     expect(session.getInfo()).toBe(info);

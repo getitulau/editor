@@ -1111,8 +1111,9 @@ export class Selection extends EventTarget {
    * Builds the range again from its node offsets, after a change laid its nodes out again, so its lines
    * and bounds are current.
    * @param refreshSelection Whether to redraw the selection too.
+   * @param scroll How to follow the range after a page change. Paragraph formatting follows it sideways.
    */
-  refreshSelectionRange(refreshSelection?: boolean): void {
+  refreshSelectionRange(refreshSelection?: boolean, scroll?: SelectionScroll | false): void {
     const range = this.range!;
     const startNodeRangeOffset = range.getStartRangeOffset();
     const endNodeRangeOffset = range.getEndRangeOffset();
@@ -1126,11 +1127,13 @@ export class Selection extends EventTarget {
     const endOffset = endNode.getRangeOffsetForOffset(endNodeOffset)!;
     const updatedRange = new Range(startOffset, endOffset);
 
-    this.followSideways(updatedRange);
+    if (scroll === undefined) {
+      this.followSideways(updatedRange);
+    }
     if (refreshSelection) {
-      this.setAndUpdateSelection(updatedRange);
+      this.setAndUpdateSelection(updatedRange, scroll);
     } else {
-      this.setSelectionRange(updatedRange);
+      this.setSelectionRange(updatedRange, scroll);
     }
   }
 
@@ -1189,7 +1192,7 @@ export class Selection extends EventTarget {
 
     if (scrollToSelection && !this.pressEvent) {
       const restored = scrollToSelection === SelectionScroll.RESTORE;
-      if (restored && this.isOnVisibleLine(range) && this.isInViewSideways(range)) {
+      if (restored && this.isInView(range)) {
         return;
       }
       const offset = restored ? range.getStartRangeOffset() : range.getEndRangeOffset();
@@ -1267,12 +1270,18 @@ export class Selection extends EventTarget {
         container.clientWidth, container.clientHeight);
   }
 
+  /** Whether the view includes any part of the range, in either selection direction. */
+  isInView(range: Range): boolean {
+    return this.isOnVisibleLine(range) && this.isInViewSideways(range);
+  }
+
   /** @return Whether some of the range is between the top and the bottom of the view. */
   private isOnVisibleLine(range: Range): boolean {
     const view = this.getViewBounds();
     const start = range.getStartRangeOffset().getViewportBounds();
     const end = range.getEndRangeOffset().getViewportBounds();
-    return start.top < view.bottom && end.top + end.height > view.top;
+    return Math.min(start.top, end.top) < view.bottom &&
+        Math.max(start.top + start.height, end.top + end.height) > view.top;
   }
 
   /** @return Whether some of the range is between the sides of the view. Several lines count as reaching across. */
