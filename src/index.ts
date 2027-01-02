@@ -45,4 +45,5 @@ export {listen, listenOnce, unlisten} from './events/events.ts';
 export type {Command} from './command/command.ts';
 export type {Node} from './content/node.ts';
 export type {Component} from './ui/component.ts';
-export type {DocumentModel} from './typedefs.ts';
+export type {PaperSizeModel} from './document/paper_size.ts';
+export type {DocumentModel, DocumentSettingsModel, PageMarginsModel} from './typedefs.ts';

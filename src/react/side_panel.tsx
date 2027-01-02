@@ -9,15 +9,13 @@ import {Button, ListBox, ListBoxItem, Popover, Select, SelectValue, ToggleButton
   from 'react-aria-components';
 import {memo, useCallback, useEffect, useRef, useState} from 'react';
 import type {CSSProperties} from 'react';
-import {PaperSize} from '../index.ts';
+import {paperChoices} from './paper_sizes.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CheckIcon, ChevronDownIcon} from './icons.tsx';
 import {useLayerClass} from './theme.ts';
 import type {Margins} from './editor_session.ts';
 import {CHECK, LISTBOX, OPTION, OPTION_LABEL, PANEL_TITLE, POPOVER, QUIET_SELECT_BUTTON, SELECT_VALUE}
   from './classes.ts';
-
-const PAPER_NAMES = Object.keys(PaperSize).map((id) => ({id}));
 
 /** The width of a page thumbnail, in pixels; its height follows the paper. */
 const THUMBNAIL_WIDTH = 56;
@@ -75,24 +73,25 @@ export function SidePanel() {
 function PaperSizePicker() {
   const session = useEditorSession();
   const {ready} = useFormat('ready');
-  const {paperName} = useDocumentInfo();
+  const info = useDocumentInfo();
+  const {names, disabled} = paperChoices(info);
   const popoverClass = useLayerClass(POPOVER);
   return (
     <Select className="iu:inline-flex" aria-labelledby="itulau-ui-paper-label"
-        isDisabled={!ready} value={paperName}
+        isDisabled={!ready} value={info.paperName} disabledKeys={disabled}
         onChange={(key) => key != null && session.setPaperSize(String(key))}>
       <Button className={QUIET_SELECT_BUTTON}>
         <SelectValue className={SELECT_VALUE}/>
         <ChevronDownIcon size={16}/>
       </Button>
       <Popover className={popoverClass} placement="bottom end" offset={4}>
-        <ListBox className={LISTBOX} items={PAPER_NAMES}>
-          {({id}) => (
-            <ListBoxItem id={id} textValue={id} className={OPTION}>
+        <ListBox className={LISTBOX}>
+          {names.map(id => (
+            <ListBoxItem key={id} id={id} textValue={id} className={OPTION}>
               <span className={OPTION_LABEL}>{id}</span>
               <span className={CHECK}><CheckIcon size={16}/></span>
             </ListBoxItem>
-          )}
+          ))}
         </ListBox>
       </Popover>
     </Select>

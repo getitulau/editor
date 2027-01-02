@@ -68,7 +68,7 @@ function linesPastColumns(page: Page) {
   });
 }
 
-for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
+for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book', 'A3', 'A5']) {
   test(`the showcase keeps every line inside its ${paper} pages`, async ({page}) => {
     const errors = await open(page, `?doc=showcase&paper=${encodeURIComponent(paper)}`);
 

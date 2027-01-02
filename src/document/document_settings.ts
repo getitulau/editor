@@ -8,7 +8,7 @@
  * edited are available through getActiveDocumentSettings().
  */
 import {DocumentType} from './document_type.ts';
-import {PaperSize, resolvePaperSizeName} from './paper_size.ts';
+import {DEFAULT_PAPER_SIZE, PaperSize} from './paper_size.ts';
 import type {DocumentSettingsModel, PageMarginsModel} from '../typedefs.ts';
 import type {PaperSizeModel} from './paper_size.ts';
 
@@ -27,30 +27,50 @@ export const PAGE_GAP_PX = 16;
  */
 const DEFAULT_MARGINS: Required<PageMarginsModel> = {top: 1, right: 1, bottom: 1, left: 1};
 
-/**
- * Settings of a document, with defaults for what the model leaves out:
- * pageless, Letter paper and 1 inch margins. A paper size not in PaperSize
- * gives Letter too.
- */
+/** Limits in inches. The same settings must also fit when switching from flow to pages. */
+const MAX_SIDE = 22;
+const MIN_TEXT = 1;
+/** Decimal margins that fit exactly can come out a hair too large in binary. */
+const ROUNDING = 1e-9;
+
+/** A sheet must leave room for text on both axes. */
+export function fitsPaper(size: PaperSizeModel, margins: Required<PageMarginsModel>): boolean {
+  const {width, height} = size;
+  const {top, right, bottom, left} = margins;
+  return Number.isFinite(width) && Number.isFinite(height) && width <= MAX_SIDE && height <= MAX_SIDE &&
+      [top, right, bottom, left].every(side => Number.isFinite(side) && side >= 0) &&
+      left + right + MIN_TEXT <= width + ROUNDING && top + bottom + MIN_TEXT <= height + ROUNDING;
+}
+
+/** The layout, paper and margins of an open document. */
 export class DocumentSettings {
   private readonly type: DocumentType;
-
-  /** Name of the paper size. */
-  private readonly paperSizeName: string;
-
+  private readonly paperSize: string | PaperSizeModel;
   private readonly pageSize: PaperSizeModel;
-
-  /** Page margins, in inches. */
   private readonly margins: Required<PageMarginsModel>;
 
   /**
-   * @param model Document settings model.
+   * Use defaults for an unknown paper or margins that leave no room to write. Custom paper keeps its size if the
+   * default margins fit it.
    */
   constructor(model?: DocumentSettingsModel) {
-    this.type = model?.type ?? DocumentType.PAGELESS;
-    this.paperSizeName = resolvePaperSizeName(model?.paperSize);
-    this.pageSize = PaperSize[this.paperSizeName];
-    this.margins = {...DEFAULT_MARGINS, ...model?.margins};
+    this.type = model?.type === DocumentType.PAGES ? DocumentType.PAGES : DocumentType.PAGELESS;
+    const paper = model?.paperSize;
+    const margins = {...DEFAULT_MARGINS, ...model?.margins};
+    if (paper && typeof paper === 'object' &&
+        (fitsPaper(paper, margins) || fitsPaper(paper, DEFAULT_MARGINS))) {
+      this.paperSize = this.pageSize = {width: paper.width, height: paper.height};
+    } else {
+      this.paperSize = typeof paper === 'string' && Object.hasOwn(PaperSize, paper) ? paper : DEFAULT_PAPER_SIZE;
+      this.pageSize = PaperSize[this.paperSize];
+    }
+    this.margins = fitsPaper(this.pageSize, margins) ? margins : DEFAULT_MARGINS;
+  }
+
+  /** Copies all settings, including effective margins and the original kind of paper size. */
+  toModel(): DocumentSettingsModel {
+    const paperSize = typeof this.paperSize === 'string' ? this.paperSize : {...this.paperSize};
+    return {type: this.type, paperSize, margins: this.getMargins()};
   }
 
   /**
@@ -89,10 +109,10 @@ export class DocumentSettings {
   }
 
   /**
-   * @return Name of the paper size, a key of {@link PaperSize}.
+   * @return The paper name or Custom for explicit dimensions.
    */
   getPaperSizeName(): string {
-    return this.paperSizeName;
+    return typeof this.paperSize === 'string' ? this.paperSize : 'Custom';
   }
 
   /**

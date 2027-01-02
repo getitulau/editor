@@ -130,7 +130,7 @@ export interface DocumentInfo {
   /** The page size, in inches. */
   readonly pageWidth: number;
   readonly pageHeight: number;
-  /** The name of the paper size, such as 'Letter'. */
+  /** The name of the paper size, or 'Custom' for explicit dimensions. */
   readonly paperName: string;
   readonly margins: Margins;
 }
@@ -266,7 +266,7 @@ export class EditorSession {
    */
   setLayout(pageless: boolean): void {
     if (this.info.pageless !== pageless) {
-      this.relayOut(pageless, this.info.paperName);
+      this.relayOut(pageless);
     }
   }
 
@@ -408,7 +408,7 @@ export class EditorSession {
   }
 
   /** Starts the editor again on the same content, with other settings. */
-  private relayOut(pageless: boolean, paperName: string): void {
+  private relayOut(pageless: boolean, paperName?: string): void {
     if (!this.format.ready || !this.mountElement) {
       return;
     }
@@ -419,7 +419,9 @@ export class EditorSession {
         return;
       }
       model.settings.type = pageless ? DocumentType.PAGELESS : DocumentType.PAGES;
-      model.settings.paperSize = paperName;
+      if (paperName) {
+        model.settings.paperSize = paperName;
+      }
 
       this.caretToRestore = this.readCaret();
       this.editor.dispose();

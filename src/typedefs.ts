@@ -6,6 +6,7 @@
  * with the text and the configurations for rendering them.
  */
 import type {DocumentType} from './document/document_type.ts';
+import type {PaperSizeModel} from './document/paper_size.ts';
 import type {NodeType} from './content/node_type.ts';
 
 /**
@@ -29,8 +30,8 @@ export interface DocumentSettingsModel {
   /** Document type. */
   type: DocumentType;
 
-  /** Paper size, by name in PaperSize. Letter by default and for a name not there. */
-  paperSize?: string;
+  /** A name in PaperSize or the width and height in inches. Defaults to Letter. */
+  paperSize?: string | PaperSizeModel;
 
   /** Page margins. */
   margins?: PageMarginsModel;

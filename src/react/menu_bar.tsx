@@ -8,7 +8,8 @@
 import {Button, Header, Menu, MenuSection, MenuTrigger, Popover, Separator} from 'react-aria-components';
 import type {Key, Selection} from 'react-aria-components';
 import type {ReactNode} from 'react';
-import {Identifiers, PaperSize} from '../index.ts';
+import {Identifiers} from '../index.ts';
+import {paperChoices} from './paper_sizes.ts';
 import type {Alignment} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession, useFormat} from './hooks.ts';
 import {CommandItem} from './command_item.tsx';
@@ -30,8 +31,6 @@ const TOGGLES: readonly {id: Toggle, label: string, shortcut: Identifiers}[] = [
   {id: 'superscript', label: 'Superscript', shortcut: Identifiers.SUPERSCRIPT},
 ];
 
-const PAPER_NAMES = Object.keys(PaperSize);
-
 const ALIGNMENTS: readonly {id: Alignment, label: string}[] = [
   {id: 'left', label: 'Align left'},
   {id: 'center', label: 'Center'},
@@ -43,7 +42,9 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
   const session = useEditorSession();
   const format = useFormat('ready', 'canUndo', 'canRedo', 'bold', 'italic', 'underline', 'strikethrough',
       'superscript', 'subscript', 'align', 'list');
-  const {pageless, paperName} = useDocumentInfo();
+  const info = useDocumentInfo();
+  const {pageless, paperName} = info;
+  const papers = paperChoices(info);
 
   const toggles: Record<Toggle, () => void> = {
     bold: () => session.toggleBold(),
@@ -83,13 +84,13 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
         <CommandItem id="redo" label="Redo" shortcut={Identifiers.REDO}/>
       </BarMenu>
 
-      <BarMenu label="View" disabledKeys={format.ready ? [] : ['pages', 'flow', ...PAPER_NAMES]}>
+      <BarMenu label="View">
         <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[pageless ? 'flow' : 'pages']}
             onSelectionChange={(keys) => keys !== 'all' && session.setLayout(keys.has('flow'))}>
           <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
               >Layout</Header>
-          <CommandItem id="pages" label="Pages"/>
-          <CommandItem id="flow" label="Flow"/>
+          <CommandItem id="pages" label="Pages" isDisabled={!format.ready}/>
+          <CommandItem id="flow" label="Flow" isDisabled={!format.ready}/>
         </MenuSection>
         <Separator className={MENU_SEPARATOR}/>
         <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[paperName]}
@@ -100,7 +101,9 @@ export function MenuBar({onShowShortcuts}: MenuBarProps) {
             }}>
           <Header className={'iu:pt-2 iu:pr-2.5 iu:pb-1 iu:pl-[38px] iu:text-[13px] iu:font-bold iu:text-muted'}
               >Paper size</Header>
-          {PAPER_NAMES.map((name) => <CommandItem key={name} id={name} label={name}/>)}
+          {papers.names.map((name) => (
+            <CommandItem key={name} id={name} label={name} isDisabled={!format.ready || papers.disabled.includes(name)}/>
+          ))}
         </MenuSection>
       </BarMenu>
 

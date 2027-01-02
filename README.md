@@ -44,7 +44,7 @@ The editor began as part of Pubwebkit, a platform for digital publications. In 2
 ### Layout
 - **Line breaking** uses text widths and line heights measured by HarfBuzz from the document's fonts
 - **Mixed text** keeps Hebrew words, English and numbers in reading order in either paragraph direction
-- **Real pages**: Letter, A4, Legal or Pocket Book paper with margins, or one continuous page
+- **Real pages**: Letter, Legal, Pocket Book, A3, A4, A5 or custom paper with margins, or one continuous page
 - **Pure pagination**: lines are placed on pages from their heights alone, without the DOM, so the screen and print can share it
 
 ### Interface

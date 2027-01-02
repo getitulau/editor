@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Dmytro Antonenko
 
 /**
- * @fileoverview Paper sizes a document can set in its settings model, by name. A name not among them gives Letter:
- * resolvePaperSizeName() says which size a name gives.
+ * @fileoverview Named paper sizes and the dimensions of a custom sheet, in inches.
  */
 
 /**
@@ -21,7 +20,7 @@ export class PaperSizeModel {
 const MM_PER_INCH = 25.4;
 
 /** Paper size of a document that sets none, or a name not in PaperSize. */
-const DEFAULT_PAPER_SIZE = 'Letter';
+export const DEFAULT_PAPER_SIZE = 'Letter';
 
 /**
  * Paper sizes in inches, by name.
@@ -31,9 +30,17 @@ export const PaperSize: Record<string, PaperSizeModel> = {
     width: 4.25,
     height: 6.87,
   },
+  'A5': {
+    width: 148 / MM_PER_INCH,
+    height: 210 / MM_PER_INCH,
+  },
   'A4': {
     width: 210 / MM_PER_INCH,
     height: 297 / MM_PER_INCH,
+  },
+  'A3': {
+    width: 297 / MM_PER_INCH,
+    height: 420 / MM_PER_INCH,
   },
   'Letter': {
     width: 8.5,

@@ -76,7 +76,7 @@ test('names a failed font and retries opening the same document', async ({page})
   expect(requests).toBe(3);
 });
 
-for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
+for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book', 'A3', 'A5']) {
   test(`keeps every line inside a ${paper} page after lists and new paragraphs`, async ({page}) => {
     const errors = await open(page, `?copies=3&paper=${encodeURIComponent(paper)}`);
     await clickAt(page, 'Labs: 30%', 0);

@@ -333,7 +333,7 @@ describe('Layout after editing', () => {
     await check({type: 'pages', paperSize: 'Pocket Book'}, content, () => edits.shift()!, edits.length);
   });
 
-  for (const paperSize of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
+  for (const paperSize of ['Letter', 'A4', 'Legal', 'Pocket Book', 'A3', 'A5']) {
     for (const seed of SEEDS) {
       it(`keeps the layout of ${paperSize} pages through random edits, seed ${seed}`, async () => {
         await edit({type: 'pages', paperSize}, seed);

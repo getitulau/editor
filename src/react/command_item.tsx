@@ -17,11 +17,13 @@ interface CommandItemProps {
   /** The shortcut's identifier. */
   readonly shortcut?: Identifiers;
   readonly icon?: ReactNode;
+  readonly isDisabled?: boolean;
 }
 
-export function CommandItem({id, label, shortcut, icon}: CommandItemProps) {
+export function CommandItem({id, label, shortcut, icon, isDisabled}: CommandItemProps) {
   return (
-    <MenuItem id={id} textValue={label} className={'iu:flex iu:min-h-8 iu:cursor-default iu:items-center iu:gap-2.5 ' +
+    <MenuItem id={id} textValue={label} isDisabled={isDisabled}
+        className={'iu:flex iu:min-h-8 iu:cursor-default iu:items-center iu:gap-2.5 ' +
         'iu:rounded-md iu:py-0.5 iu:pr-3 iu:pl-2 iu:outline-none iu:data-focused:bg-hover ' +
         'iu:data-disabled:opacity-50'}>
       {({isSelected, selectionMode}) => (

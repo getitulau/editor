@@ -133,15 +133,10 @@ export class Editor extends Component {
       return null;
     }
 
-    const settings = doc.getDocumentSettings();
     const content = Array.from({length: doc.getNodeCount()}, (_, index) => doc.getNodeAt(index)!.toModel());
     return {
       title: doc.getDocumentTitle(),
-      settings: {
-        type: settings.getDocumentType(),
-        paperSize: settings.getPaperSizeName(),
-        margins: settings.getMargins(),
-      },
+      settings: doc.getDocumentSettings().toModel(),
       // Every top-level leaf is a paragraph. A leaf's return type also includes list items.
       content: content as DocumentModel['content'],
     };

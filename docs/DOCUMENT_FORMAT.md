@@ -39,8 +39,17 @@ paragraph. The selection, scroll position and undo history belong to the editing
 | Field | Type | Meaning |
 |---|---|---|
 | `type` | `"pageless"` or `"pages"` | `pageless` sets the document on one continuous sheet; `pages` lays it out on pages. |
-| `paperSize` | string, optional | The page size: `"Letter"` (the default, 8.5 × 11 in), `"A4"` (210 × 297 mm), `"Legal"` (8.5 × 14 in) or `"Pocket Book"` (4.25 × 6.87 in). Any other name gives Letter. |
-| `margins` | object, optional | Page margins in inches: `top`, `right`, `bottom`, `left`. Each one left out is 1 inch. |
+| `paperSize` | string or object, optional | A paper name or `{"width": 11, "height": 8.5}` in inches. |
+| `margins` | object, optional | Page margins in inches. Each missing side (`top`, `right`, `bottom`, `left`) defaults to 1 inch. |
+
+The paper names are `"Letter"` (8.5 × 11 in), `"Legal"` (8.5 × 14 in), `"Pocket Book"` (4.25 × 6.87 in),
+`"A3"` (297 × 420 mm), `"A4"` (210 × 297 mm) and `"A5"` (148 × 210 mm). Use a custom size with the
+larger dimension first for landscape.
+
+Each side can be up to 22 inches. Margins must be nonnegative and leave at least 1 inch of text in each
+direction. Flow keeps these settings for the return to pages. An unknown or missing paper size opens
+on Letter. If the margins do not fit, the editor keeps the paper size and uses 1 inch on each side
+when that fits. A custom sheet that fits neither set of margins opens on Letter.
 
 ## Nodes
 
