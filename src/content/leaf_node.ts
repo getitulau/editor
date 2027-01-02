@@ -8,10 +8,8 @@
  * for it. Subclasses add their node type, CSS class and how they split.
  */
 import {APPLICABLE_AREA, BaseNodeStyle} from '../style/node/base_node_style.ts';
-import {BranchNode} from './branch_node.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {DEFAULT_INDENT_STEP} from '../style/node/indent_node_style.ts';
-import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS, GRANULARITY} from '../base.ts';
 import type {LeafNodeModel, NodeStylesModel, StyleModelBase} from '../typedefs.ts';
 import {Line} from './line.ts';
@@ -23,7 +21,6 @@ import {moveByWord, wordRangeAt} from './word_boundaries.ts';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
 import {env} from '../env.ts';
-import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {assert} from '../utils/asserts.ts';
@@ -160,6 +157,9 @@ export class LeafNode extends Node {
     }
     const nodeStyles = BaseNodeStyle.getStylesheetsMapFor(
         env['nodeStyles'], this.content.getNodeStyles(), APPLICABLE_AREA.LEAF_NODE, this.getNodeType());
+    if (!target) {
+      nodeStyles.marginInlineStart = this.drawnIndent(super.getWidth()) + 'px';
+    }
     setStyle(element, nodeStyles);
   }
 
@@ -799,19 +799,18 @@ export class LeafNode extends Node {
   }
 
   /**
-   * Outdents the node by one step, down to no indent.
+   * Outdents the node by one step from where its text stands, down to no indent. On narrow paper that can be less
+   * than the saved indent.
    * @param startOffset Ignored: a leaf node outdents as a whole.
    * @param endOffset Ignored.
    * @return Whether the indent changed.
    */
   override decreaseIndent(startOffset = 0, endOffset = this.getLength()): boolean {
-    const content = this.getContent();
-    const nodeStyles = content.getNodeStyles();
-    const currentIndent = nodeStyles.indent ?? 0;
+    const currentIndent = this.drawnIndent(super.getWidth());
 
     if (currentIndent > 0) {
       this.unselect(); // So no selection stays drawn where the lines were.
-      content.setNodeStyle(NodeStyle.INDENT, Math.max(currentIndent - DEFAULT_INDENT_STEP, 0));
+      this.getContent().setNodeStyle(NodeStyle.INDENT, Math.max(currentIndent - DEFAULT_INDENT_STEP, 0));
       this.dispatchEvent(new ContentRenderingReadyEvent(this));
       return true;
     }
@@ -819,27 +818,10 @@ export class LeafNode extends Node {
     return false;
   }
 
-  /**
-   * The width the text has: the parent branch node's width, or the document's content width for a
-   * top-level node, less the indents.
-   */
+  /** The space left for wrapping after the indent on the reading side. */
   override getWidth(): number {
-    let width = 0;
-    const parent = this.getParent();
-
-    if (parent instanceof BranchNode) {
-      const parentWidth = parent.getBranchNodeStyles().width;
-      const parentIndent = parent.getBranchNodeStyles().indent ?? 0;
-      width += parentWidth !== DEFAULT_WIDTH_VALUE ? parentWidth as number : parent.getWidth();
-      width -= parentIndent;
-    } else {
-      const documentSettings = getActiveDocumentSettings();
-      width += documentSettings?.getContentWidthPixel() ?? 0;
-    }
-
-    width -= this.content.getNodeStyles().indent ?? 0;
-
-    return width;
+    const width = super.getWidth();
+    return width - this.drawnIndent(width);
   }
 
   /**
@@ -854,5 +836,15 @@ export class LeafNode extends Node {
    */
   override split(nodeOffsetInfo: NodeOffsetInfo): Node {
     throw new Error('split method not implemented');
+  }
+
+  /** Indent requested by the document, in pixels. */
+  protected getIndent(): number {
+    return this.content.getNodeStyles().indent ?? 0;
+  }
+
+  /** Leave one indent step for text on narrow paper without changing the saved indent. */
+  private drawnIndent(width: number): number {
+    return Math.min(this.getIndent(), Math.max(0, width - DEFAULT_INDENT_STEP));
   }
 }

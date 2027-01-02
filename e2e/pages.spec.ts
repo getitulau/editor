@@ -93,6 +93,29 @@ for (const paper of ['Letter', 'A4', 'Legal', 'Pocket Book']) {
   });
 }
 
+test('fits a deeply nested item on smaller paper and restores its indent on wider paper', async ({page}) => {
+  const errors = await open(page);
+  await clickAt(page, 'Labs: 30%', 0);
+  const indent = page.getByRole('button', {name: 'Increase indent'});
+  for (let i = 0; i < 10; i++) {
+    await indent.click();
+  }
+  const item = page.locator('.itulau-list-item').filter({hasText: 'Labs:'});
+  await expect(item).toHaveCSS('margin-left', '530px');
+  for (const name of ['Pocket Book', 'Letter']) {
+    await page.getByRole('button', {name: /Page size/}).click();
+    await page.getByRole('option', {name, exact: true}).click();
+    await expect(page.getByRole('contentinfo')).toContainText(name);
+    const box = (await item.boundingBox())!;
+    const column = (await page.locator('.itulau-column').boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(50);
+    expect(box.x + box.width).toBeCloseTo(column.x + column.width);
+    expect((await page.locator('.itulau-caret').boundingBox())!.x).toBeCloseTo(box.x, 0);
+  }
+  await expect(item).toHaveCSS('margin-left', '530px');
+  expect(errors).toEqual([]);
+});
+
 test('keeps the page margins after a large trailing tab, undo and redo', async ({page}) => {
   const errors = await open(page, '?copies=3');
   const heading = 'Course description';

@@ -43,17 +43,6 @@ export class IndentNodeStyle extends BaseNodeStyle {
   }
 
   /**
-   * @param configuration Indent in pixels
-   * @param area LEAF_NODE or BRANCH_NODE
-   * @param nodeType Type of the node
-   * @return The paragraph's margin on its reading side.
-   */
-  override getNodeStylesMap(configuration: NodeStyleConfiguration, area: APPLICABLE_AREA, nodeType: NodeType):
-      Record<string, string> {
-    return nodeType === NodeType.PARAGRAPH ? {marginInlineStart: configuration + 'px'} : {};
-  }
-
-  /**
    * @param area Where the style applies
    * @param nodeType Type of the node
    * @return One indent step for a list, 0 for other nodes.

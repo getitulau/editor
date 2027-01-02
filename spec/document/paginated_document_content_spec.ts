@@ -15,6 +15,7 @@ import {Range} from '../../src/range/range.ts';
 import {ReturnCommand} from '../../src/command/return_command.ts';
 import {dispose} from '../../src/utils/disposable.ts';
 import type {Component} from '../../src/ui/component.ts';
+import type {Node} from '../../src/content/node.ts';
 import type {BranchNodeModel, DocumentModel} from '../../src/typedefs.ts';
 import type {PaginatedDocumentContent} from '../../src/document/paginated_document_content.ts';
 
@@ -137,6 +138,37 @@ describe('PaginatedDocumentContent', () => {
     const margins = settings.getMarginsPixel();
 
     expect(doc.getNodeAt(0)!.getWidth()).toBe(settings.getPageWidthPixel() - margins.left - margins.right);
+  });
+
+  it('limits the drawn indent without changing the saved paragraph or nested list', () => {
+    const text = 'A small space for a long word';
+    const content = {...sansText(text), nodeStyles: {direction: 'rtl' as const, indent: 700}};
+    const nested = list([text]);
+    nested.nodeStyles = {indent: 300};
+    render([{nodeType: 'paragraph', content}, {nodeType: 'list', nodeStyles: {indent: 400}, childNodes: [nested]}]);
+
+    const paragraphNode = doc.getNodeAt(0)!;
+    const outer = doc.getNodeAt(1)!;
+    const item = outer.getChildAt(0)!.getChildAt(0) as Node;
+    for (const node of [paragraphNode, item]) {
+      expect(node.getWidth()).toBe(50);
+      expect(node.getElementStrict().getBoundingClientRect().width).toBe(50);
+      expect(node.getChildCount()).toBe(node.getContent().fragmentText(50).length);
+    }
+    expect(paragraphNode.getElementStrict().getBoundingClientRect().left)
+        .toBeCloseTo(container.querySelector('.itulau-column')!.getBoundingClientRect().left);
+    expect(paragraphNode.toModel()).toMatchObject({content: {nodeStyles: {indent: 700}}});
+    expect(outer.toModel()).toMatchObject({nodeStyles: {indent: 400}, childNodes: [{nodeStyles: {indent: 300}}]});
+  });
+
+  it('outdents a paragraph from where the limited indent draws it', () => {
+    render([{nodeType: 'paragraph', content: {...sansText('A narrow column'), nodeStyles: {indent: 2000}}}]);
+    const node = doc.getNodeAt(0)!;
+    const drawn = () => parseFloat(getComputedStyle(node.getElementStrict()).marginInlineStart);
+    const before = drawn();
+    expect(node.decreaseIndent()).toBe(true);
+    expect(drawn()).toBe(before - 50);
+    expect(node.toModel()).toMatchObject({content: {nodeStyles: {indent: before - 50}}});
   });
 
   it('places the lines again when a paragraph grows', async () => {

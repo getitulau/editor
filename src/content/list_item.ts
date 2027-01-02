@@ -11,7 +11,6 @@ import {LeafNode} from './leaf_node.ts';
 import {NodeType} from './node_type.ts';
 import {setCopiedMargins} from '../style/node/indent_node_style.ts';
 import {createElement} from '../utils/dom.ts';
-import {setStyle} from '../utils/style.ts';
 import type {NodeOffsetInfo} from '../range/node_offset_info.ts';
 
 /** Space before the text for the list marker. */
@@ -23,13 +22,6 @@ const BULLET_WIDTH = 30;
 export class ListItem extends LeafNode {
   /** CSS class of a list item's element. */
   static override readonly CSS_CLASS = 'itulau-list-item';
-
-  /**
-   * The width the text has, less the room for the bullet.
-   */
-  override getWidth(): number {
-    return super.getWidth() - BULLET_WIDTH;
-  }
 
   override getCssClass(): string {
     return ListItem.CSS_CLASS;
@@ -61,17 +53,14 @@ export class ListItem extends LeafNode {
     return new ListItem(this.cut(nodeOffsetInfo.getNodeOffset()));
   }
 
-  /** Indents the item from its reading side, including the space taken by enclosing lists. */
-  protected override setNodeStyles(target?: Element): void {
-    super.setNodeStyles(target);
-    if (!target) {
-      let indent = BULLET_WIDTH;
-      let parent = this.getParent();
-      while (parent instanceof BranchNode) {
-        indent += parent.getBranchNodeStyles().indent ?? 0;
-        parent = parent.getParent();
-      }
-      setStyle(this.getElementStrict(), {marginInlineStart: indent + 'px'});
+  /** Reserve the bullet and the indent of each enclosing list on this item's reading side. */
+  protected override getIndent(): number {
+    let indent = BULLET_WIDTH + super.getIndent();
+    let parent = this.getParent();
+    while (parent instanceof BranchNode) {
+      indent += parent.getBranchNodeStyles().indent ?? 0;
+      parent = parent.getParent();
     }
+    return indent;
   }
 }

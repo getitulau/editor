@@ -6,6 +6,7 @@
  * operations the document, the selection and the commands run on any node.
  * LeafNode represents text. BranchNode groups other nodes.
  */
+import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {Component} from '../ui/component.ts';
 import {NodeEventType} from './node_event_type.ts';
 import {createElement} from '../utils/dom.ts';
@@ -51,10 +52,11 @@ export abstract class Node extends Component {
     element.classList.add(...[Node.CSS_CLASS, this.getCssClass()]);
   }
 
-  /**
-   * @return The node's width in pixels.
-   */
-  abstract getWidth(): number;
+  /** The width available from the enclosing node or the document's text area, in pixels. */
+  getWidth(): number {
+    const parent = this.getParent();
+    return parent instanceof Node ? parent.getWidth() : getActiveDocumentSettings()?.getContentWidthPixel() ?? 0;
+  }
 
   /**
    * Increases the indent. A branch node indents only its children in the range.

@@ -20,7 +20,6 @@ import {APPLICABLE_AREA, BaseNodeStyle, type NodeStyleConfiguration} from '../st
 import {type BranchNodeModel, NodeStylesModel} from '../typedefs.ts';
 import {ContentRenderingReadyEvent} from './content_rendering_ready_event.ts';
 import {Content} from './content.ts';
-import {DEFAULT_WIDTH_VALUE} from '../style/node/width_node_style.ts';
 import {DIRECTIONS} from '../base.ts';
 import {NodeOffsetInfo} from '../range/node_offset_info.ts';
 import {NodeRange} from '../range/node_range.ts';
@@ -29,7 +28,6 @@ import {NodeEventType} from './node_event_type.ts';
 import {RangeOffset} from '../range/range_offset.ts';
 import {Range} from '../range/range.ts';
 import {env} from '../env.ts';
-import {getActiveDocumentSettings} from '../document/document_settings.ts';
 import {getBounds, setStyle} from '../utils/style.ts';
 import {unsafeClone} from '../utils/object.ts';
 import {NumberRange, type Rect} from '../utils/math.ts';
@@ -167,27 +165,10 @@ export abstract class BranchNode extends Node {
     return length + Math.max(this.getChildCount() - 1, 0);
   }
 
-  /**
-   * The width the node has: the parent branch node's width, or the document's content width for a
-   * top-level node, less the indents.
-   */
+  /** Branches give their children the whole width. Each leaf applies the indent on its own reading side. */
   override getWidth(): number {
-    let width = 0;
-    const parent = this.getParent();
-
-    if (parent instanceof BranchNode) {
-      const parentWidth = parent.getBranchNodeStyles().width;
-      const parentIndent = parent.getBranchNodeStyles().indent ?? 0;
-      width += parentWidth !== DEFAULT_WIDTH_VALUE ? parentWidth as number : parent.getWidth();
-      width -= parentIndent;
-    } else {
-      const documentSettings = getActiveDocumentSettings();
-      width += documentSettings?.getContentWidthPixel() ?? 0;
-    }
-
-    width -= this.getNodeStyles().indent ?? 0;
-
-    return width;
+    const width = this.getBranchNodeStyles().width;
+    return typeof width === 'number' ? width : super.getWidth();
   }
 
   override hasContent(): boolean {

@@ -72,7 +72,8 @@ first letter is Hebrew. Each item in a list has its own direction. Store the tex
 Without `textAlign` a line starts on the right for `"rtl"` and on the left for `"ltr"`. An explicit
 `"left"`, `"right"` or `"center"` stays in effect when direction changes. With `"justify"`, the final
 line starts on the reading side. Both `width` and `indent` are in pixels. Each indent adds 50 pixels
-on the reading side.
+on the reading side. On narrow paper, the editor limits the indent, including list levels and the bullet,
+to leave 50 pixels for text. The saved indent stays the same.
 
 The editor measures every line with its font. Text that isn't empty needs `font` ranges in `styles` that cover all
 of it. Empty text needs a `font` in `defaultStyles` instead, such as
