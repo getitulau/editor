@@ -7,6 +7,7 @@
  */
 import {useLayoutEffect, useRef} from 'react';
 import {EditorRenderer} from '../index.ts';
+import {INSET_FOCUS_RING} from './classes.ts';
 import {useEditorSession, useFormat} from './hooks.ts';
 
 /** Mounts the editing surface and offers a retry if a font fails to load. */
@@ -23,7 +24,7 @@ export function PageView() {
 
   return (
     <main className="iu:flex iu:min-w-0 iu:flex-1" aria-label="Document" aria-busy={!ready && !loadFailed}>
-      <div id={EditorRenderer.EDITOR_CONTENT_ID} className="iu:min-w-0 iu:flex-1">
+      <div id={EditorRenderer.EDITOR_CONTENT_ID} className={`iu:min-w-0 iu:flex-1 ${INSET_FOCUS_RING}`}>
         <div className="iu:px-2 iu:pt-7 iu:pb-10 iu:compact:pt-0">
           <div ref={mountRef}/>
           {loadFailed && session.getFontLoadError() && (

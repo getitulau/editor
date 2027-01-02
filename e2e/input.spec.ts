@@ -91,6 +91,16 @@ test('exposes the visible page beyond the field and focuses the current row on e
   expect(await selection(page)).toMatchObject({focus: 'Biology 101: Introduction to Biology', end: 0, text: ''});
 });
 
+test('shows keyboard focus on the tab stop before the editing field', async ({page}) => {
+  await startAt(page);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  // Firefox stops on the scrolling area. Other browsers go straight to the last page button.
+  await expect(page.locator(':focus-visible')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('textbox', {name: 'Document text'})).toBeFocused();
+});
+
 test('Skip to the document returns to the same caret', async ({page}) => {
   await moveToWeeks(page);
   const before = await selection(page);

@@ -66,7 +66,7 @@ export function ColorPicker({kind}: {readonly kind: 'text' | 'highlight'}) {
             preventFocusOnPress>
           {kind === 'text' ? <TextColorIcon size={16}/> : <HighlightIcon size={16}/>}
           <span className={'iu:h-1 iu:w-[18px] iu:rounded-xs ' +
-              'iu:data-empty:shadow-[inset_0_0_0_1px_var(--itulau-ui-control-border)]'} data-empty={!shown || undefined}
+              'iu:shadow-[0_0_0_1px_var(--itulau-ui-control-border)]'}
               style={shown ? {backgroundColor: shown} : undefined}/>
         </Button>
         <Tooltip lang="en" className={tooltipClass} offset={8}>{label}</Tooltip>

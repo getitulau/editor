@@ -6,7 +6,7 @@
  */
 import {useLayoutEffect, useRef, useState} from 'react';
 import {Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay} from 'react-aria-components';
-import {DIALOG_OVERLAY} from './classes.ts';
+import {DIALOG_OVERLAY, INSET_FOCUS_RING} from './classes.ts';
 import {englishControls} from './control_locale.tsx';
 import type {ReadingBlock} from './editor_session.ts';
 import {useDocumentInfo, useEditorSession} from './hooks.ts';
@@ -47,9 +47,8 @@ function ReadingDialog() {
     <Dialog className="iu:flex iu:max-h-[85vh] iu:flex-col iu:outline-none">
       {/* Use the page's language for the document, independently of the dialog's controls. */}
       <article lang={document.documentElement.lang} tabIndex={0}
-          className={'iu:min-h-0 iu:overflow-auto iu:rounded-t-[14px] iu:px-6 iu:pt-6 ' +
-          'iu:text-base iu:leading-relaxed iu:wrap-anywhere iu:whitespace-pre-wrap ' +
-          'iu:focus-ring iu:focus-visible:-outline-offset-3 iu:focus-visible:shadow-none'}>
+          className={`${INSET_FOCUS_RING} iu:min-h-0 iu:overflow-auto iu:rounded-t-[14px] iu:px-6 iu:pt-6 ` +
+          'iu:text-base iu:leading-relaxed iu:wrap-anywhere iu:whitespace-pre-wrap'}>
         <Heading slot="title" level={2} ref={heading} tabIndex={-1}
             className="iu:m-0 iu:text-xl iu:font-bold iu:outline-none">{title}</Heading>
         {blocks.map((block, i) => !Array.isArray(block) ?

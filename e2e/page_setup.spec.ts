@@ -149,7 +149,12 @@ test('Page setup keeps a draft on an outside click and discards it on Escape, Ca
     await page.getByRole('option', {name: 'Millimeters'}).click();
     const field = dialog.getByRole('textbox', {name: 'Width mm'});
     await field.fill('120');
+    // Even a brief blur can send Escape to the page before the dialog gets focus back.
+    await field.evaluate(input => {
+      input.addEventListener('blur', () => input.setAttribute('data-blurred', 'true'), {once: true});
+    });
     await page.mouse.click(10, 10);
+    await expect(field).not.toHaveAttribute('data-blurred');
     await expect(field).toHaveValue('120');
     if (close === 'Escape') {
       await page.keyboard.press('Escape');

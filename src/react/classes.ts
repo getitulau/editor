@@ -35,6 +35,9 @@ export const QUIET_SELECT_BUTTON = 'iu:focus-ring iu:inline-flex iu:cursor-point
 
 export const SELECT_VALUE = 'iu:min-w-0 iu:flex-1 iu:truncate iu:text-left iu:data-placeholder:text-muted';
 
+/** Keep the ring inside a scrolling area so its neighbors can't clip it. */
+export const INSET_FOCUS_RING = 'iu:focus-ring iu:focus-visible:-outline-offset-3 iu:focus-visible:shadow-none';
+
 /** Centers a dialog over the dimmed page. */
 export const DIALOG_OVERLAY = 'iu:fixed iu:inset-0 iu:z-100 iu:grid iu:place-items-center iu:bg-[rgb(14_26_36/0.45)]';
 
@@ -62,8 +65,9 @@ export const OPTION = 'iu:group iu:flex iu:min-h-8 iu:cursor-default iu:items-ce
 
 export const OPTION_LABEL = 'iu:min-w-0 iu:truncate';
 
+/** Reserve the mark's width in the list. The closed button reuses the option but only needs its label. */
 export const CHECK = 'iu:invisible iu:ml-auto iu:inline-flex iu:flex-none iu:text-accent ' +
-    'iu:group-data-selected:visible';
+    'iu:group-data-selected:visible iu:in-[button]:hidden';
 
 /** The check mark of an option that a list marks as current itself, rather than by selecting it. */
 export const CURRENT_CHECK = 'iu:ml-auto iu:inline-flex iu:flex-none iu:text-accent';

@@ -34,7 +34,13 @@ interface PageSetupProps {
 export function PageSetupDialog({onClose}: PageSetupProps) {
   const overlay = useLayerClass(DIALOG_OVERLAY);
   return englishControls(
-    <ModalOverlay lang="en" className={overlay} isOpen onOpenChange={open => !open && onClose()}>
+    <ModalOverlay lang="en" className={overlay} isOpen onOpenChange={open => !open && onClose()}
+        onMouseDown={event => {
+          // A click on the backdrop can leave Escape outside the dialog until the next frame.
+          if (event.target === event.currentTarget) {
+            event.preventDefault();
+          }
+        }}>
       <Modal className={'iu:w-[min(686px,96vw)] iu:overflow-hidden iu:rounded-[14px] iu:bg-surface iu:text-text ' +
           'iu:shadow-popover iu:setup-narrow:w-[min(410px,96vw)] iu:setup-short:w-screen iu:setup-short:rounded-none'}>
         <Dialog className="iu:outline-none">

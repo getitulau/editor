@@ -1043,6 +1043,23 @@ test.describe('the toolbar', () => {
     await expect(thumbnail).toBeInViewport({ratio: 0.7});
   });
 
+  test('keeps the color bars visible against matching toolbar colors', async ({page}) => {
+    for (const [theme, label, color] of [
+      ['Light', 'Highlight color', '255, 255, 255'],
+      ['Dark', 'Text color', '0, 0, 0'],
+    ]) {
+      await page.getByLabel(`${theme} theme`).click();
+      const button = page.getByRole('button', {name: label});
+      await button.click();
+      const palette = page.getByRole('dialog', {name: label});
+      await palette.getByRole('option', {name: theme === 'Light' ? /white/i : /black/i}).first().click();
+      const bar = button.locator(':scope > span');
+      await expect(bar).toHaveCSS('background-color', `rgb(${color})`);
+      // The edge goes around the bar: inside, it would cover half of the color.
+      await expect(bar).not.toHaveCSS('box-shadow', /none|inset/);
+    }
+  });
+
   test('can reach the last color control in a short window', async ({page}) => {
     await page.setViewportSize({width: 320, height: 256});
     await page.getByRole('button', {name: 'Tools', exact: true}).click();
@@ -2206,6 +2223,21 @@ test.describe('formatting', () => {
     const line = page.locator('.itulau-line', {hasText: 'XLabs: 30%'});
     await expect(line.getByText('X', {exact: true})).toHaveCSS('font-family', /Liberation Serif/);
     expect(requests).toEqual([]);
+  });
+
+  test('gives the full width of the closed pickers to the font and weight names', async ({page}) => {
+    const font = page.getByRole('button', {name: /Font$/}).first();
+    const weight = page.getByRole('button', {name: /Weight$/});
+    for (const [picker, name] of [[weight, 'Extra Light'], [font, 'Liberation Sans']] as const) {
+      await picker.click();
+      await page.getByRole('option', {name, exact: true}).click();
+      await expect(picker).toContainText(name);
+      const value = picker.locator(':scope > span');
+      expect(await value.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await picker.click();
+      await expect(page.getByRole('option', {name, exact: true}).locator('svg')).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
   });
 
   test('names a weight the font family lacks, kept from the family before', async ({page}) => {
